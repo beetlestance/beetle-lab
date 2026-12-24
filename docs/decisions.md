@@ -649,3 +649,39 @@ script and other tools are outside them.
 
 Not chosen: environments per workspace or suite, a default environment, a fallback to another level or environment,
 throttling during a run, and resolving values in the web app, MCP server or command line.
+
+## 088. Secrets of an environment
+
+Amends 050, 078, 083 and 087 (24 December 2026). A suite could name a secret, but only an agent configured by hand
+could answer it, so a team sharing remote agents had no way to give a run a token.
+
+- An environment holds secrets beside its values: set, replaced and deleted, never read back by any API, tool, page,
+  export or log. Owners and Admins set them for the organisation and a workspace (the workspace's wins); a person sets
+  their own for `local` environments. A suite cannot set or override one.
+- One name has one answer. A personal secret beside a shared secret or reference, a stored secret beside a reference,
+  or a secret named like an ordinary value refuses the run and says which to change. Nothing is chosen silently.
+- A value is sealed with AES-256-GCM, a fresh nonce per write, bound to its organisation, environment, level, owner,
+  name and destination, and carries the identifier of its key. The key is a file outside the database:
+  `secrets.key` in the backend's data directory, made at the first secret, or the file `BEETLE_SECRETS_KEY_FILE`
+  names, which Lab never makes. A missing or unusable key stops secrets only.
+- Each secret names one destination (scheme, host, port). A run for another address does not start, and the runtime
+  refuses a request that used the secret and goes elsewhere or sets `Host`. Redirects stay off.
+- A secret goes into a header or a body, never a path or query. Suites write it `{{secret.NAME}}`, as before;
+  `${NAME}` stays the form for values, which are not secret.
+- The backend sends an attempt's secrets to the agent that claimed it, over the authenticated connection, before the
+  offer and again while the attempt is only offered. The offer, run configuration, journals, object store and
+  container specification hold names, never values. An agent keeps them in memory, stages one file each and removes
+  them when the attempt no longer runs.
+- A retry of a stage or prod run uses the value the secret has now, at the same destination; a deleted or moved
+  secret refuses it.
+- Only agents that run engines on their own Docker daemon are given secrets; ECS and Kubernetes engines fetch their
+  files over plain HTTP, so such a run is refused, as is one on an older agent.
+- The audit log records who set, replaced or deleted a secret and which runs used it, by name.
+- The MCP server lists and deletes secrets but cannot set one: the value would pass through the chat.
+- Metadata schema 73.
+
+Secret bindings in an agent's own configuration keep working: a suite reference that names their provider is answered
+by the agent as before. The provider name `lab` is now reserved.
+
+Not chosen: an external secret manager, a key per agent, redaction of k6 logs, secrets for a suite without
+environments, and login steps.

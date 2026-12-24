@@ -90,6 +90,22 @@ needs, and 503 while the agent is closing or has another piece in hand.
   names it and a day has passed since it came, or at once when space is short.
 - Only an agent with `BEETLE_AGENT_LINK_FILE` has these routes; the bundled agent reads the backend's folder or store.
 
+## Secrets
+
+Both the bundled and a remote agent take an attempt's stored secrets
+([decision 088](../../decisions.md#088-secrets-of-an-environment)):
+
+`PUT /runner/v1/attempts/{attemptId}/secrets` with `{secrets: [{name, value}], missing: [name]}` answers `{}`. At most
+64 names; the request is held in memory only and no reply or error repeats it.
+
+- The backend sends it after the inputs and before the offer, and again when it finds the attempt still `offered`,
+  so a restart of either side resumes. A transport failure or 503 is retried; 404 is an agent without the route.
+- The agent defers admission (`staging_unavailable`) until every `lab` reference of the offer has a value or is named
+  `missing`; a missing one fails preparation. It holds 64 attempts at most.
+- An agent reports the engine capability `stored-secrets` when its engines run on its own Docker daemon. The backend
+  offers a run with such a secret to no other (`secrets_unsupported`).
+- The staged files are removed once the attempt holds no capacity.
+
 ## Failure
 
 | What happens                              | Result                                                                                                                                                 |

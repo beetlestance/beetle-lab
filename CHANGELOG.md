@@ -4,6 +4,15 @@ previous release.
 
 ## Unreleased
 
+- Secrets: give an environment tokens and passwords that are encrypted, never shown again and sent only to the one
+  address you name. Suites use them as `{{secret.NAME}}` in headers and bodies
+  ([guide](https://www.beetlestance.com/lab/docs/guides/environments/#secrets)). Back up the secrets key apart from
+  the database. The metadata schema changes to 73.
+- Secrets need a Docker agent of this release; update remote agents. ECS and Kubernetes runs cannot use them yet.
+- **Changed:** `{{secret.NAME}}` in a path, query or readiness path is no longer accepted. A saved suite that has one
+  still opens, and cannot start until the secret moves to a header or a body. The secret provider name `lab` is
+  reserved.
+
 ### Fixed
 
 - A suite page no longer gets an occasional `503 Storage unavailable` for the suite's required agent label while other

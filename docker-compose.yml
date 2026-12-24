@@ -301,6 +301,8 @@ services:
       BEETLE_MCP_ORIGIN:
       BEETLE_ACCESS: ${BEETLE_ACCESS:-local}
       BEETLE_K6_RAW_LOG_DAYS: ${BEETLE_K6_RAW_LOG_DAYS:-90}
+      # A secrets key mounted from outside the data volume (decision 088). Unset, Lab makes and keeps its own.
+      BEETLE_SECRETS_KEY_FILE:
       BEETLE_LISTEN_HOST: 0.0.0.0
       <<: [*otel, *external]
     volumes:

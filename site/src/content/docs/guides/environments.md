@@ -30,10 +30,66 @@ RPS=50
 
 They can be set for the organisation, a workspace, a suite, and, in `local` only, for yourself under **My local
 values**. The narrower one wins, so a suite's values override the organisation's and the workspace's, in `prod` too.
-The start dialog shows where each came from. **Values are not secret.** For a secret, save a reference to it: its
-value is never shown, while the reference (name, provider and locator) is.
+The start dialog shows where each came from. **Values are not secret.** Use a [secret](#secrets) for a token or a
+password.
 
 A run stores the values it used, your own local ones included, so anyone who can read the run can see them.
+
+## Secrets
+
+A secret is a value that can be set, replaced and deleted, but never read back. Open **Secrets** on an environment,
+then give a name, the one address it may be sent to, such as `https://api.stage.example.com`, and the value.
+
+| Who          | Where                                | Applies to                              |
+| ------------ | ------------------------------------ | --------------------------------------- |
+| Owner, Admin | The organisation's environment       | Every workspace                         |
+| Owner, Admin | A workspace's view of an environment | That workspace, over the organisation's |
+| Each person  | A `local` environment                | Their own runs                          |
+
+Declare it in the suite's `secrets` and use it as
+[`{{secret.NAME}}`](/guides/datasets/#templates) in a header or a body. A path or a query is refused, because
+servers and proxies write addresses down. A secret in an environment needs no reference: the name is enough.
+
+```json
+{
+  "secrets": [{ "name": "api_token", "provider": "lab", "locator": "api_token" }],
+  "requests": [{ "headers": { "Authorization": "Bearer {{secret.api_token}}" } }]
+}
+```
+
+The run takes the stored secret of that name whatever the suite's `provider` and `locator` say.
+
+One name has one answer. The run does not start when your own secret sits beside an administrator's or a reference of
+the same name, when a secret and a reference share a name, or when a secret is named like an ordinary value.
+
+A run does not start either when its address is not the secret's destination, and the test itself refuses to send a
+request with the secret anywhere else or with a `Host` header. A plain `http` destination sends the secret unencrypted.
+
+Secrets need a Docker agent of this release or later, the bundled one or a remote one. A run is refused on an older
+agent and on an ECS or Kubernetes agent. Prod secrets never reach a personal agent, and stage secrets only when the
+environment allows personal agents. A suite that declares a secret cannot be exported.
+
+A test that prints a response, or a target that repeats your secret back, is outside what Lab can hide: give a load
+test its own credential with as few rights as it needs.
+
+### Keep the key
+
+Secrets are encrypted in the database with a key kept outside it. Lab makes the key when the first secret is saved, as
+`data/backend/secrets.key` in the installation's volume. **Back it up apart from the database.** Database dumps and
+[history backups](/guides/backup-and-restore/) do not contain it:
+
+```sh
+docker compose cp backend:"$PWD"/.beetle/data/backend/secrets.key ./beetle-secrets.key
+```
+
+To keep the key somewhere else, set `BEETLE_SECRETS_KEY_FILE` to the path of a file you mount into the backend. It
+holds 32 random bytes in base64 (`openssl rand -base64 32`), and Lab never creates or changes it.
+
+Without its key, Lab works as before except for secrets: they cannot be saved, and a run that needs one is refused.
+Put the same key back and restart. If the key is lost, the values are lost: delete the key setting or file, delete the
+stored secrets and set them again. Lab does not make a new key while secrets exist.
+
+The MCP server can list and delete secrets. It has no tool that sets one, because the value would stay in the chat.
 
 ## Write the suite
 

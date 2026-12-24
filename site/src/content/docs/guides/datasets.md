@@ -90,16 +90,16 @@ or the run fails validation.
 
 ### Where templates work
 
-| Place                   | After filling in                                                               |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `path`                  | Must still start with `/`, with no spaces, `?`, `#`, `\`, `.` or `..` segments |
-| `query` values          | Each character is percent-encoded                                              |
-| `headers` values        | Must not contain control characters such as line breaks                        |
-| JSON body strings       | Inserted as a JSON string                                                      |
-| Text body from an input | Inserted as is                                                                 |
-| Readiness `path`        | Secrets only; dataset placeholders are refused                                 |
+| Place                   | After filling in                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `path`                  | Datasets only. Must still start with `/`, with no spaces, `?`, `#`, `\`, `.` or `..` segments |
+| `query` values          | Datasets only. Each character is percent-encoded                                              |
+| `headers` values        | Must not contain control characters such as line breaks                                       |
+| JSON body strings       | Inserted as a JSON string                                                                     |
+| Text body from an input | Inserted as is                                                                                |
+| Readiness `path`        | No placeholders                                                                               |
 
-Query and header **names** cannot be templates. Header names must be unique
+A secret may be used in a header or a body only. Query and header **names** cannot be templates. Header names must be unique
 ignoring case.
 
 ```json

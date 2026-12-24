@@ -220,6 +220,9 @@ A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` vari
   load, then `createRun` with the same `environmentId` and `expectedDigest`. A `local` run must name an agent or label.
 - `problems` name what is missing. Set only values the user gave; never invent an address, and never copy one
   environment's value into another. Values are not secret.
+- A secret is used as `{{secret.NAME}}` in a header or a body, declared in `secrets` with `"provider": "lab"`.
+  `list_secrets` shows names and destinations. Never ask for a secret value and never put one in a configuration or a
+  value: the user sets it in the app.
 - A token cannot run or change a protected environment (`prod`, or `stage` with confirmation): say so and let the user
   start it in the app.
 - For a finished run read `getRunConfig` (MCP: `get_run_config`): the revision holds only the variables.

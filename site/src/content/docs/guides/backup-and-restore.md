@@ -72,8 +72,8 @@ docker compose up -d
 ```
 
 :::caution[Keep backups private]
-Suites and artefacts can contain sensitive data. Mounted secret files and the
-agent credential are left out, and browser sessions are removed from the copied
+Suites and artefacts can contain sensitive data. Mounted secret files, the
+[secrets key](/guides/environments/#keep-the-key) and the agent credential are left out, and browser sessions are removed from the copied
 metadata, but treat the archive as confidential.
 :::
 
