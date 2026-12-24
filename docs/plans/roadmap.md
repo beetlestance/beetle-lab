@@ -6,9 +6,9 @@ current behaviour is in [capabilities](../system/capabilities.md).
 ## Accepted direction
 
 Ship through Docker Compose with separate frontend, backend and bounded execution
-containers. Engines are pluggable. Keep single-administrator access (OpenID Connect sign-in
-over a network, [decision 058](../decisions.md#058-network-access-requires-openid-connect-sign-in-as-the-owner); automation over
-HTTP with one owner token, [decision 059](../decisions.md#059-automation-is-http-only-with-one-owner-managed-token); both built),
+containers. Engines are pluggable. Many users sign in with OpenID Connect,
+with a role per workspace and tokens of their own
+([decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)). Keep
 durable history, explicit budgets and retention. Linux containers on amd64 and arm64 are targets;
 native macOS/Windows and process mode are not targets yet.
 
@@ -25,14 +25,14 @@ when implementing supported resource or installation changes.
 ## Delivery phases
 
 R0–R4 (primitives, execution, the k6 path, UI and API, supported installation)
-shipped as 2.0.1; their remaining gaps
-are in the [backlog](backlog.md).
+shipped as 2.0.1, and R7 (multi-user access and
+[remote agents](../decisions.md#078-remote-agents-dial-out-to-the-one-backend)) in 3.x. Remaining gaps are in the
+[backlog](backlog.md).
 
-| Phase | Scope                                                                                                                                                                                                                                                                                                                                                         |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R5    | Additional engines such as Playwright and mutation adapters                                                                                                                                                                                                                                                                                                   |
-| R6    | Test-case authoring and generation with reviewable outputs                                                                                                                                                                                                                                                                                                    |
-| R7    | Multi-user authorisation (delivered, [decision 077](../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)) and remote agents (delivered, [decision 078](../decisions.md#078-remote-agents-dial-out-to-the-one-backend)): several agents per installation, each reached over TLS, with clear ownership of runs |
+| Phase | Scope                                                       |
+| ----- | ----------------------------------------------------------- |
+| R5    | Additional engines such as Playwright and mutation adapters |
+| R6    | Test-case authoring and generation with reviewable outputs  |
 
 ## Ownership and scope
 
