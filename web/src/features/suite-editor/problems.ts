@@ -181,5 +181,6 @@ export function serverProblems(
     path: suitePath(item.path, config, environments),
     message: `${item.message.replace(/\.$/, '')}.`,
   }));
-  return [...fields, ...found];
+  // Two shapes that both fail name one field twice.
+  return [...new Map([...fields, ...found].map((item) => [`${item.path} ${item.message}`, item])).values()];
 }

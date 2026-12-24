@@ -24,6 +24,8 @@ function inEnvironment(rest: string, config: Config, environments: Environments,
     const at = id ? placeIn(config, environments.draft, id, kind, Number(indexed[2])) : -1;
     return at < 0 ? `/${indexed[1]}` : `/${indexed[1]}/${at}${indexed[3]}`;
   }
+  // A limit of the environment is broken by the load.
+  if (rest.startsWith('/limits/')) return '/loadPlan';
   const scenario = /^\/scenarios\/(.+)$/.exec(rest);
   if (scenario) return `/loadPlan/scenarios/${scenariosOf(config).findIndex((item) => item.name === scenario[1])}`;
   return rest.replace(/^\/config/, '') || `/environments/${name}`;

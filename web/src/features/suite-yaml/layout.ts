@@ -24,23 +24,44 @@ const TOP = [
   'recordings',
 ];
 const REQUEST = ['id', 'name', 'only', 'method', 'path', 'query', 'headers', 'body', 'assertions'];
-const SCENARIO = ['id', 'name', 'only', 'executor'];
 const CHECK = ['id', 'kind', 'path', 'name', 'operator', 'value', 'required'];
+const SCENARIO = [
+  ...['id', 'name', 'only', 'executor', 'startRate', 'rate', 'maxRate', 'stepRate', 'stepDuration', 'timeUnit'],
+  ...['startVUs', 'vus', 'iterations', 'stages', 'duration', 'maxDuration', 'preAllocatedVUs', 'maxVUs'],
+  ...['startTime', 'gracefulStop'],
+];
+const RULE = ['id', 'metric', 'stat', 'operator', 'value'];
+const DATASET = ['id', 'kind', 'selection', 'column', 'start', 'end', 'step', 'input', 'rows'];
+const SECRET = ['name', 'provider', 'locator', 'version'];
+const ENTRY = ['requestId', 'weight', 'maxIterationsPerVu', 'wait'];
 
 const request = (item: Obj): Obj =>
   ordered(
     'assertions' in item ? { ...item, assertions: each(item.assertions, (check) => ordered(check, CHECK)) } : item,
     REQUEST,
   );
+const selection = (item: Obj): Obj =>
+  ordered('entries' in item ? { ...item, entries: each(item.entries, (entry) => ordered(entry, ENTRY)) } : item, [
+    'scenarioId',
+    'entries',
+  ]);
+const plan = (item: Obj): Obj =>
+  ordered(
+    {
+      ...item,
+      scenarios: each(item.scenarios, (scenario) => ordered(scenario, SCENARIO)),
+      slos: each(item.slos, (rule) => ordered(rule, RULE)),
+    },
+    ['version', 'scenarios', 'slos'],
+  );
 /** Orders the known containers only: bodies, rows and headers stay as they were written. */
 export function layout(document: Obj): Obj {
   const next = { ...document };
   if ('requests' in next) next.requests = each(next.requests, request);
-  if (isObj(next.loadPlan))
-    next.loadPlan = ordered(
-      { ...next.loadPlan, scenarios: each(next.loadPlan.scenarios, (item) => ordered(item, SCENARIO)) },
-      ['version', 'scenarios', 'slos'],
-    );
+  if ('selections' in next) next.selections = each(next.selections, selection);
+  if ('datasets' in next) next.datasets = each(next.datasets, (item) => ordered(item, DATASET));
+  if ('secrets' in next) next.secrets = each(next.secrets, (item) => ordered(item, SECRET));
+  if (isObj(next.loadPlan)) next.loadPlan = plan(next.loadPlan);
   return ordered(next, TOP);
 }
 
