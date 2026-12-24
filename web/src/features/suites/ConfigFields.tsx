@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { WorkspaceScope } from '@beetle/contracts/api';
 import { SUITE_MAXIMUM_CONFIG_BYTES } from '@beetle/contracts/api';
 import type { SuiteEditorView } from '../../app/routes.js';
 import { JsonDraftInput } from '../suite-editor/JsonDraftInput.js';
 import { SegmentedFilter } from '../../components/SegmentedFilter.js';
+import { LoadingState } from '../../components/States.js';
+import type { YamlBuffer } from '../suite-yaml/useYamlBuffer.js';
 import type { InputCatalog } from '../suite-editor/fields.js';
 import { AboutSection, LoadSection } from '../suite-editor/LoadSection.js';
 import { DatasetsSection, ThresholdsSection } from '../suite-editor/PassAndData.js';
@@ -17,6 +19,9 @@ import { EnvironmentTabs } from '../suite-environments/EnvironmentTabs.js';
 import type { EnvironmentEditing } from '../suite-environments/EnvironmentTabs.js';
 import { formatDraft, parseDraft } from './draft.js';
 import type { Config } from './draft.js';
+
+// The YAML parser comes with this view, and only when it opens.
+const YamlView = lazy(() => import('../suite-yaml/YamlView.js'));
 
 /** The editor view as the URL holds it: `request` is a routes.suitePage request key. */
 export type EditorView = { mode: SuiteEditorView; request: string | null };
@@ -33,6 +38,7 @@ type ConfigFieldsProps = {
   view: EditorView;
   setView: (view: EditorView) => void;
   environments?: EnvironmentEditing;
+  yaml: { buffer: YamlBuffer; name: string };
 };
 
 function parse(text: string): { config: Config; error: string } {
@@ -98,20 +104,13 @@ function StructuredView({ config, set, inputs, view, setView, metadata, scope, e
   );
 }
 
-/** Form, Run setup and complete-JSON views over one draft text; the text is the only source of truth. */
-export function ConfigFields({
-  text,
-  change,
-  disabled,
-  validity,
-  inputs,
-  view,
-  setView,
-  metadata,
-  scope,
-  resetVersion,
-  environments,
-}: ConfigFieldsProps) {
+/** The draft text read as a configuration, and the two ways an edit enters it. */
+function useIntake(
+  text: string,
+  change: (text: string) => void,
+  resetVersion: number,
+  validity: (invalid: boolean) => void,
+) {
   const [intakeError, setIntakeError] = useState('');
   useEffect(() => setIntakeError(''), [resetVersion]);
   const { config, error } = parse(text);
@@ -135,19 +134,36 @@ export function ConfigFields({
     setIntakeError('');
     change(next);
   }
-  const structured = disabled || !!error;
-  const subeditor = view.mode === 'run-setup' || view.request !== null;
+  return { config, error, problem, set, editJson };
+}
+
+/** Form, Run setup, YAML and complete-JSON views over one draft text; the text is the only source of truth. */
+export function ConfigFields({
+  text,
+  change,
+  disabled,
+  validity,
+  inputs,
+  view,
+  setView,
+  metadata,
+  scope,
+  resetVersion,
+  environments,
+  yaml,
+}: ConfigFieldsProps) {
+  const { config, error, problem, set, editJson } = useIntake(text, change, resetVersion, validity);
+  const shown = shownMode(view, error, environments && yaml.buffer.invalid);
+  const subeditor = shown !== 'yaml' && (view.mode === 'run-setup' || view.request !== null);
   return (
     <div className="suite-config">
       {!subeditor && (
-        <SegmentedFilter<SuiteEditorView>
-          label="Configuration editor mode"
-          value={view.mode}
+        <ModeSwitch
+          value={shown}
           onChange={(mode) => setView({ mode, request: null })}
-          options={[
-            { value: 'form', label: 'Form editor', disabled: structured },
-            { value: 'json', label: 'Complete configuration JSON', disabled },
-          ]}
+          disabled={disabled}
+          error={!!error}
+          yamlInvalid={yaml.buffer.invalid}
         />
       )}
       {problem && (
@@ -155,24 +171,79 @@ export function ConfigFields({
           {problem}
         </p>
       )}
-      <fieldset key={resetVersion} disabled={disabled} className="editor-sections">
-        <legend className="sr-only">Configuration</legend>
-        {view.mode === 'json' || error ? (
-          <CompleteConfigJson text={text} editJson={editJson} parseError={error} />
-        ) : (
-          <StructuredView
-            scope={scope}
-            metadata={metadata}
-            config={config}
-            set={set}
-            inputs={inputs}
-            view={view}
-            setView={setView}
-            environments={environments}
-          />
-        )}
-      </fieldset>
+      {shown === 'yaml' && environments ? (
+        <YamlDocument
+          key={resetVersion}
+          scope={scope}
+          name={yaml.name}
+          text={text}
+          change={set}
+          environments={environments}
+          buffer={yaml.buffer}
+          readOnly={disabled}
+        />
+      ) : (
+        <fieldset key={resetVersion} disabled={disabled} className="editor-sections">
+          <legend className="sr-only">Configuration</legend>
+          {shown === 'json' ? (
+            <CompleteConfigJson text={text} editJson={editJson} parseError={error} />
+          ) : (
+            <StructuredView
+              scope={scope}
+              metadata={metadata}
+              config={config}
+              set={set}
+              inputs={inputs}
+              view={view}
+              setView={setView}
+              environments={environments}
+            />
+          )}
+        </fieldset>
+      )}
     </div>
+  );
+}
+
+function YamlDocument(props: ComponentProps<typeof YamlView>) {
+  return (
+    <Suspense fallback={<LoadingState label="Loading the YAML editor…" />}>
+      <YamlView {...props} />
+    </Suspense>
+  );
+}
+
+/** Text with errors keeps its own view: elsewhere the draft would not show what was typed. */
+function shownMode(view: EditorView, jsonError: string, yamlInvalid: boolean | undefined): SuiteEditorView {
+  if (jsonError) return 'json';
+  return yamlInvalid ? 'yaml' : view.mode;
+}
+
+function ModeSwitch({
+  value,
+  onChange,
+  disabled,
+  error,
+  yamlInvalid,
+}: {
+  value: SuiteEditorView;
+  onChange: (mode: SuiteEditorView) => void;
+  disabled: boolean;
+  error: boolean;
+  yamlInvalid: boolean;
+}) {
+  return (
+    <SegmentedFilter<SuiteEditorView>
+      label="Configuration editor mode"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: 'form', label: 'Form editor', disabled: disabled || error || yamlInvalid },
+        // Reading, copying and downloading stay possible while the suite cannot be changed.
+        { value: 'yaml', label: 'YAML', disabled: error },
+        { value: 'json', label: 'Complete configuration JSON', disabled: disabled || yamlInvalid },
+      ]}
+    />
   );
 }
 

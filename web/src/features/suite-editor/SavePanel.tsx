@@ -50,6 +50,10 @@ export function ProblemList({
   );
 }
 
+/** A conflict has its dialog; a refusal that names its places is listed above, each with a link. */
+const shownElsewhere = ({ protocol }: ApiClientFailure): boolean =>
+  !!protocol && (protocol.code === 'conflict' || !!protocol.fields.length || !!protocol.problems?.length);
+
 /** Outcome of the last save: done, a plain failure, or an unknown outcome with replay. */
 function SaveOutcome({ write, saved }: { write: SaveState; saved: number | null }) {
   const failure = write.failure;
@@ -73,7 +77,7 @@ function SaveOutcome({ write, saved }: { write: SaveState; saved: number | null 
         </div>
       </div>
     );
-  if (failure.protocol?.code === 'conflict' || failure.protocol?.fields.length) return null;
+  if (shownElsewhere(failure)) return null;
   return (
     <p role="alert" className="field-error">
       {errorMessage(failure)} Your draft is kept.

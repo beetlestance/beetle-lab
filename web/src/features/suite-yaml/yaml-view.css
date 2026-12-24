@@ -1,0 +1,18 @@
+.yaml-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.yaml-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.yaml-errors .problem-link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}

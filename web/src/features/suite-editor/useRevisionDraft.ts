@@ -9,6 +9,9 @@ import type { ApiClientFailure, Suite, SuiteRevision } from '@beetle/contracts/a
 import { formatDraft, parseDraft, starter } from '../suites/draft.js';
 import type { Config } from '../suites/draft.js';
 import { useRawDrafts } from './raw-drafts.js';
+import { useWorkspaceEnvironments } from '../environments/useEnvironments.js';
+import { useYamlBuffer } from '../suite-yaml/useYamlBuffer.js';
+import type { Environments } from '../suite-yaml/server-paths.js';
 import { useRevisionSave } from './useRevisionSave.js';
 import { useInputCatalog } from './inputs.js';
 import { inputReferences } from './model.js';
@@ -36,13 +39,28 @@ function collectProblems(
   attempted: boolean,
   missing: readonly Problem[],
   failure: ApiClientFailure | null,
-  templated: boolean,
+  environments: Environments,
 ) {
+  const templated = environments.draft.environments.length > 0;
   const local = config && (attempted || missing.length > 0) ? validate(config, templated) : [];
   return {
-    problems: [...local, ...missing, ...(config ? serverProblems(failure, config) : [])],
+    problems: [...local, ...missing, ...(config ? serverProblems(failure, config, environments) : [])],
     blocked: local.length > 0 || missing.length > 0,
   };
+}
+
+/** What the editor knows would refuse a save, and what the last save was refused for. */
+function useChecks(
+  suite: Suite,
+  config: Config | null,
+  attempted: boolean,
+  failure: ApiClientFailure | null,
+  draft: Environments['draft'],
+) {
+  const catalog = useInputCatalog(suite.scope, config ? inputReferences(config) : []);
+  // The server names environments; the draft holds their identifiers.
+  const names = useWorkspaceEnvironments(suite.scope).data?.items.map((item) => item.environment) ?? [];
+  return { catalog, checked: collectProblems(config, attempted, catalog.problems, failure, { draft, names }) };
 }
 
 /** Draft text, revision message and the createSuiteRevision write behind "Suite / Edit". */
@@ -70,17 +88,15 @@ export function useRevisionDraft(
   });
   const config = useMemo(() => tryParse(text), [text]);
   const raw = useRawDrafts(config);
-  const catalog = useInputCatalog(suite.scope, config ? inputReferences(config) : []);
+  const yaml = useYamlBuffer();
+  const { catalog, checked } = useChecks(suite, config, attempted, write.failure, environments.value);
   const messageError = messageProblem(message);
-  const templated = environments.value.environments.length > 0;
-  const checked = collectProblems(config, attempted, catalog.problems, write.failure, templated);
-  const problems = [...raw.problems, ...metadata.problems, ...checked.problems];
+  const problems = [...yaml.problems, ...raw.problems, ...metadata.problems, ...checked.problems];
   const validity = useCallback((bad: boolean) => setInvalid(bad), []);
-
   function submit(version?: number) {
     setAttempted(true);
-    const unfinished = [raw.dirty, !!messageError, catalog.problems.length > 0, !!environments.problem];
-    if (!config || !sendable(config, metadata.problems, unfinished, templated)) return;
+    const unfinished = [raw.dirty, yaml.invalid, !!messageError, catalog.problems.length > 0, !!environments.problem];
+    if (!config || !sendable(config, metadata.problems, unfinished, environments.value.environments.length > 0)) return;
     saved.send(submission(text, config, message, metadata, environments), version);
   }
   return {
@@ -91,15 +107,22 @@ export function useRevisionDraft(
     setMessage,
     messageError,
     metadata,
-    dirty: changedDraft(initial === undefined, text !== baseline, message, [metadata, raw, environments]),
-    blocked: [invalid, messageError, metadata.problems.length, raw.dirty, checked.blocked, environments.problem].some(
-      Boolean,
-    ),
+    dirty: changedDraft(initial === undefined, text !== baseline, message, [metadata, raw, environments, yaml]),
+    blocked: [
+      invalid,
+      messageError,
+      metadata.problems.length,
+      raw.dirty,
+      yaml.invalid,
+      checked.blocked,
+      environments.problem,
+    ].some(Boolean),
     environments: environmentEditing(environments, text === baseline, saved.acknowledged?.revisionId, initial),
     /** What the server says would refuse a run of the revision just saved. */
     warnings: warningsOf(saved.write.value),
     environmentProblem: environments.problem,
     raw,
+    yaml,
     resetVersion,
     validity,
     catalog,
@@ -113,6 +136,7 @@ export function useRevisionDraft(
       metadata.discard();
       environments.discard();
       raw.discard();
+      yaml.discard();
       setResetVersion((version) => version + 1);
       setMessage('');
       setAttempted(false);

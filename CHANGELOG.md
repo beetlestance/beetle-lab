@@ -10,6 +10,10 @@ previous release.
   plan that cannot finish, or keep its history, within the ceilings is refused before it starts, and the run says where
   each limit came from. A refusal for chart history or output space starts anyway when an output limit is named.
 - The agent logs why a run is waiting for admission each time the reason changes.
+- Read and edit a whole suite as YAML in the editor, with its environments and `only` beside each request. Copy or
+  download it, keep it in Git and paste it back
+  ([guide](https://www.beetlestance.com/lab/docs/guides/environments/#write-it-as-yaml)). Comments are not saved.
+- A save refused for an environment now lists each problem with a link to its place.
 
 ### Changed
 

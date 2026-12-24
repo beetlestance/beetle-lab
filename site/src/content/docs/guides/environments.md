@@ -116,6 +116,37 @@ one configuration uses may add up to 256 KiB.
 Tick which requests run where. In a suite that runs in `prod`, a request that is not a `GET` runs nowhere until you
 choose.
 
+## Write it as YAML
+
+**YAML** in the suite editor shows the whole suite as one document: the configuration, and under `environments` each
+environment by name with its values. `only` sits beside the request, scenario, `targetSampling` or `recordings` it
+limits.
+
+```yaml
+target: ${CATALOG_URL}
+environments:
+  local:
+    values: |-
+      CATALOG_URL=http://host.docker.internal:3000
+  stage:
+    values: |-
+      CATALOG_URL=https://catalog.stage.example.com
+requests:
+  - id: create
+    only: [local]
+    method: POST
+    path: /items
+```
+
+This is a fragment of a suite. The form and the YAML edit the same draft: while the YAML has an error, its line is
+named, your text is kept and nothing is saved. Copy or download the document to keep it in Git, and paste it over the
+editor's text to bring it back. The suite's name and description are not part of it, and uploaded files appear as
+identifiers that belong to one workspace.
+
+- **Comments are not saved**: Lab stores the suite, not the text. A `#` line inside `values` is kept.
+- It is YAML 1.2, so `no`, `on` and dates are text. Quote a number such as `1.10` or `0123` where you mean text.
+- Anchors, aliases, tags, repeated keys and a second document are refused.
+
 ## Start a run
 
 Choose the environment. The dialog shows the address, the values, the requests, the peak load, the pass rules and the

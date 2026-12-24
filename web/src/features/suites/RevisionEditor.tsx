@@ -13,6 +13,7 @@ import { jumpTo } from '../suite-editor/problems.js';
 import { ProblemList, SavePanel } from '../suite-editor/SavePanel.js';
 import { useRevisionDraft } from '../suite-editor/useRevisionDraft.js';
 import '../suite-editor/editor.css';
+import type { YamlBuffer } from '../suite-yaml/useYamlBuffer.js';
 import { ConfigFields } from './ConfigFields.js';
 import type { EditorView } from './ConfigFields.js';
 import { parseDraft } from './draft.js';
@@ -27,8 +28,13 @@ function keyOf(text: string, index: number): string {
   }
 }
 /** Switches to the view that shows `path`, then focuses it once rendered. */
-function jumpFor(text: string, setView: (view: EditorView) => void) {
+function jumpFor(text: string, setView: (view: EditorView) => void, yaml: YamlBuffer, mode: string) {
   return (path: string) => {
+    // Environments and `only` have no one control in the form; the YAML has a line for each.
+    if (mode === 'yaml' || yaml.invalid || /^\/environments(\/|$)|\/only$/.test(path)) {
+      setView({ mode: 'yaml', request: null });
+      return yaml.goTo(path);
+    }
     const setup =
       /^\/(loadPlan\/scenarios\/[1-9]|selections|readiness|targetSampling|recordings|secrets|datasets)/.test(path) ||
       /^\/loadPlan\/scenarios\/0\/(?!stages|executor|maxVUs)/.test(path);
@@ -42,7 +48,7 @@ function jumpFor(text: string, setView: (view: EditorView) => void) {
 }
 
 /**
- * "Suite / Edit": the form, Run setup and JSON views with the save panel beside (below
+ * "Suite / Edit": the form, Run setup, YAML and JSON views with the save panel beside (below
  * on tablets). The view and open request live in the URL (`view`, `request`).
  */
 export function RevisionEditor({
@@ -63,14 +69,15 @@ export function RevisionEditor({
   const { page, update } = useSuitePage();
   const view: EditorView = { mode: page.view, request: page.request };
   const setView = (next: EditorView) => update({ view: next.mode, request: next.request }, { push: true });
-  const subeditor = view.mode === 'run-setup' || view.request !== null;
+  const subeditor = !draft.yaml.invalid && (view.mode === 'run-setup' || view.request !== null);
+  const jump = jumpFor(draft.text, setView, draft.yaml, view.mode);
   const closePage = () => setView({ mode: 'form', request: null });
   return (
     <RawDraftContext.Provider value={draft.raw}>
       {subeditor && <EditorPageHeader text={draft.text} view={view} close={closePage} />}
       {subeditor && draft.problems.length > 0 && (
         <div className="editor-subpage-problems">
-          <ProblemList problems={draft.problems} jump={jumpFor(draft.text, setView)} />
+          <ProblemList problems={draft.problems} jump={jump} />
         </div>
       )}
       <section
@@ -97,9 +104,10 @@ export function RevisionEditor({
             view={view}
             setView={setView}
             environments={draft.environments}
+            yaml={{ buffer: draft.yaml, name: draft.metadata.value.name }}
           />
         </div>
-        {!subeditor && <SaveSide draft={draft} readOnly={readOnly} jump={jumpFor(draft.text, setView)} />}
+        {!subeditor && <SaveSide draft={draft} readOnly={readOnly} jump={jump} yaml={view.mode === 'yaml'} />}
         {draft.conflict && <DraftConflict suite={suite} draft={draft} />}
       </section>
     </RawDraftContext.Provider>
@@ -111,11 +119,22 @@ function SaveSide({
   draft,
   readOnly,
   jump,
+  yaml,
 }: {
   draft: ReturnType<typeof useRevisionDraft>;
   readOnly: boolean;
   jump: (path: string) => void;
+  yaml: boolean;
 }) {
+  const { locate } = draft.yaml;
+  // Beside the YAML, a problem says which line it is on.
+  const problems =
+    yaml && locate
+      ? draft.problems.map((item) => {
+          const line = item.path ? locate(item.path) : undefined;
+          return line ? { ...item, message: `Line ${line}: ${item.message}` } : item;
+        })
+      : draft.problems;
   return (
     <aside className="suite-editor-side">
       {draft.environmentProblem && <Banner tone="danger">{draft.environmentProblem}</Banner>}
@@ -135,7 +154,7 @@ function SaveSide({
         messageError={draft.messageError}
         dirty={draft.dirty}
         blocked={readOnly || draft.blocked}
-        problems={draft.problems}
+        problems={problems}
         config={draft.config}
         write={draft.write}
         saved={draft.saved}
@@ -156,6 +175,7 @@ function DraftConflict({ suite, draft }: { suite: Suite; draft: ReturnType<typeo
           {
             config: parseDraft(draft.text),
             ...(draft.raw.dirty ? { unfinishedJson: draft.raw.snapshot() } : {}),
+            ...(draft.yaml.invalid ? { unfinishedYaml: draft.yaml.value?.text } : {}),
             metadata: {
               ...normalizedMetadata(draft.metadata.value),
               description: draft.metadata.value.description.trim() || null,

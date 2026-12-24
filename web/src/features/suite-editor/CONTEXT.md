@@ -1,8 +1,8 @@
 # Suite editor
 
 Boards: Suite / Edit, Request, Run setup, JSON, Save revision / Errors, Save
-conflict, and Tablet / Suite / Edit. `suites/RevisionEditor` mounts the editor on
-`?tab=edit`. `useSuitePage` owns `view=run-setup|json` and `request=<stable id>`;
+conflict, and Tablet / Suite / Edit. The YAML view is [suite-yaml](../suite-yaml/CONTEXT.md). `suites/RevisionEditor` mounts the editor on
+`?tab=edit`. `useSuitePage` owns `view=run-setup|yaml|json` and `request=<stable id>`;
 view changes push history. Back/Done never save; the editor stays mounted.
 
 Canonical config text lives in `useRevisionDraft`, bounded by `suites/draft` to

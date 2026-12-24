@@ -1,7 +1,8 @@
 # Environments (local, stage, prod)
 
 Status: approved on 24 December 2026, replacing the version of 23 December. Step 1 shipped in 3.11.0
-([decision 087](../../decisions.md#087-environments)); steps 2 to 4 are open.
+([decision 087](../../decisions.md#087-environments)) and step 2 is built
+([decision 089](../../decisions.md#089-a-suite-as-yaml)); steps 3 and 4 are open.
 
 A suite is written once with variables, such as `${CATALOG_URL}` and `${RATE}`. Each environment gives them values, in
 `.env` form. Values are set at the organisation, and a workspace or a suite adds to them or overrides them, as CI
