@@ -44,8 +44,10 @@ A personal agent belongs to one person, usually their laptop with a build runnin
   needs a signed-in user who can run tests somewhere, and a browser: tokens and local pairing cannot add one.
 - It takes only runs you start on it by name. It never takes unnamed or labelled runs, exports, or anyone else's runs,
   administrators' included. Labels on it mean nothing.
-- A workspace's required label does not apply to your run on your own agent. A workspace can turn personal agents off
-  instead: **Settings**, **Allow personal agents**, on by default.
+- A workspace's required label does not apply to your run on your own agent. Whether a workspace takes
+  personal agents at all is its own setting: **Settings**, **Allow personal agents**, off in a new workspace. An Owner
+  or Admin turns it on there, or with
+  `PUT /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents` and `{"allowed": true}`.
 - Every add, removal, share or take and change of **Allow personal agents** is in the audit log.
 - Administrators see it, and can drain or revoke it. An Owner or Admin can also make a shared agent their own
   (**Make mine**) and share it again. Only its owner can share a personal agent.

@@ -2,6 +2,7 @@ import type { SqlConnection } from './connection.js';
 import type { Folder } from '@beetle/contracts/api';
 import { decideNamespaceChange, requireRule } from '../../../domain/namespaces/index.js';
 import type { NamespaceCommand, NamespaceEntity, NamespaceEvidence } from '../../../ports/namespaces.js';
+import { putPersonalAgents } from './agents/revoke.js';
 import type { Entities } from './entities.js';
 import { lower } from './input.js';
 import { StorageError } from './protocol.js';
@@ -121,6 +122,8 @@ export class Namespaces {
         organizationId: lower(entity.scope.organizationId),
         workspaceId: lower(entity.id),
       });
+      // Decision 083: personal agents are off in a new workspace until an administrator allows them.
+      putPersonalAgents(this.db, lower(entity.id), false);
     } else
       this.db
         .prepare('UPDATE workspaces SET version=?,name=?,folded_name=? WHERE id=? AND organization_id=?')

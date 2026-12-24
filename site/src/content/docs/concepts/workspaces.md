@@ -54,7 +54,7 @@ never changes its existing runs. Runs can only be compared with other runs in th
 same workspace.
 
 An Owner or Admin also sets, for one workspace, a required agent label that every run on a shared agent must follow, and
-whether its runs may go to [personal agents](/guides/run-on/#personal-agents) (on by default).
+whether its runs may go to [personal agents](/guides/run-on/#personal-agents) (off in a new workspace).
 
 ## Folders
 
