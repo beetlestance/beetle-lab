@@ -777,3 +777,32 @@ compact encoding, which change what every chart and reader expects and can follo
 Not chosen: gzip members of several seconds, about a third smaller on 30-minute runs of few endpoints, which hold back
 the latest seconds from the prefix a live frame and a killed run rely on; a compact encoding, which every reader would
 have to learn.
+
+## 094. Protected runs by a service account
+
+Amends 059, 077, 079 and 087 (25 December 2026). Suites, their prod part included, are mostly written by AI agents over
+a token, so who or what saved a revision cannot decide whether it may run: **a run is never refused because of who
+saved the revision.** What is decided instead is which machine may send traffic to a protected environment.
+
+- A registered service account (077) may run the protected environments an Owner or Admin chose for it, in a browser
+  session; never a bearer. The list is empty by default and for existing accounts, and an environment added later is
+  not on it. This replaces the plan's personal token with a "run protected environments" permission. Personal tokens,
+  MCP sign-in connections, a person's provider token and unregistered callers stay refused.
+- The storage worker checks registration, enablement and the list in the run's own transaction, and again when the
+  queued run is claimed. It does not count the account as a person: changing environments, workspace values and secrets
+  stays refused to every bearer, and so does retry.
+- The run needs `expectedDigest`, the workspace grant, `adminsOnly`, the environment's limits, the prod-address rule
+  and no personal agent, as for anyone.
+- Taking an environment off the list cancels the account's unfinished runs there; disabling or deleting the account
+  cancels its unfinished protected runs.
+- At most one unfinished run started by service accounts per protected environment. People are not limited.
+- Starting such a run, and changing a list, write audit rows in the same transaction.
+- Metadata schema 74.
+
+Accepted risk: anyone who can edit suites, an agent with an edit token included, decides what an allowed pipeline sends
+to that environment. A revision supplies its suite values, which override the organisation's and the workspace's, the
+target included. The environment's rate and duration limits cap it, and only where they are set. Stored secrets still
+go only to their one destination.
+
+Not chosen: a token permission for protected runs, refusing revisions saved by a token, a second person's approval, and
+requiring limits before an account may be allowed.

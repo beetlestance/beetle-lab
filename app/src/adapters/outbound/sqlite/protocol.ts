@@ -170,6 +170,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'environment_person_only',
   'environment_run_person_only',
   'environment_admins_only',
+  'environment_account_run_active',
   'environment_personal_agent',
   'environment_local_person',
   'answer_too_large',

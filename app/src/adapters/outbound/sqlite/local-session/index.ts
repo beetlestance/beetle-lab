@@ -15,7 +15,7 @@ import {
   captureAccessReply,
   ACCESS_REPLY_BYTES,
 } from '../access/index.js';
-import type { AccessOperation } from '../access/index.js';
+import type { AccessOperation, AccountRuns } from '../access/index.js';
 import {
   executeAgents,
   agentOperation,
@@ -104,12 +104,16 @@ export function captureLocalSessionReply(operation: CredentialOperation, input: 
   return value;
 }
 export class LocalSessions {
-  constructor(private readonly db: SqlConnection) {}
+  constructor(
+    private readonly db: SqlConnection,
+    private readonly stopAccountRuns?: AccountRuns,
+  ) {}
   execute(input: LocalSessionOperation): LocalSessionRecord;
   execute(input: CredentialOperation): CredentialRecord;
   execute(input: CredentialOperation): CredentialRecord {
     const operation = captureLocalSessionOperation(input);
-    if (accessOperation(operation)) return captureAccessReply(new Access(this.db).execute(operation));
+    if (accessOperation(operation))
+      return captureAccessReply(new Access(this.db, this.stopAccountRuns).execute(operation));
     if (agentOperation(operation)) return captureAgentReply(executeAgents(this.db, operation));
     // Environments need the settings store, so the Store runs them itself.
     if (environmentOperation(operation)) throw new StorageError('invalid_input');

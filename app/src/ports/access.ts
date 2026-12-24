@@ -40,6 +40,8 @@ export interface ServiceAccountRow {
   readonly createdAt: string;
   readonly lastSeenAt: string | null;
   readonly grantCount: number;
+  /** Decision 094: the protected environments it may run; none unless an Owner or Admin chose them. */
+  readonly protectedEnvironmentIds: string[];
 }
 export interface SeenMachineRow {
   readonly subject: string;
@@ -190,7 +192,7 @@ export interface AccessStore {
   patchServiceAccount(
     actor: Actor,
     id: string,
-    change: { name?: string; description?: string; disabled?: boolean },
+    change: { name?: string; description?: string; disabled?: boolean; protectedEnvironmentIds?: string[] },
     now: string,
   ): Promise<ServiceAccountRow | Refused>;
   deleteServiceAccount(actor: Actor, id: string, now: string): Promise<{ done: true } | Refused>;

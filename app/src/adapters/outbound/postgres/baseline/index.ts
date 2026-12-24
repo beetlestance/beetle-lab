@@ -28,9 +28,10 @@ import { setAsidesSql } from './set-asides.js';
 import { suitesSql } from './suites.js';
 import { environmentExportStepSql, environmentRunStepSql, environmentStepSql } from '../steps/step072.js';
 import { environmentSecretStepSql } from '../steps/step073.js';
+import { accountEnvironmentStepSql } from '../steps/step074.js';
 
 /**
- * The PostgreSQL baseline: one script that creates metadata schema 73 directly, in place of the
+ * The PostgreSQL baseline: one script that creates metadata schema 74 directly, in place of the
  * SQLite migration chain. It is the same number as `METADATA_SCHEMA_VERSION` in `sqlite/schema.ts`;
  * `app/test/storage/dialect-equivalence.test.ts` holds the two together.
  *
@@ -40,7 +41,7 @@ import { environmentSecretStepSql } from '../steps/step073.js';
  * triggers that read (c) tables (`after-c.ts`), the (c) FKs to (b) parents with runs'
  * history_summary_capture (`after-b.ts`), and the closure evidence views (`evidence-views.ts`).
  */
-export const POSTGRES_BASELINE_SCHEMA_VERSION = 73;
+export const POSTGRES_BASELINE_SCHEMA_VERSION = 74;
 
 export interface BaselineDomain {
   readonly name: string;
@@ -64,6 +65,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       'automation_token',
       'access_users',
       'access_service_accounts',
+      'access_service_account_environments',
       'access_grants',
       'access_sessions',
       'access_tokens',
@@ -94,6 +96,7 @@ export const baselineDomains: readonly BaselineDomain[] = [
       oidcOwnerSql +
       automationTokenSql +
       accessSql +
+      accountEnvironmentStepSql +
       agentsSql +
       suitesSql +
       environmentStepSql +

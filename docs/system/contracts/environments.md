@@ -60,11 +60,24 @@ The suite script and exports take `environmentId`.
 | Edit a suite's part                       | Member and above                  | Edit suites                |
 | Read and change one's own local values    | The person                        | The person's own, with Run |
 | Create, change, archive; workspace values | Owner, Admin                      | Never for a protected one  |
-| Run, retry                                | Member (Admin where `adminsOnly`) | Unprotected only           |
+| Run                                       | Member (Admin where `adminsOnly`) | Unprotected only, or below |
+| Retry                                     | Member (Admin where `adminsOnly`) | Never                      |
 
 `putLocalValues` is the one change a token list may make on membership of the organisation alone; it writes only the
 caller's own document, for a `local` environment. `tools/check-permissions.ts` names it. A machine identity has no
-local values and cannot run or change a protected environment.
+local values and cannot change a protected environment.
+
+## Protected runs by a service account
+
+[Decision 094](../../decisions.md#094-protected-runs-by-a-service-account). `PATCH` of a service account takes
+`protectedEnvironmentIds` (at most 32), in a browser session by an Owner or Admin only; each one added must be a current
+protected environment. A provider token of that account may then preview and `createRun` there, with `expectedDigest`,
+its workspace grant, `adminsOnly`, the limits, the prod-address rule and no personal agent. The storage worker checks
+registration, enablement and the list in the run's transaction, and again when the queued run is claimed, where a lost
+permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
+or deleting the account cancels those in protected or listed environments. One unfinished run started by service
+accounts per protected environment: another is `conflict`. Each start is audited as `run.protected_start` in the same
+transaction, each list change as `service_account.environment_add` or `_remove`. Retry stays a browser operation.
 
 ## Checks on every run
 

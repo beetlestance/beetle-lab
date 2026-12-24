@@ -46,6 +46,14 @@ export function actingPerson(): boolean {
   return via === 'local' || via === 'session';
 }
 
+/**
+ * The registered machine identity whose provider token made this operation, else null: never a person, a personal
+ * token or a sign-in connection.
+ */
+export function actingServiceAccount(): string | null {
+  return via === 'idp_token' && acting?.kind === 'service_account' && acting.tokenId === null ? acting.id : null;
+}
+
 /** The caller recorded for this operation; undefined for loopback and system work. */
 export function actingCaller(): { readonly kind: 'user' | 'service_account'; readonly id: string } | undefined {
   return acting;

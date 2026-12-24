@@ -1,0 +1,125 @@
+/**
+ * Decision 094: protected runs started by a registered service account. Every check reads the store inside the
+ * caller's transaction: the run's creation, its claim, or the change that takes the permission away.
+ */
+import { randomUUID } from 'node:crypto';
+import type { Run } from '@beetle/contracts/api';
+import { isProtected } from '../../../domain/environments/index.js';
+import type { EnvironmentSettings } from '../../../domain/environments/index.js';
+import { actingServiceAccount } from './access/attribution.js';
+import { accountMayRun } from './access/environments.js';
+import { audit } from './access/common.js';
+import type { SqlConnection } from './connection.js';
+import { Entities } from './entities.js';
+import { StorageError } from './protocol.js';
+import { RunCancellations } from './run-cancellations.js';
+import { RunReads } from './run-reads.js';
+import { Suites } from './suites.js';
+
+/** The states of `runs_pending`: a run in any other is over. */
+const UNFINISHED = "r.state IN ('queued','dispatching','active','finalizing')";
+const ACCOUNT_RUN =
+  "access_attribution a ON a.resource_kind='run' AND a.resource_id=r.id AND a.principal_kind='service_account'";
+
+/** Protected as the run was made, or as the environment is now; an unreadable one counts as protected. */
+function protectedThenOrNow(db: SqlConnection, environmentId: string, version: unknown): boolean {
+  const rows = db
+    .prepare(
+      `SELECT v.document_json FROM environment_versions v JOIN environments e ON e.id=v.environment_id
+       WHERE v.environment_id=? AND v.version IN (?,e.version)`,
+    )
+    .all(environmentId, version as number);
+  if (!rows.length) return true;
+  return rows.some((row) => isProtected(JSON.parse(row.document_json as string) as EnvironmentSettings));
+}
+
+interface RunAt {
+  readonly organizationId: string;
+  readonly workspaceId: string;
+  readonly runId: string;
+}
+/** The request a signed-in person's cancel makes: a run no agent has ends at once, another is asked to stop. */
+function cancel(db: SqlConnection, run: RunAt): void {
+  const reads = new RunReads(db, new Suites(db, new Entities(db), () => 'Administrator'));
+  const scope = { kind: 'workspace' as const, organizationId: run.organizationId, workspaceId: run.workspaceId };
+  const request = { scope, requestId: randomUUID() };
+  new RunCancellations(db, reads).cancel({ kind: 'cancelRun', id: run.runId, request, intentDigest: '' });
+}
+
+/**
+ * Asked when a queued run is claimed and when an account changes: a protected run of an account that may no longer
+ * start it is cancelled. Covers an environment that became protected after the run was made.
+ */
+export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boolean {
+  const row = db
+    .prepare(
+      `SELECT r.environment_id,r.environment_version,a.principal_id FROM runs r JOIN ${ACCOUNT_RUN} WHERE r.id=?`,
+    )
+    .get(run.runId);
+  const environmentId = row?.environment_id;
+  if (typeof environmentId !== 'string') return false;
+  if (accountMayRun(db, row!.principal_id as string, environmentId)) return false;
+  if (!protectedThenOrNow(db, environmentId, row!.environment_version)) return false;
+  cancel(db, run);
+  return true;
+}
+
+/**
+ * After an account is disabled, deleted or loses an environment: asks the same question of each of its unfinished
+ * runs, so the ones in a protected environment it may no longer run are cancelled.
+ */
+export function cancelDisallowedAccountRuns(db: SqlConnection, accountId: string): void {
+  const rows = db
+    .prepare(
+      `SELECT r.id,r.organization_id,r.workspace_id FROM runs r INDEXED BY runs_pending CROSS JOIN ${ACCOUNT_RUN}
+       WHERE ${UNFINISHED} AND a.principal_id=?`,
+    )
+    .all(accountId);
+  for (const row of rows)
+    cancelDisallowedAccountRun(db, {
+      organizationId: row.organization_id as string,
+      workspaceId: row.workspace_id as string,
+      runId: row.id as string,
+    });
+}
+
+interface Protected {
+  readonly id: string;
+  readonly type: EnvironmentSettings['type'];
+  readonly confirm: boolean;
+}
+/** At most one unfinished run started by service accounts in each protected environment. People are not counted. */
+export function requireNoAccountRun(db: SqlConnection, environment: Protected | undefined): void {
+  if (!environment || !isProtected(environment) || !actingServiceAccount()) return;
+  const row = db
+    .prepare(
+      `SELECT 1 AS busy FROM runs r INDEXED BY runs_pending CROSS JOIN ${ACCOUNT_RUN}
+       WHERE ${UNFINISHED} AND r.environment_id=? LIMIT 1`,
+    )
+    .get(environment.id);
+  if (row) throw new StorageError('environment_account_run_active');
+}
+
+function agentText(runOn: Run['runOn']): string {
+  if (!runOn || runOn.kind === 'any') return 'any';
+  return runOn.kind === 'label' ? `label ${runOn.label}` : `id ${runOn.agentId}`;
+}
+/** Written in the run's own transaction: which account started which protected run, of what. */
+export function auditAccountRun(
+  db: SqlConnection,
+  run: Run,
+  bound: { readonly environment: Protected & { readonly name: string }; readonly digest: string } | undefined,
+): void {
+  const accountId = actingServiceAccount();
+  if (!accountId || !bound || !isProtected(bound.environment)) return;
+  const name = db.prepare('SELECT name FROM access_service_accounts WHERE id=?').get(accountId)?.name;
+  const { id, name: environment } = bound.environment;
+  // The name is last: a long one is what a cut would take.
+  const detail = `environment ${id} v${run.environment!.version} suite ${run.suiteId} revision ${run.revisionId} digest ${bound.digest} agent ${agentText(run.runOn)} (${environment})`;
+  audit(
+    db,
+    { kind: 'service_account', id: accountId, name: typeof name === 'string' ? name : null, via: 'idp_token' },
+    { action: 'run.protected_start', targetKind: 'run', targetId: run.id, workspaceId: run.scope.workspaceId, detail },
+    run.requestedAt,
+  );
+}

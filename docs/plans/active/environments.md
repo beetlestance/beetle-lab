@@ -2,7 +2,8 @@
 
 Status: approved on 24 December 2026, replacing the version of 23 December. Step 1 shipped in 3.11.0
 ([decision 087](../../decisions.md#087-environments)) and step 2 is built
-([decision 089](../../decisions.md#089-a-suite-as-yaml)); steps 3 and 4 are open.
+([decision 089](../../decisions.md#089-a-suite-as-yaml)); step 3 is built
+([decision 094](../../decisions.md#094-protected-runs-by-a-service-account)); step 4 is open.
 
 A suite is written once with variables, such as `${CATALOG_URL}` and `${RATE}`. Each environment gives them values, in
 `.env` form. Values are set at the organisation, and a workspace or a suite adds to them or overrides them, as CI
@@ -17,12 +18,12 @@ because runs refer to them.
 
 The type is fixed when the environment is created, and its rules cannot be changed by any value:
 
-|                            | `local` | `stage`                              | `prod`                     |
-| -------------------------- | ------- | ------------------------------------ | -------------------------- |
-| Personal agents            | Allowed | Off; an administrator can allow      | Never                      |
-| Confirmation before a run  | No      | Optional                             | Always                     |
-| Personal tokens can run it | Yes     | Yes, unless it asks for confirmation | With a separate permission |
-| Values per person          | Yes     | No                                   | No                         |
+|                            | `local` | `stage`                              | `prod` |
+| -------------------------- | ------- | ------------------------------------ | ------ |
+| Personal agents            | Allowed | Off; an administrator can allow      | Never  |
+| Confirmation before a run  | No      | Optional                             | Always |
+| Personal tokens can run it | Yes     | Yes, unless it asks for confirmation | No     |
+| Values per person          | Yes     | No                                   | No     |
 
 "Protected" below means `prod`, and `stage` with confirmation on.
 
@@ -107,10 +108,12 @@ label: `host.docker.internal` means whichever machine the agent is on.
 | Change one's own local values             | The person                     | The person's own token                          |
 | Create, change, archive; workspace values | Owner, Admin                   | "Can manage", never for a protected environment |
 | Run                                       | Member and above               | Any, unprotected only                           |
-| Run a protected environment               | Member (Admin if `adminsOnly`) | Personal token with the new permission          |
+| Run a protected environment               | Member (Admin if `adminsOnly`) | An allowed service account only                 |
 
-The new permission, "Can run protected environments", is off by default and granted only in the browser. Machine
-identities cannot run protected environments at first. In the browser, confirming means typing the environment's name.
+A registered service account runs a protected environment once an Owner or Admin, in the browser, chose that
+environment for it ([decision 094](../../decisions.md#094-protected-runs-by-a-service-account)). There is no personal
+token permission for it, and a run is never refused because of who saved the revision. In the browser, confirming means
+typing the environment's name.
 
 ## Limits
 
@@ -151,15 +154,15 @@ PostgreSQL.
 1. **Run a suite in an environment.** Everything above except the parts named below. Personal tokens cannot run
    protected environments yet.
 2. **YAML.** Write and edit a suite as YAML, with `only` beside each request. JSON stays the API's format.
-3. **Compare and automate.** History filter, comparison across environments, the token permission.
+3. **Compare and automate.** History filter, comparison across environments, protected runs by service accounts.
 4. **Combine copies.** Turn copied suites into one with environments; each difference becomes a variable or `only`.
 
 ## Decisions this changes
 
 Record when the work ships ([decisions](../../decisions.md)): 036 (sizing history), 050 (retry in `local`), 077 (a second
-check on protected runs), 079 (new operations, a second token permission) and 083 (where personal agents may run).
+check on protected runs), 079 (new operations) and 083 (where personal agents may run).
 
 ## Not in the first version
 
 Throttling during a run, environments defined by a workspace or suite, recognising a prod service behind another name,
-a default environment, schedules, approval by a second person, and protected runs by machine identities.
+a default environment, schedules, approval by a second person, and protected runs by personal tokens.

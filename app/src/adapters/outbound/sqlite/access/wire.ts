@@ -23,6 +23,7 @@ const oneOf =
     typeof v === 'string' && values.includes(v);
 const permissionList: Check = (v) =>
   Array.isArray(v) && v.length <= 5 && v.every(oneOf('read', 'run', 'edit', 'settings', 'agents'));
+const uuidList: Check = (v) => Array.isArray(v) && v.length <= 32 && v.every(uuid);
 const nullable =
   (check: Check): Check =>
   (v) =>
@@ -137,7 +138,12 @@ const specs: Record<string, Record<string, Check>> = {
   patchServiceAccount: {
     actor,
     id: uuid,
-    change: shape({ name: optional(text(128)), description: optional(text(512, 0)), disabled: optional(bool) }),
+    change: shape({
+      name: optional(text(128)),
+      description: optional(text(512, 0)),
+      disabled: optional(bool),
+      protectedEnvironmentIds: optional(uuidList),
+    }),
     now: ts,
   },
   deleteServiceAccount: { actor, id: uuid, now: ts },

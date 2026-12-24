@@ -13,7 +13,7 @@ import type { Config, PlanLoad, Resolution, RunProblem } from '../../../domain/e
 import { isAdmin } from '../../../domain/access/index.js';
 import { isProtected } from '../../../domain/environments/index.js';
 import { k6ConfigSchema, k6DraftSchema } from '../execution-profiles/index.js';
-import { actingCaller, actingPerson } from './access/attribution.js';
+import { actingCaller, actingPerson, actingServiceAccount } from './access/attribution.js';
 import { loadPrincipal } from './access/common.js';
 import type { SqlConnection } from './connection.js';
 import { requireDatasetRows } from './dataset-rows.js';
@@ -22,6 +22,7 @@ import { storedSecretRefs } from './environments/secrets.js';
 import { readEnvironment, readPersonValues, readWorkspaceValues } from './environments/records.js';
 import type { PersonAdditions } from './environments/records.js';
 import { sha256 } from './input-values.js';
+import { accountMayRun } from './access/environments.js';
 import { RunRefused, StorageError } from './protocol.js';
 
 type Scope = WorkspaceScope;
@@ -186,14 +187,20 @@ function callerIsAdmin(db: SqlConnection): boolean {
   return !!principal && isAdmin({ ...principal, via: 'session' });
 }
 /**
- * Who may run an environment. A protected one takes only a signed-in person or the loopback browser for now: a
- * personal token, a provider token and a machine identity are refused. `adminsOnly` holds for every caller.
+ * Who may run an environment. A protected one takes a signed-in person or the loopback browser, and, to start a run
+ * or preview it, a service account allowed that environment (decision 094). A personal token, a sign-in connection,
+ * a person's provider token, an unrecognised caller and any retry by a machine are refused. `adminsOnly` holds for
+ * every caller.
  */
 export function protectionRefusal(
   db: SqlConnection,
   environment: Environment,
+  use: 'start' | 'retry' = 'start',
 ): 'environment_run_person_only' | 'environment_admins_only' | null {
-  if (isProtected(environment) && !actingPerson()) return 'environment_run_person_only';
+  if (isProtected(environment) && !actingPerson()) {
+    const account = use === 'start' ? actingServiceAccount() : null;
+    if (account === null || !accountMayRun(db, account, environment.id)) return 'environment_run_person_only';
+  }
   return environment.adminsOnly && !callerIsAdmin(db) ? 'environment_admins_only' : null;
 }
 /** A protected run states what it expects to run; anything that changed since refuses it. */

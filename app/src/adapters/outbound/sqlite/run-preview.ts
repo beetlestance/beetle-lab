@@ -24,7 +24,8 @@ import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 
 const REFUSALS = {
-  environment_run_person_only: 'A protected environment can only be run by a signed-in person for now',
+  environment_run_person_only:
+    'A protected environment is run by a signed-in person, or by a service account an owner or admin allowed for it',
   environment_admins_only: 'Only an owner or admin may run this environment',
 } as const;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;

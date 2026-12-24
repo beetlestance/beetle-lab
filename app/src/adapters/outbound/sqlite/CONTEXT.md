@@ -22,6 +22,9 @@ genuinely later observation before recovery. Queueing never refreshes age.
 A settings change cancels the queued runs and exports that fitted before it and no longer do, writes who did it on
 each run and one `cancelOutgrownWork` audit row with the counts, all in its transaction (`outgrown.ts`).
 Which queued work fits its limits is one test (`queued-work.ts`), shared with the status read that counts it.
+Protected runs by a service account (decision 094, `service-account-runs.ts`): allowed in the run's own transaction
+from `access/environments.ts`, asked again at claim; disabling, deleting or unlisting an account cancels in the same
+transaction through the hook `store.ts` passes to `Access`, which the access modules cannot import themselves.
 Settings reductions retain charges; input admission counts payload+64 KiB and one
 configured reserve. Private advances require exact versions and trusted byte service.
 Queue <=64(default32); suites/large reads/readOffer/ingest/output sources SHARE TWO originals, post-run producers <=1 (`largeLane`; `listRunArtifacts` filtered to `kinds`, at most 8 files in one page, is not one of them; a request leaves 8 places free and waits in turn, at most 64 in a line for at most 3 s, before `queue_full`; the backend's own work goes first and waits without limit, because several loops stop for good on a refusal, `place-wait.ts`); input 64 KiB/reply 1 MiB;

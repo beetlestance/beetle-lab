@@ -4,6 +4,7 @@ import { StorageError } from '../protocol.js';
 import type { AccessOperation } from './wire.js';
 import * as principals from './principals.js';
 import * as directory from './directory.js';
+import * as serviceAccounts from './service-accounts.js';
 import * as tokens from './tokens.js';
 import * as connections from './connections.js';
 import { listAudit } from './audit-log.js';
@@ -39,13 +40,13 @@ const handlers: Record<string, Handler> = {
   transferOwnership: (db, a) => directory.transferOwnership(db, as<Actor>(a.actor), as(a.userId), as(a.now)),
   getSettings: (db) => directory.getSettings(db),
   patchSettings: (db, a) => directory.patchSettings(db, as<Actor>(a.actor), as<DefaultRole>(a.defaultRole), as(a.now)),
-  listServiceAccounts: (db) => directory.listServiceAccounts(db),
+  listServiceAccounts: (db) => serviceAccounts.listServiceAccounts(db),
   createServiceAccount: (db, a) =>
-    directory.createServiceAccount(db, as<Actor>(a.actor), as(a.input), as(a.id), as(a.now)),
+    serviceAccounts.createServiceAccount(db, as<Actor>(a.actor), as(a.input), as(a.id), as(a.now)),
   patchServiceAccount: (db, a) =>
-    directory.patchServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.change), as(a.now)),
-  deleteServiceAccount: (db, a) => directory.deleteServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.now)),
-  listSeenMachines: (db) => directory.listSeenMachines(db),
+    serviceAccounts.patchServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.change), as(a.now)),
+  deleteServiceAccount: (db, a) => serviceAccounts.deleteServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.now)),
+  listSeenMachines: (db) => serviceAccounts.listSeenMachines(db),
   listWorkspaceAccess: (db, a) => directory.listWorkspaceAccess(db, as(a.workspaceId)),
   putGrant: (db, a) =>
     directory.putGrant(
@@ -71,12 +72,29 @@ const handlers: Record<string, Handler> = {
   listAudit: (db, a) => listAudit(db, as(a.before), as(a.limit), as<AuditFilter>(a.filter)),
 };
 
+/** Asks for the cancel of a changed account's runs; passed in, since the run modules import this one. */
+export type AccountRuns = (db: SqlConnection, accountId: string) => void;
+/** A store that was given none cannot take a permission away: the change fails and rolls back. */
+const noRunsHere: AccountRuns = () => {
+  throw new StorageError('invalid_input');
+};
+const LOSES_PERMISSION: readonly string[] = ['patchServiceAccount', 'deleteServiceAccount'];
+const refused = (result: unknown): boolean => !!result && typeof result === 'object' && 'refused' in result;
+
 /** Decision 077: the installation's users, grants, sessions, personal tokens and audit rows; one transaction a call. */
 export class Access {
-  constructor(private readonly db: SqlConnection) {}
+  constructor(
+    private readonly db: SqlConnection,
+    private readonly stopAccountRuns: AccountRuns = noRunsHere,
+  ) {}
   execute(operation: AccessOperation): unknown {
     const handler = handlers[operation.command];
     if (!handler) throw new StorageError('invalid_input');
-    return transaction(this.db, () => handler(this.db, operation.args) ?? null);
+    return transaction(this.db, () => {
+      const result = handler(this.db, operation.args) ?? null;
+      if (LOSES_PERMISSION.includes(operation.command) && !refused(result))
+        this.stopAccountRuns(this.db, operation.args.id as string);
+      return result;
+    });
   }
 }

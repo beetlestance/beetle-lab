@@ -20,6 +20,7 @@ import { exportOperation } from './export-wire.js';
 import { ExportJobs, ExportClaims, ExportObservations, ExportOutputs } from './export-jobs/index.js';
 import type { ExportOperation, ExecutionOperation } from './export-jobs/index.js';
 import { CREDENTIAL_KINDS, LocalSessions, localSessionOperation } from './local-session/index.js';
+import { cancelDisallowedAccountRuns } from './service-account-runs.js';
 import { environmentOperation } from './environments/index.js';
 import { OutputDeletions, deletionOperation, captureDeletionOperation } from './output-deletion/index.js';
 import { clearSetAside, setAsideRefusals } from './set-aside-clearance/index.js';
@@ -139,7 +140,7 @@ export class Store {
       bootstrap.exports,
     );
     this.dispatchObservations = new DispatchObservations(db, this.runReads);
-    this.localSessions = new LocalSessions(db);
+    this.localSessions = new LocalSessions(db, cancelDisallowedAccountRuns);
     this.settlements = new BackendSettlements(db, this.runReads);
     this.deletions = new OutputDeletions(db, this.runReads, () => {
       const pool = this.settings.chain({ kind: 'installation' }).installation.values.pool;

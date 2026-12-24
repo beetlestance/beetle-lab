@@ -76,6 +76,9 @@ preview or apply retention; delete or retire organisations, workspaces or runs. 
 renaming organisations, folders, pins, notes, run retry, and renaming or deleting inputs also stay
 in the app. A provider's service account may read and run tests, nothing more.
 
+No personal token runs a protected environment. A service account can, once allowed:
+[run a protected environment from CI](/guides/run-from-ci/).
+
 Those answer 403 `forbidden`. A token that lacks a permission gets 403 with a message naming it,
 such as `This token does not have the Edit suites permission`. A wrong, revoked or expired token
 answers 401 `token_invalid`; a workspace the token's owner cannot see answers 404.

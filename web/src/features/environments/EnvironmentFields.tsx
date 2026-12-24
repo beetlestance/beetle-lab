@@ -12,7 +12,7 @@ const rules: Record<Environment['type'], string> = {
     'People’s own machines. Each person can set their own values, and may run it on their own agent. Access tokens can run it.',
   stage:
     'A shared test system. Access tokens can run it unless a run asks for the name. Personal agents only if you allow them.',
-  prod: 'The live system. A run always asks for the name, never goes to a personal agent, and only a signed-in person can start it. Its addresses are refused everywhere else.',
+  prod: 'The live system. A run always asks for the name, never goes to a personal agent, and is started by a signed-in person or a service account an administrator allowed. Its addresses are refused everywhere else.',
 };
 function Identity({ form, change, fixed }: Props & { fixed: boolean }) {
   return (

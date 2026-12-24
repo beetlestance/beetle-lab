@@ -61,9 +61,14 @@ export const fieldIssues = {
   },
   environment_run_person_only: {
     code: 'forbidden',
-    message: 'A protected environment can only be run by a signed-in person for now',
+    message:
+      'A protected environment is run by a signed-in person, or by a service account an owner or admin allowed for it',
   },
   environment_admins_only: { code: 'forbidden', message: 'Only an owner or admin may run this environment' },
+  environment_account_run_active: {
+    code: 'conflict',
+    message: 'A run started by a service account is still unfinished in this environment; wait for it or cancel it',
+  },
   environment_personal_agent: {
     code: 'invalid_value',
     field: { path: '/runOn', code: 'conflict' },

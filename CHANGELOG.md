@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+### Upgrading from 3.16.0
+
+- The metadata schema changes to 74. Let every run and export finish, or cancel them, before you upgrade.
+- No service account may run a protected environment until an Owner or Admin chooses one for it.
+
+### Added
+
+- A service account of your identity provider can run a protected environment from CI once an Owner or Admin allows it
+  under **Settings > Service accounts > Protected runs**. Personal tokens and MCP sign-in connections still cannot. One
+  run started by service accounts is unfinished per environment at a time, and each is written to the audit list. See
+  [Run a protected environment from CI](site/src/content/docs/guides/run-from-ci.md). Anyone who can edit suites, AI
+  agents with an edit token included, decides what such a pipeline sends; the environment's limits cap it.
+
 ## 3.16.0 — 2026-12-25
 
 ### Upgrading from 3.15.1

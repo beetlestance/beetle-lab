@@ -155,7 +155,8 @@ machine the agent is on.
 
 ## What protects production
 
-- Only a signed-in person can run or change a protected environment.
+- Only a signed-in person changes a protected environment; one, or a
+  [service account allowed for it](/guides/run-from-ci/), runs it. Personal tokens and MCP connections cannot.
 - Its addresses are refused in runs outside a prod environment.
 - A run that would break the environment's rate or duration limit does not start, and neither does a retry of one.
 

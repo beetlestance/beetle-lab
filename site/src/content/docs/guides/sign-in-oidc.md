@@ -125,7 +125,8 @@ accounts enabled (in Keycloak, "Client authentication" on and "Service accounts 
 audience mapper so its access token carries `BEETLE_OIDC_API_AUDIENCE`, a value of your choosing that is not the web client's ID (Keycloak: the client's
 dedicated scope, "Add mapper", "Audience", included client audience, add to access token), then
 register it under **Settings > Service accounts** by its subject (the `sub` of its service-account user; the list of "seen" tokens shows it after one refused call) and give it Member or
-Viewer on chosen workspaces. A machine can never be an admin, mint tokens or manage access. Until
+Viewer on chosen workspaces. A machine can never be an admin, mint tokens or manage access. It runs a
+protected environment only where an Owner or Admin [allows that environment](/guides/run-from-ci/). Until
 it is registered, its token is refused and appears under "seen" so you can register it.
 
 ```sh
