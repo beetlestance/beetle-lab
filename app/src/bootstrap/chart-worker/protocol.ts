@@ -17,6 +17,10 @@ export const SUMMARY_FILE = 'summary.json';
 /** A profile is parsed whole, so its child gets more than the history child. */
 export const PROFILE_HEAP_MB = 128;
 export const PROFILE_DEADLINE_MS = 30_000;
+/** A finished run's endpoint chart is `<root>/endpoints-<sha256>/` with the archive and, last, the job. */
+export const ENDPOINT_JOB_FILE = 'endpoint-job.json';
+export const ENDPOINT_DATA_FILE = 'endpoint.data';
+export const ENDPOINT_FILE = 'endpoints.json';
 export const LANES: readonly ArchiveLane[] = ['data', 'index', 'target'];
 /** The wall-clock deadline of one job, from the child's start. */
 export const JOB_DEADLINE_MS = 90_000;

@@ -3,16 +3,20 @@ import type { OutputByteStore } from '../../../../ports/output-bytes.js';
 import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
 import { runProfiles } from '../../../../application/run-profiles/index.js';
 import type { RunProfilesOptions } from '../../../../application/run-profiles/index.js';
+import { runEndpointChart } from '../../../../application/run-endpoint-chart/index.js';
+import type { EndpointArchiveReader } from '../../../../ports/endpoint-chart.js';
+import type { RunAttemptParams } from '@beetle/contracts/api';
 import { registerApiOperation } from '../api-route.js';
 import { ApiFault } from '../api-errors.js';
 
 interface Options extends Omit<RunProfilesOptions, 'read'> {
   bytes?: Pick<OutputByteStore, 'read'>;
   authorize: onRequestAsyncHookHandler;
+  endpoints: EndpointArchiveReader | undefined;
 }
 const READ_MS = 20_000;
 
-/** One published file, whole. Only profile files and their small report are read this way. */
+/** One published file, whole: a profile, its small report, or a metric archive. */
 function reader(options: Options): RunProfilesOptions['read'] {
   return async (key: RunAttemptReadKey, artifactId: string) => {
     const bytes = options.bytes;
@@ -43,23 +47,26 @@ function reader(options: Options): RunProfilesOptions['read'] {
   };
 }
 
+const attemptKey = (params: RunAttemptParams): RunAttemptReadKey => ({
+  id: params.runId.toLowerCase(),
+  attemptId: params.attemptId.toLowerCase(),
+  scope: {
+    kind: 'workspace',
+    organizationId: params.organizationId.toLowerCase(),
+    workspaceId: params.workspaceId.toLowerCase(),
+  },
+});
+
+/** The reads that hand a published file to the chart worker. */
 export function registerRunProfileRoute(server: FastifyInstance, options: Options): void {
   server.register(async (scoped) => {
     scoped.addHook('onRequest', options.authorize);
     const read = reader(options);
     registerApiOperation(scoped, 'getRunProfiles', ({ params }) =>
-      runProfiles(
-        { ...options, read },
-        {
-          id: params.runId.toLowerCase(),
-          attemptId: params.attemptId.toLowerCase(),
-          scope: {
-            kind: 'workspace',
-            organizationId: params.organizationId.toLowerCase(),
-            workspaceId: params.workspaceId.toLowerCase(),
-          },
-        },
-      ),
+      runProfiles({ ...options, read }, attemptKey(params)),
+    );
+    registerApiOperation(scoped, 'getRunEndpointChart', ({ params }) =>
+      runEndpointChart({ ...options, reader: options.endpoints, read }, attemptKey(params)),
     );
   });
 }

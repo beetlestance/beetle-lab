@@ -24,6 +24,7 @@ await build({
     'chart-worker': 'app/src/bootstrap/chart-worker/main.ts',
     'chart-job': 'app/src/bootstrap/chart-worker/job.ts',
     'profile-job': 'app/src/bootstrap/chart-worker/profile-job.ts',
+    'endpoint-job': 'app/src/bootstrap/chart-worker/endpoint-job.ts',
   },
   outDir: 'app/dist',
   format: ['esm'],

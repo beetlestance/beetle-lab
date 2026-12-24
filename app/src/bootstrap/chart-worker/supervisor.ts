@@ -4,6 +4,8 @@ import { readdir, readFile, rename, stat, utimes, writeFile } from 'node:fs/prom
 import { join } from 'node:path';
 import {
   CHILD_HEAP_MB,
+  ENDPOINT_FILE,
+  ENDPOINT_JOB_FILE,
   EXIT_MALFORMED,
   HEARTBEAT_FILE,
   HISTORY_FILE,
@@ -32,7 +34,7 @@ export interface JobKind {
   readonly heapMb: number;
   readonly deadlineMs: number;
 }
-export function jobKinds(history: string, profile: string): readonly JobKind[] {
+export function jobKinds(history: string, profile: string, endpoints: string): readonly JobKind[] {
   return [
     { jobFile: JOB_FILE, child: history, output: HISTORY_FILE, heapMb: CHILD_HEAP_MB, deadlineMs: JOB_DEADLINE_MS },
     {
@@ -40,6 +42,13 @@ export function jobKinds(history: string, profile: string): readonly JobKind[] {
       child: profile,
       output: SUMMARY_FILE,
       heapMb: PROFILE_HEAP_MB,
+      deadlineMs: PROFILE_DEADLINE_MS,
+    },
+    {
+      jobFile: ENDPOINT_JOB_FILE,
+      child: endpoints,
+      output: ENDPOINT_FILE,
+      heapMb: CHILD_HEAP_MB,
       deadlineMs: PROFILE_DEADLINE_MS,
     },
   ];

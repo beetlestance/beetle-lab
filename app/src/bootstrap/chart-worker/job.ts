@@ -55,6 +55,7 @@ async function build(directory: string): Promise<void> {
       producerEpoch: hold.producerEpoch,
       subset: hold.subset,
       subsetDigest: hex(liveMetricSubsetText(hold.subset)),
+      endpoints: true,
     });
     await writeFile(join(directory, HISTORY_FILE), encodeLiveMetricHistory(history, hex, hold.scope), { mode: 0o600 });
   } finally {
