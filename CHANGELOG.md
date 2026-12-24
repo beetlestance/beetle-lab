@@ -29,6 +29,7 @@ previous release.
   it cannot tell.
 - A write request with no environment chosen is reported once in a refused save, not once more for each prod
   environment.
+- A request path that is only a `${NAME}` is checked like any other path, so a save and a start name the field.
 
 ## 3.12.1 — 2026-12-24
 

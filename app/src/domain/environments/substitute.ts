@@ -80,11 +80,14 @@ function typed(context: Context, value: string, type: FieldType, path: string): 
 /** A string that is only a variable takes its field's type; a text that contains one stays text. */
 function text(context: Context, value: string, path: string, parent: unknown): unknown {
   const whole = WHOLE.exec(value);
-  if (whole) {
-    const found = lookup(context, whole[1]!, path);
-    return found === null ? value : typed(context, found, fieldType(path, parent), path);
-  }
-  const result = filled(context, value, path);
+  if (!whole) return usable(context, value, filled(context, value, path), path);
+  const found = lookup(context, whole[1]!, path);
+  if (found === null) return value;
+  if (PATHS.test(path)) return usable(context, value, found, path);
+  return typed(context, found, fieldType(path, parent), path);
+}
+/** A path that filling changed is held to the engine's rule; one still holding a `${` is left to the engine. */
+function usable(context: Context, value: string, result: string, path: string): string {
   if (result !== value && PATHS.test(path) && !result.includes('${') && !safeRelativePath(result))
     report(context, problem('config_invalid', `/${path}`, `/${path} is not a usable path once filled in`));
   return result;
