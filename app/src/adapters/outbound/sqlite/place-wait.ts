@@ -21,38 +21,63 @@ const WAITING_READS = new Set<Operation['kind']>([
   'getRunEvents',
   'listRunArtifacts',
 ]);
-/** Each waiter holds only its checked request, at most 64 KiB: 3 MiB in all at the worst. */
-const MAX_WAITERS = 48;
-/** Inside the 5 s the shortest of these reads' callers allow. */
+/**
+ * Places that requests leave free. Several of the backend's own loops stop for good on a refusal, and with the
+ * output loop the backend itself stops, so a burst of requests must never take every place.
+ */
+const KEPT_FREE = 8;
+/** Each waiter holds only its checked request, at most 64 KiB. The API server takes 64 connections. */
+const MAX_WAITERS = 64;
+/** Inside the 5 s the shortest of these requests' callers allow. */
 const MAX_WAIT_MS = 3000;
 
-type Lane = ReturnType<typeof largeLane>;
+export type Lane = ReturnType<typeof largeLane>;
 interface Waiter {
   lane: Lane;
   start(): void;
 }
+/** In the order they are served. */
+type Line = 'backend' | 'backend_large' | 'request' | 'request_large';
+const LINES: readonly Line[] = ['backend', 'backend_large', 'request', 'request_large'];
 
-/** First come, first served. A place is handed to the next waiter as soon as it is free, with no polling. */
+export interface Places {
+  /** Operations sent and not answered. */
+  inFlight(): number;
+  readonly limit: number;
+  largeRefused(lane: Lane): boolean;
+  /** The store is closing or has failed: nothing waits any more, and sending says so. */
+  ended(): boolean;
+}
+
+/** First come, first served in each line. A place goes to the next waiter as soon as it is free, with no polling. */
 export class PlaceQueue {
-  private readonly waiting: Waiter[] = [];
+  private readonly lines: Record<Line, Waiter[]> = { backend: [], backend_large: [], request: [], request_large: [] };
 
-  /** `free` also answers true once the store is closing or has failed, so that `send` says so. */
-  constructor(private readonly free: (lane: Lane) => boolean) {}
+  constructor(private readonly places: Places) {}
 
-  waits(kind: Operation['kind']): boolean {
-    return WAITING_READS.has(kind);
+  /**
+   * Whether this operation waits when there is no place. Not `runtime`, whose observation would expire, nor
+   * the producers' large work: their callers skip a turn. Of a request's large work only the reads wait.
+   */
+  waits(kind: Operation['kind'], lane: Lane, request: boolean): boolean {
+    if (kind === 'runtime' || lane === 'background') return false;
+    return !request || !lane || WAITING_READS.has(kind);
   }
 
-  run<T>(lane: Lane, send: () => Promise<T>): Promise<T> {
-    // A large read never passes one that is already waiting.
-    if (this.free(lane) && (!lane || !this.waiting.length)) return send();
-    if (this.waiting.length >= MAX_WAITERS) return Promise.reject(new StorageError('queue_full'));
+  run<T>(lane: Lane, request: boolean, send: () => Promise<T>): Promise<T> {
+    const line: Line = request ? (lane ? 'request_large' : 'request') : lane ? 'backend_large' : 'backend';
+    const waiting = this.lines[line];
+    if (this.places.ended() || (!waiting.length && this.free(line, lane))) return send();
+    if (request && waiting.length >= MAX_WAITERS) return Promise.reject(new StorageError('queue_full'));
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.waiting.splice(this.waiting.indexOf(waiter), 1);
-        reject(new StorageError('queue_full'));
-        this.next();
-      }, MAX_WAIT_MS);
+      // The backend's own work has no limit here: the store's stall watchdog ends it if nothing is answered.
+      const timer = request
+        ? setTimeout(() => {
+            waiting.splice(waiting.indexOf(waiter), 1);
+            reject(new StorageError('queue_full'));
+            this.next();
+          }, MAX_WAIT_MS)
+        : undefined;
       const waiter: Waiter = {
         lane,
         // Another call's reply starts this one, so keep the caller this read acts for (`access/acting.ts`).
@@ -61,12 +86,20 @@ export class PlaceQueue {
           send().then(resolve, reject);
         }),
       };
-      this.waiting.push(waiter);
+      waiting.push(waiter);
     });
   }
 
   /** Call whenever a place may have come free. */
   next(): void {
-    while (this.waiting.length && this.free(this.waiting[0]!.lane)) this.waiting.shift()!.start();
+    for (const line of LINES) {
+      const waiting = this.lines[line];
+      while (waiting.length && (this.places.ended() || this.free(line, waiting[0]!.lane))) waiting.shift()!.start();
+    }
+  }
+
+  private free(line: Line, lane: Lane): boolean {
+    const kept = line === 'request' || line === 'request_large' ? Math.min(KEPT_FREE, this.places.limit - 1) : 0;
+    return this.places.inFlight() < this.places.limit - kept && !this.places.largeRefused(lane);
   }
 }

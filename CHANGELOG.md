@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+## 3.15.1 — 2026-12-25
+
+### Upgrading from 3.15.0
+
+What you must do: let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The
+metadata schema does not change and there is no new setting. Remote agents of 3.15.0 keep working.
+
+### Fixed
+
+- About 40 requests at the same moment could fill the metadata store's queue. Some requests then got a 503, and the
+  backend could stop and start again, because its own background work was refused too. Requests now leave places
+  free for that work and wait in turn, for at most 3 s each.
+
 ## 3.15.0 — 2026-12-25
 
 ### Upgrading from 3.14.0
