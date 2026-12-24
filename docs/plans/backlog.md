@@ -8,7 +8,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 - [One chart for every endpoint](active/endpoint-chart.md), live and in the result: approved, after step 2 of environments.
 
-- Profiles (decision 084): measure what recording costs a busy, larger service and a Go service (a small Node.js one showed no difference beyond noise); with environments, allow heap snapshots for local and stage but never a protected one.
+- Profiles (decision 084): with environments, allow heap snapshots for local and stage but never a protected one.
 
 ## Described but not built
 

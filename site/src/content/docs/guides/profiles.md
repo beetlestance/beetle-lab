@@ -155,3 +155,17 @@ your source maps.
 - Recording costs some CPU. Compare runs made with the same recordings; a comparison warns when they
   differ.
 - A profile names your functions and file paths. Anyone who can read the run can download it.
+
+## What recording costs
+
+Measured on one laptop that was also doing other work: a synthetic service at a steady rate, one minute a run, three
+runs each with nothing recorded, the CPU profile and memory by function, taken in turn.
+
+| Service                                      | Without a recording                    | With one                        |
+| -------------------------------------------- | -------------------------------------- | ------------------------------- |
+| Node.js, 0.85 GB held, 420 requests/s        | p50 0.9 ms, p95 1.7 ms, 0.36 of a core | No difference beyond noise      |
+| Go, `GOMAXPROCS=4`, 0.9 GB, 1,300 requests/s | p50 0.9 ms, p95 18 ms, 1.6 cores       | CPU within 1%, p50 within noise |
+
+The Node.js service was well below its limit. The Go service's p95 moved between 14 and 77 ms with recordings and
+between 15 and 18 ms without, in runs that other work disturbed, so a small effect on the tail is not ruled out.
+Stopping the recording took up to 0.2 s after the load. Your service and rate can differ.
