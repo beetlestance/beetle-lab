@@ -32,8 +32,12 @@ exceeds the budget's `outputBytes` (`app/src/application/exports/intent.ts`).
 A run export (`app/src/application/exports/run.ts`) reads the run in the exact
 workspace, then submits its revision, engine profile, budget and execution policy
 as an ordinary revision export; a missing or foreign run is not-found. Omitted
-options become the run's timeout and a 1 MiB script limit lowered to fit the run's
-output budget. The job records no run ID. The result header's **Export script…**
+options become the run's timeout and the largest script the run's output budget
+allows (`exportScriptBytes`, 64 MiB at most). A build holds the data twice (the
+plan and the bundle), so an export whose attached files exceed half its script
+limit, or 24 MiB, is refused at submission. That check does not guarantee
+success: escaping and CSV column names grow the data, and a script over its
+limit then fails in the engine as `failed` / `output_limit`. The job records no run ID. The result header's **Export script…**
 starts it and follows that job (`web/src/features/exports/RunExport.tsx`).
 
 The latest lookup checks revision existence in the exact workspace and returns
@@ -146,7 +150,7 @@ retained and charged. Export cleanup must never present itself as a Run.
 
 | Component                | Contract                                                                                                                                                                                                                           |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exportStandaloneScript` | one `buildRuntimeScript({mode: 'standalone'})` call over trusted compiler output; returns path, bytes and peak bytes only; errors `invalid_input`, `unsupported_secrets`, `build_failed` with no raw text                          |
+| `exportStandaloneScript` | one `buildRuntimeScript({mode: 'standalone'})` call over trusted compiler output; returns path, bytes and peak bytes only; errors `invalid_input`, `unsupported_secrets`, `build_failed`, `output_limit` with no raw text          |
 | `startStandaloneBuild`   | caller signal plus monotonic deadline ≤ 172800000 ms away; one original call, one timer; logical stop is sticky and the result may reject while `settled` still retains the original; never deletes partial output or refunds disk |
 | `startExportOperation`   | requires generation 1 and exact canonical Offer equality with staged headers before compiling; compiles once, builds once, rechecks the parent fence between phases                                                                |
 | Script custody           | `standalone/suite.js` ≤ 64 MiB; owned 0700 parents, owned 0600 file, one link, stable inode; one 64 KiB buffer, ≤ ceil(bytes / 64 KiB) + 32 reads plus one EOF probe per pass; fsync and every close before the job-root recheck   |

@@ -50,7 +50,8 @@ export class ExportRunner {
     const cleanup = await Promise.allSettled([
       this.phases?.stop(),
       this.generation?.settled.catch((error) => {
-        if (!(error instanceof ExportOperationError) || error.code !== 'generation_failed') throw error;
+        const settledFailure = ['generation_failed', 'output_limit'];
+        if (!(error instanceof ExportOperationError) || !settledFailure.includes(error.code)) throw error;
       }),
       this.publication?.quiesced,
     ]);
@@ -68,6 +69,27 @@ export class ExportRunner {
   private reason(): Extract<ExportReceipt, { ok: false }>['reason'] {
     const reason = this.fence.reason;
     return reason === 'cancelled' || reason === 'deadline' ? reason : reason === 'clock' ? 'clock' : this.stage;
+  }
+  /** The script, or the one failure with a name of its own: it is larger than the export allows. */
+  private async build(assignment: NonNullable<StagedInput['assignment']>) {
+    this.generation = startExportOperation({
+      assignment,
+      staged: this.staged!,
+      fence: this.fence,
+      outputRoot: this.options.outputRoot,
+      uid: this.options.uid,
+      // The script is the export's file, held to maximumBuildBytes. It is no output of the prepare phase, whose
+      // limit (4 MiB in the installed manifest) a larger script would break.
+      onCollect: () => this.phases!.transition('collect', 1),
+    });
+    try {
+      const { artifact, buildUsage } = await this.generation.result.finally(() => this.generation!.settled);
+      return { status: 'succeeded' as const, reason: null, artifact, buildUsage };
+    } catch (error) {
+      if (!(error instanceof ExportOperationError) || error.code !== 'output_limit') throw error;
+      await this.phases!.transition('collect', 0);
+      return { status: 'failed' as const, reason: 'output_limit' as const, artifact: null, buildUsage: null };
+    }
   }
   private async generate(): Promise<StandaloneExportResult> {
     const opening = openStagedInput({ ...this.options, signal: this.fence.controller.signal });
@@ -97,15 +119,7 @@ export class ExportRunner {
     await this.phases.start('validate');
     await this.phases.transition('prepare', 1);
     this.stage = 'generation';
-    this.generation = startExportOperation({
-      assignment,
-      staged: this.staged,
-      fence: this.fence,
-      outputRoot: this.options.outputRoot,
-      uid: this.options.uid,
-      onCollect: (usage) => this.phases!.transition('collect', 1, undefined, usage.bytes),
-    });
-    const generated = await this.generation.result.finally(() => this.generation!.settled);
+    const outcome = await this.build(assignment);
     await this.phases.transition('seal', 1);
     this.fence.check();
     const seal = sealStandaloneExportResult(
@@ -115,10 +129,7 @@ export class ExportRunner {
         exportId: assignment.exportId,
         ...scope,
         assignmentDigest: assignment.assignmentDigest,
-        status: 'succeeded',
-        reason: null,
-        artifact: generated.artifact,
-        buildUsage: generated.buildUsage,
+        ...outcome,
       },
       this.fence.timestamp(),
       (text) => createHash('sha256').update(text).digest('hex'),

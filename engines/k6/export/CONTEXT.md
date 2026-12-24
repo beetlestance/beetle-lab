@@ -14,7 +14,7 @@ scriptPath/bytes/peakBytes; no full script in JSON. maximumBuildBytes includes
 simultaneous scratch and output, not process memory or a physical disk quota.
 The caller owns an exclusive fresh directory, admission and cleanup of any unknown
 partial failure; this helper neither publishes output nor grants admission.
-Errors have fixed invalid_input/unsupported_secrets/build_failed codes and text.
+Errors have fixed invalid_input/unsupported_secrets/build_failed/output_limit codes and text.
 
 Focused checks: engines/k6/test/export/standalone.test.ts, changed-file lint and Node
 types. Actual compiler/esbuild plus synthetic native adapters prove this component;

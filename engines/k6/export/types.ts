@@ -9,7 +9,7 @@ export interface StandaloneExportInput {
   readonly maximumBuildBytes: number;
 }
 export type StandaloneExportOutput = BuildOutput;
-export type StandaloneExportCode = 'invalid_input' | 'unsupported_secrets' | 'build_failed';
+export type StandaloneExportCode = 'invalid_input' | 'unsupported_secrets' | 'build_failed' | 'output_limit';
 export class StandaloneExportError extends Error {
   constructor(readonly code: StandaloneExportCode) {
     super(`Standalone export ${code}`);

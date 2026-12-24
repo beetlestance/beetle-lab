@@ -31,9 +31,9 @@ the workspace lists every export with its suite revision, status, result, size
 and time, with **Download** for ready ones and **Cancel** for unfinished ones.
 
 An export started from the app uses the workspace's default run budget and
-engine profile, a 1 MiB limit on the script's size, and the workspace's run time
-limit (5 minutes unless changed), which the downloaded script enforces on itself
-when you run it. The HTTP API
+engine profile, a limit on the script's size that is all the output budget allows
+(64 MiB at most), and the workspace's run time limit (5 minutes unless changed),
+which the downloaded script enforces on itself when you run it. The HTTP API
 lets you choose both limits, up to 64 MiB and 48 hours, as `options` with
 `scriptTimeoutMs` and `maximumBuildBytes`; see the [HTTP API recipes](/reference/api/#recipes).
 
@@ -78,6 +78,13 @@ exported.
 The output budget must cover the maximum script size plus 73,728 bytes for the
 export's own result. If the workspace output budget is too small for a 1 MiB
 script, raise it in the workspace settings.
+
+The script holds every file the suite attaches, and building it needs them twice.
+An export is refused at the start when the files are over half the script size
+limit, or over 24 MiB. Files under that can still be too large: CSV files (each
+row repeats the column names) and text with many quotes or line breaks grow when
+they become script data. The export then fails and says the script was too large.
+Attach less data, or raise the output budget in the workspace settings.
 
 ## Things to know
 

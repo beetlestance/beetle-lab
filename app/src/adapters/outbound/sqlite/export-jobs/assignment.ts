@@ -1,4 +1,4 @@
-import { prepareK6SecretReferences } from '@beetle/contracts/engine-config/k6';
+import { k6InputBytes, prepareK6SecretReferences } from '@beetle/contracts/engine-config/k6';
 import {
   createStandaloneExportAssignment,
   encodeCanonicalJson,
@@ -13,6 +13,18 @@ import { k6ConfigSchema } from '../../execution-profiles/index.js';
 import { sha256 } from '../input-values.js';
 import { StorageError } from '../protocol.js';
 
+/** The most plan data a script holds (engines/k6/build/serialize.ts). */
+const SCRIPT_DATA_BYTES = 24 * 1_048_576;
+/**
+ * Refuses only what clearly cannot fit: a build holds the plan and the bundle, each with every attached file, so files
+ * over half the limit never do. Passing is no promise. Escaping, CSV column names and the rest of the suite add to the
+ * data, and the engine then fails the export with output_limit.
+ */
+function requireScriptRoom(config: SuiteRevision['config'], maximumBuildBytes: number): void {
+  const bytes = k6InputBytes(config);
+  if (bytes > Math.min(SCRIPT_DATA_BYTES, maximumBuildBytes / 2)) throw new StorageError('export_files_too_large');
+}
+
 export function makeExportAssignment(
   job: ExportJob,
   revision: SuiteRevision,
@@ -20,6 +32,7 @@ export function makeExportAssignment(
   command: CreateExportCommand,
 ): StandaloneExportAssignment {
   requireRule(k6ConfigSchema.validate(revision.config));
+  requireScriptRoom(revision.config, job.options.maximumBuildBytes);
   const secrets = prepareK6SecretReferences(revision.config.secrets);
   requireRule(secrets.ok && secrets.value.length === 0);
   const body = {

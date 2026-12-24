@@ -9,7 +9,8 @@ export const exportStandaloneScript: ExportStandaloneScript = async (input) => {
   try {
     const output = await buildRuntimeScript(captured);
     return Object.freeze({ scriptPath: output.scriptPath, bytes: output.bytes, peakBytes: output.peakBytes });
-  } catch {
-    throw new StandaloneExportError('build_failed');
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === 'script_limit';
+    throw new StandaloneExportError(tooLarge ? 'output_limit' : 'build_failed');
   }
 };

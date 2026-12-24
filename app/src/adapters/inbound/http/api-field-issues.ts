@@ -11,6 +11,11 @@ export const fieldIssues = {
     message:
       'The suite is too large: at most 64,000 JSON values and 1 MiB of configuration (2 MiB with its environments), 4,096 items in a list and 64 levels',
   },
+  export_files_too_large: {
+    code: 'invalid_value',
+    message:
+      'The attached files are too large for one script: they must be at most 24 MiB and half the script size limit',
+  },
   suite_input_total: {
     code: 'invalid_value',
     field: { path: '/config/datasets', code: 'range' },

@@ -147,8 +147,10 @@ export async function buildRuntimeScript(input: BuildInput): Promise<BuildOutput
     const scriptPath = join(input.outputDirectory, 'suite.js');
     await rename(output, scriptPath);
     return { scriptPath, bytes, peakBytes: entryBytes + planBytes + bytes };
-  } catch {
-    throw new Error('script_build_failed');
+  } catch (error) {
+    // A size bound of this build or of the script's data keeps its own name.
+    const tooLarge = error instanceof Error && error.message === 'script_limit';
+    throw new Error(tooLarge ? 'script_limit' : 'script_build_failed', { cause: error });
   } finally {
     await rm(staging, { recursive: true, force: true });
   }

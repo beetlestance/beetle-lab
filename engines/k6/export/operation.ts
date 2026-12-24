@@ -8,9 +8,18 @@ import type { AttemptFence } from '../wrapper/lifecycle/index.js';
 import { sealExportScript } from '../wrapper/artifact-custody/index.js';
 import type { ExportScriptJob } from '../wrapper/artifact-custody/index.js';
 import { startStandaloneBuild } from './lifetime.js';
+import { StandaloneBuildError } from './lifetime-types.js';
 export class ExportOperationError extends Error {
   constructor(
-    readonly code: 'binding' | 'cancelled' | 'closed' | 'deadline' | 'clock_fenced' | 'generation_failed' | 'cleanup',
+    readonly code:
+      | 'binding'
+      | 'cancelled'
+      | 'closed'
+      | 'deadline'
+      | 'clock_fenced'
+      | 'generation_failed'
+      | 'output_limit'
+      | 'cleanup',
   ) {
     super('Standalone export operation rejected');
   }
@@ -164,6 +173,8 @@ export function startExportOperation(input: ExportOperationInput): ExportOperati
 
 function operationFailure(error: unknown): ExportOperationError {
   if (error instanceof ExportOperationError) return error;
+  if (error instanceof StandaloneBuildError && error.code === 'output_limit')
+    return new ExportOperationError('output_limit');
   return new ExportOperationError(
     error instanceof AttemptError && error.reason === 'cleanup' ? 'cleanup' : 'generation_failed',
   );
