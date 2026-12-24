@@ -9,7 +9,7 @@ export const fieldIssues = {
     code: 'invalid_value',
     field: { path: '/config', code: 'range' },
     message:
-      'The suite is too large: at most 64,000 JSON values and 1 MiB of configuration, 4,096 items in a list and 64 levels',
+      'The suite is too large: at most 64,000 JSON values and 1 MiB of configuration (2 MiB with its environments), 4,096 items in a list and 64 levels',
   },
   suite_input_total: {
     code: 'invalid_value',
