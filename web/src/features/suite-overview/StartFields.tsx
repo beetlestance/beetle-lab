@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { megabytesDown } from '@beetle/contracts/run-plan';
 import type { Suite, SuiteRevision, WorkspaceSettings } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { Select, TextInput } from '../../components/Fields.js';
@@ -135,7 +136,8 @@ export function budgetErrors(
   return result;
 }
 const origin = { you: 'set by you', plan: 'sized for this plan', settings: 'the default' };
-const outputText = (limit: PlannedLimits['outputBytes']) => `${bytes(limit.value)} output, ${origin[limit.from]}`;
+const outputText = (limit: PlannedLimits['outputBytes']) =>
+  `${limit.from === 'plan' ? megabytesDown(limit.value) : bytes(limit.value)} output, ${origin[limit.from]}`;
 const timeText = (limit: PlannedLimits['timeoutMs']) => `${limitText(limit.value)} time limit, ${origin[limit.from]}`;
 function lengthText(totalMs: number | null, limitMs: number): string {
   const limit = Number.isSafeInteger(limitMs) && limitMs > 0 ? limitText(limitMs) : null;

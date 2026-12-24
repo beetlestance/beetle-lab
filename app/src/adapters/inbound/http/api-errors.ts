@@ -279,14 +279,21 @@ const SECRETS_UNAVAILABLE = 'Secrets are unavailable: the encryption key is miss
   ApiError['message']
 >;
 const CANNOT_START = 'The run cannot start in this environment';
+const CANNOT_START_AS_PLANNED = 'The run cannot start as planned';
+type Problems = NonNullable<ApiError['problems']>;
+/** Sizing from the load plan names the plan or a run limit; an environment's own limits name neither. */
+const fromSizing = (problem: Problems[number]) =>
+  (problem.code === 'duration_limit' || problem.code === 'output_limit') &&
+  (problem.path === '/loadPlan' || problem.path.startsWith('/budget/'));
 /** Only a schema-valid list is echoed: fixed codes, and names that are the workspace's own. */
 function cannotStart(error: unknown, code: Code, options: ApiErrorOptions): Partial<ApiError> {
   if (code !== 'invalid_value') return {};
   try {
     const problems = options.runProblems?.(error);
     if (problems === undefined) return {};
-    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message: CANNOT_START, problems });
-    return checked.ok ? { message: CANNOT_START, problems: checked.value.problems! } : {};
+    const message = (problems as Problems).every(fromSizing) ? CANNOT_START_AS_PLANNED : CANNOT_START;
+    const checked = validateApi('ApiError', { ...apiErrorResponse(code).body, message, problems });
+    return checked.ok ? { message, problems: checked.value.problems! } : {};
   } catch {
     return {};
   }

@@ -6,3 +6,4 @@ export { estimatePlan, historyShareBytes, HISTORY_LIMIT_BYTES, PLAN_COSTS } from
 export type { PlanEstimate } from './estimate.js';
 export { outputFilled } from './filled.js';
 export type { OutputFilled } from './filled.js';
+export { megabytesDown, megabytesUp } from './units.js';

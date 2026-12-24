@@ -6,6 +6,7 @@ import type {
   ScopedOverrides,
   SettingsScope,
 } from '@beetle/contracts/api';
+import { megabytesDown, megabytesUp } from '@beetle/contracts/run-plan';
 import { field, positive, refuse } from './fields.js';
 
 /** Decision 036: the CPU and memory one organisation's runs may hold together. */
@@ -148,7 +149,7 @@ function shortfalls(sized: Sized, input: SizeInput, whole: Size): string[] {
     warnings.push(`The plan may need ${sized.budget.cpuMillis} millicores; a run here gets ${whole.cpuMillis}`);
   if (sized.budget.memoryBytes > whole.memoryBytes && sized.sources.memoryBytes !== 'requested')
     warnings.push(
-      `The plan may need ${Math.ceil(sized.budget.memoryBytes / 2 ** 20)} MiB of memory; a run here gets ${Math.floor(whole.memoryBytes / 2 ** 20)} MiB`,
+      `The plan may need ${megabytesUp(sized.budget.memoryBytes)} of memory; a run here gets ${megabytesDown(whole.memoryBytes)}`,
     );
   if (input.estimate?.cpuMillis === null && sized.sources.cpuMillis === 'default')
     warnings.push('A request without a wait has no highest rate, so the CPU is the default');

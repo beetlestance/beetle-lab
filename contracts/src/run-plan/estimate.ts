@@ -20,8 +20,11 @@ export const PLAN_COSTS = Object.freeze({
   windowBaseBytes: 3000,
   windowBytesPerRequest: 3500,
   windowBytesPerAssertion: 700,
-  /** A run of the same shape used under half the figure, so only that half is certain enough to refuse for. */
-  certainShare: 0.5,
+  /**
+   * A chosen margin, not a measurement: a real service wrote under half the local figure, so a start is refused
+   * only when a quarter of the estimate of the fixed-length part cannot fit.
+   */
+  certainShare: 0.25,
   /** Staging, compiling and collection took under 2 s; the first figure is reserved, the second certain. */
   overheadMs: 10_000,
   leastOverheadMs: 2000,
@@ -64,11 +67,16 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     PLAN_COSTS.windowBaseBytes +
     plan.requests * PLAN_COSTS.windowBytesPerRequest +
     plan.assertions * PLAN_COSTS.windowBytesPerAssertion;
-  const history = (ms: number) => (Math.ceil(ms / 1000) + 5) * window;
+  const history = (ms: number, bytes = window) => (Math.ceil(ms / 1000) + 5) * bytes;
   // History is a quarter of what is left after the fixed shares, the live view's eighth and control's 1/32.
   const fixed = OUTPUT_FIXED_BYTES + (targetSampled ? TARGET_BYTES : 0);
   const output = (bytes: number) => Math.ceil((4 * bytes + fixed) / (1 - 1 / 8 - 1 / 32) / MiB) * MiB;
   const rate = plan.peakRequestsPerSecond;
+  // A second holds no series for a request that was not sent in it, so a slow plan writes less.
+  const sent = rate === null ? 1 : Math.min(1, rate / Math.max(1, plan.requests));
+  const least =
+    history(plan.certainMs, PLAN_COSTS.windowBaseBytes + (window - PLAN_COSTS.windowBaseBytes) * sent) *
+    PLAN_COSTS.certainShare;
   return {
     cpuMillis: rate === null ? null : Math.ceil(PLAN_COSTS.cpuBaseMillis + rate * PLAN_COSTS.cpuMillisPerRequest),
     memoryBytes: Math.ceil(
@@ -79,8 +87,8 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     ),
     historyBytes: history(plan.boundMs),
     outputBytes: output(history(plan.boundMs)),
-    leastHistoryBytes: history(plan.certainMs) * PLAN_COSTS.certainShare,
-    leastOutputBytes: output(history(plan.certainMs) * PLAN_COSTS.certainShare),
+    leastHistoryBytes: least,
+    leastOutputBytes: output(least),
     timeoutMs: plan.boundMs + plan.aroundMs + PLAN_COSTS.overheadMs,
     leastMs: plan.certainMs + PLAN_COSTS.leastOverheadMs,
     longestMs: plan.boundMs + PLAN_COSTS.leastOverheadMs,

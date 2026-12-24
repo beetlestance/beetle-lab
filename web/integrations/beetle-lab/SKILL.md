@@ -232,7 +232,8 @@ A suite may list environments (`local`, `stage`, `prod`) and hold `${NAME}` vari
 Leave `budget` out: Beetle sizes CPU, memory, time and output from the load plan and the suite's
 last three runs, and never runs two runs against one target at once. Read the reply's `sizing`
 and pass on its `warnings`. A plan that cannot finish, or keep its chart history, within the
-ceilings is refused with what is needed and allowed. Set `maxVUs` near rate × expected iteration seconds × 2: every VU
+ceilings is refused with what is needed and allowed (a history or output refusal starts anyway when `budget.outputBytes` is
+named). Set `maxVUs` near rate × expected iteration seconds × 2: every VU
 costs memory, and spare VUs on a slow run end in `memory_limit`. If k6 needs more CPU
 or memory than the organisation capacity, ask the user to raise it in Settings rather
 than run a starved test. Before `createRun`, read `getInstallationStatus` (pool limits

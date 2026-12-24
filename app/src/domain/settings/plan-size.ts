@@ -1,9 +1,7 @@
 import type { Run } from '@beetle/contracts/api';
-import { HISTORY_LIMIT_BYTES } from '@beetle/contracts/run-plan';
+import { HISTORY_LIMIT_BYTES, megabytesDown, megabytesUp } from '@beetle/contracts/run-plan';
 import type { PlanEstimate } from '@beetle/contracts/run-plan';
 import type { RunProblem } from '../environments/index.js';
-
-const MiB = 1_048_576;
 
 type Source = NonNullable<Run['sizing']>['timeoutMs'];
 export interface SizedLimit {
@@ -13,7 +11,18 @@ export interface SizedLimit {
   readonly problem?: RunProblem;
 }
 const seconds = (ms: number) => `${Math.ceil(ms / 1000)} s`;
-const size = (bytes: number) => `${Math.ceil(bytes / MiB)} MiB`;
+/** No output limit keeps more chart history than this, so naming a larger one does not help. */
+const pastHistoryLimit = (estimate: PlanEstimate) => estimate.historyBytes > HISTORY_LIMIT_BYTES;
+const historyWarning = () =>
+  `If the plan runs its full length, its chart history may pass the ${megabytesDown(HISTORY_LIMIT_BYTES)} a run keeps and the run stops early`;
+const START_ANYWAY = 'or name an output limit to start anyway';
+
+/** A limit the request names is used as asked, with what the plan is expected to need. */
+function namedOutput(estimate: PlanEstimate, requested: number): SizedLimit {
+  const short = `Chart history for this plan needs an output limit of about ${megabytesUp(estimate.outputBytes)}; this run has ${megabytesDown(requested)} and may stop early`;
+  const warning = pastHistoryLimit(estimate) ? historyWarning() : requested < estimate.outputBytes ? short : undefined;
+  return { value: requested, source: 'requested', ...(warning ? { warning } : {}) };
+}
 
 /** A time the request names is respected; otherwise it covers the plan, and a plan that cannot fit is refused. */
 export function sizeTimeout(
@@ -50,23 +59,21 @@ export function sizeOutput(
   allowed: number,
   recordingBytes: number,
 ): SizedLimit {
-  if (requested !== undefined) {
-    const warning = `Chart history for this plan needs an output limit of about ${size(estimate.outputBytes)}; this run has ${size(requested)} and may stop early`;
-    return { value: requested, source: 'requested', ...(requested < estimate.outputBytes ? { warning } : {}) };
-  }
+  if (requested !== undefined) return namedOutput(estimate, requested);
   const room = allowed - recordingBytes;
   const needed = Math.max(fallback, estimate.outputBytes);
   const source = needed > fallback ? 'estimated' : 'default';
-  if (needed === fallback || (estimate.historyBytes <= HISTORY_LIMIT_BYTES && needed <= room))
-    return { value: needed, source };
+  if (needed === fallback || (!pastHistoryLimit(estimate) && needed <= room)) return { value: needed, source };
   const value = Math.max(fallback, Math.min(needed, room));
   const tooMuchHistory = estimate.leastHistoryBytes > HISTORY_LIMIT_BYTES;
   if (tooMuchHistory || Math.max(fallback, estimate.leastOutputBytes) > room) {
     const message = tooMuchHistory
-      ? `Chart history for this plan needs about ${size(estimate.leastHistoryBytes)}; a run keeps ${size(HISTORY_LIMIT_BYTES)} at most. Shorten the test or use fewer requests`
-      : `This run needs about ${size(estimate.leastOutputBytes + recordingBytes)} of output; ${size(allowed)} is allowed. Shorten the test or record less`;
+      ? `Chart history for this plan needs about ${megabytesUp(estimate.leastHistoryBytes)}; a run keeps ${megabytesDown(HISTORY_LIMIT_BYTES)} at most. Shorten the test or use fewer requests, ${START_ANYWAY}`
+      : `This run needs about ${megabytesUp(estimate.leastOutputBytes + recordingBytes)} of output; ${megabytesDown(allowed)} is allowed. Shorten the test or record less, ${START_ANYWAY}`;
     return { value, source, problem: { code: 'output_limit', path: '/budget/outputBytes', message } };
   }
-  const warning = `If the plan runs its full length, its chart history may not fit ${size(allowed)} of output and the run stops early`;
+  const warning = pastHistoryLimit(estimate)
+    ? historyWarning()
+    : `If the plan runs its full length, its chart history may not fit ${megabytesDown(allowed)} of output and the run stops early`;
   return { value, source, warning };
 }
