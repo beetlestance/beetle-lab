@@ -34,11 +34,12 @@ workspace, then submits its revision, engine profile, budget and execution polic
 as an ordinary revision export; a missing or foreign run is not-found. Omitted
 options become the run's timeout and the largest script the run's output budget
 allows (`exportScriptBytes`, 64 MiB at most). A build holds the data twice (the
-plan and the bundle), so an export whose attached files exceed half its script
-limit, or 24 MiB, is refused at submission. That check does not guarantee
-success: escaping and CSV column names grow the data, and a script over its
-limit then fails in the engine as `failed` / `output_limit`. The job records no run ID. The result header's **Export script…**
-starts it and follows that job (`web/src/features/exports/RunExport.tsx`).
+plan and the bundle), so an export whose text and CSV files exceed half its script
+limit, or 24 MiB, is refused at submission (JSON files are written compactly and
+are left to the engine). That check does not guarantee success: escaping and CSV
+column names grow the data, and a script over its limit then fails in the engine
+as `failed` / `output_limit`. The job records no run ID. The result header's
+**Export script…** starts it and follows that job (`web/src/features/exports/RunExport.tsx`).
 
 The latest lookup checks revision existence in the exact workspace and returns
 `{scope, revisionId, job}`; `job: null` means the revision has no export. Missing or

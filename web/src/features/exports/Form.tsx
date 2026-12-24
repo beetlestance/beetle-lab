@@ -17,9 +17,9 @@ export function ExportForm({ revision, settings, profiles, created }: ExportForm
       ? settings.effective.runDefaults.engineProfile.value
       : (profiles[0] ?? ''),
   }));
-  const [maximum, setMaximum] = useState(() =>
-    String(Math.max(1, exportScriptBytes(Number(initialValues(settings).budget.outputBytes)))),
-  );
+  // Follows the output budget until someone types a size of their own.
+  const [typedMaximum, setMaximum] = useState<string>();
+  const maximum = typedMaximum ?? String(Math.max(1, exportScriptBytes(Number(values.budget.outputBytes) || 0)));
   const [timeout, setTimeout] = useState(() => String(settings.effective.runDefaults.budget.timeoutMs.value));
   const [error, setError] = useState('');
   const write = useExportWrite();

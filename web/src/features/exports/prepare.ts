@@ -66,7 +66,8 @@ const reasons: Partial<Record<NonNullable<ExportJob['reason']>, string>> = {
   invalid_config: 'The configuration could not be turned into a script',
   budget_unavailable: 'No capacity was free for the reserved budget',
   timeout: 'Writing the script took too long',
-  output_limit: 'The script was too large for its size limit: attach less data, or raise the output budget',
+  output_limit: 'The script was too large: attach less data. A larger output budget on a new run or export may help',
+  memory_limit: 'Writing the script ran out of memory: attach less data, or raise the memory for a new run or export',
   build_failed: 'The script did not build',
   cancelled: 'Cancelled',
 };

@@ -16,8 +16,9 @@ previous release.
 - Saving a suite over a size limit answers with a clear message instead of a server error. A suite configuration now
   holds at most 64,000 JSON values; a saved suite above that still reads, but cannot be saved again without trimming.
 - Exporting a large suite works: the default limit on a script is now all that the run output budget allows (64 MiB at
-  most) instead of 1 MiB. Files too large to fit in one script are refused at the start, with the limit named, and a script that grows past
-  its limit while it is written fails with `output_limit`. Scripts over 4 MiB, which never exported before, now do.
+  most) instead of 1 MiB. Text and CSV files too large to fit in one script are refused at the start, with the limit
+  named, and a script that grows past its limit while it is written fails with `output_limit`. The dialog says what to
+  do for that and for running out of memory. Scripts over 4 MiB, which never exported before, now do.
 
 ## 3.11.0 — 2026-12-24
 

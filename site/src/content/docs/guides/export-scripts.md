@@ -72,7 +72,8 @@ exported.
 | The configuration could not be turned into a script | Fix the suite and save a new revision                                                          |
 | No capacity was free for the reserved budget        | Try again when runs have finished                                                              |
 | Writing the script took too long                    | Raise the workspace's run time limit, or export through the API with a longer one              |
-| The script was larger than the output budget        | Export through the API with a larger maximum script size and output budget                     |
+| The script was too large                            | Attach less data; a larger output budget on a new export may help                              |
+| Writing the script ran out of memory                | Attach less data, or raise the memory for a new export                                         |
 | The script did not build                            | Check the suite against the [limits](/reference/limits/), save a new revision and export again |
 
 The output budget must cover the maximum script size plus 73,728 bytes for the
@@ -80,11 +81,12 @@ export's own result. If the workspace output budget is too small for a 1 MiB
 script, raise it in the workspace settings.
 
 The script holds every file the suite attaches, and building it needs them twice.
-An export is refused at the start when the files are over half the script size
-limit, or over 24 MiB. Files under that can still be too large: CSV files (each
-row repeats the column names) and text with many quotes or line breaks grow when
-they become script data. The export then fails and says the script was too large.
-Attach less data, or raise the output budget in the workspace settings.
+An export is refused at the start when the text and CSV files are over half the
+script size limit, or over 24 MiB. Other files can still be too large: CSV files
+(each row repeats the column names) and text with many quotes or line breaks grow
+when they become script data. The export then fails and says the script was too
+large. Attach less data. A larger output budget on a new run or export may help,
+but some limits do not rise with it: a run's export uses that run's saved budget.
 
 ## Things to know
 

@@ -16,12 +16,19 @@ import { StorageError } from '../protocol.js';
 /** The most plan data a script holds (engines/k6/build/serialize.ts). */
 const SCRIPT_DATA_BYTES = 24 * 1_048_576;
 /**
- * Refuses only what clearly cannot fit: a build holds the plan and the bundle, each with every attached file, so files
- * over half the limit never do. Passing is no promise. Escaping, CSV column names and the rest of the suite add to the
- * data, and the engine then fails the export with output_limit.
+ * Refuses only what clearly cannot fit: a build holds the plan and the bundle, each with every attached file, and text
+ * and CSV files do not get smaller there. JSON files are written without their formatting, so their size says little.
+ * Passing is no promise: the engine fails an export that is still too large with output_limit.
  */
 function requireScriptRoom(config: SuiteRevision['config'], maximumBuildBytes: number): void {
-  const bytes = k6InputBytes(config);
+  const { datasets = [], requests = [] } = config as {
+    datasets?: { kind?: string }[];
+    requests?: { body?: { format?: string } }[];
+  };
+  const bytes = k6InputBytes({
+    datasets: datasets.filter((dataset) => dataset.kind !== 'json'),
+    requests: requests.filter((request) => request.body?.format !== 'json'),
+  });
   if (bytes > Math.min(SCRIPT_DATA_BYTES, maximumBuildBytes / 2)) throw new StorageError('export_files_too_large');
 }
 
