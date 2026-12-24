@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+### Added
+
+- Run limits are sized from the load plan when the request names none: CPU, memory, time and chart-history space. A
+  plan that cannot finish, or keep its history, within the ceilings is refused before it starts, and the run says where
+  each limit came from. A refusal for chart history or output space starts anyway when an output limit is named.
+- The agent logs why a run is waiting for admission each time the reason changes.
+
+### Changed
+
+- A run stopped by its output limit says when per-second chart history filled its share, how large that share was and,
+  where the run's size was checked before it started, what limit was expected to be needed. The run result API has
+  the same in `outputFilled`.
+
 ## 3.12.1 — 2026-12-24
 
 ### Upgrading from 3.12.0

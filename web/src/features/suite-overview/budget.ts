@@ -97,9 +97,6 @@ export function bytes(value: number): string {
   if (value >= 1_000_000) return `${trim(value / 1_000_000)} MB`;
   return value >= 1000 ? `${trim(value / 1000)} KB` : `${value} bytes`;
 }
-export function budgetSentence(budget: Record<FriendlyKey, number>): string {
-  return [`${budget.pids.toLocaleString('en-US')} processes`, `${bytes(budget.outputBytes)} output`].join(', ');
-}
 export function sourceText(settings: WorkspaceSettings, workspaceName: string): string {
   const all = settings.effective.runDefaults.budget;
   const leaves = friendly.map((field) => all[field.key]);

@@ -153,6 +153,8 @@ Amended 19 December 2026: CPU and memory a run request names are reserved as ask
 
 Amended 23 December 2026: with agents of different sizes (078), a size Beetle picks is capped to the largest agent that may run the suite, offline ones included, and a requested size that none can hold is refused. The sizing rule is otherwise unchanged. A queued run no agent can hold says so and is not cancelled. Until a matching agent has reported its capacity, admission is as before.
 
+Amended 24 December 2026: every limit a run does not name is sized from its load plan too. CPU and memory take the larger of what the suite's last runs used and what the plan asks for, unless those runs had the same revision, whose measurements then stand; without history they are never below the run default. Time covers the plan's longest duration, readiness and cooldown. Output covers the chart history of that duration for the plan's metric series. CPU and memory are capped with a warning; a fixed-length plan that cannot finish in the allowed time, and history that cannot be kept within the allowed output, are refused before the start with what is needed and allowed. Iteration and ramp-until scenarios may end early, so only a warning is given for them. A retry sizes time and output again, never downwards. The run records where each limit came from.
+
 ## 037. Installation data lives in a Docker volume
 
 All of a Compose installation's data moves from the host folder `.beetle/` into one local-driver named volume, `beetle-<instance>-data`: Same paths inside. Setup, backend and agent mount the volume at the absolute path they use today (`$BEETLE_HOME` and its subpaths), so configuration files, receipts and recorded staging paths keep their values.
@@ -210,6 +212,8 @@ When the engine exits on its own, the agent stops reading the live mailbox but k
 ## 050. A retry is a new Run with the same inputs
 
 Retrying a Run creates a new Run from the original Run's immutable inputs:
+
+Amended 24 December 2026 (036): the retry copies the source's budget, except that time and output the source's request did not name are sized from the plan again and may only grow. A retry whose copied limit a since lowered ceiling no longer allows is refused with both figures.
 
 ## 051. Capacity names an unreachable artefact store
 
@@ -290,6 +294,8 @@ Custody changes in [decision 073](#073-raw-stopped-files-may-leave-the-agent-und
 ## 066. Admission counts each run's estimated CPU
 
 Estimate from the input. Each run's CPU need is estimated from its input (VUs or arrival rate, duration and script) using the measured stack cost, not bare k6 figures, plus the guard's cost for one more watch. Admit against the agent's CPUs. A run whose estimate does not fit beside the runs already admitted waits in the queue until it does;
+
+Amended 24 December 2026: admission does not estimate CPU from a run's input. It counts the run's CPU limit, which Docker enforces, and the guard's cost on the agent. The estimate from the load plan happens earlier, when that limit is chosen (036).
 
 ## 067. Without CREATE, a PostgreSQL upgrade migrates in place
 

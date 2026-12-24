@@ -190,6 +190,7 @@
           "$ref": "https://beetle-lab.dev/contracts/api/v2/run#/$defs/RunTimestamp"
         },
         "runOn": { "$ref": "https://beetle-lab.dev/contracts/api/v2/agents#/$defs/RunOn" },
+        "sizing": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizing" },
         "retryOf": {
           "description": "The Run this Run retries (decision 050). Null or missing for a Run created by createRun.",
           "anyOf": [

@@ -3,6 +3,23 @@
   "$id": "https://beetle-lab.dev/contracts/api/v2/run-requests",
   "title": "ApiRunRequests",
   "$defs": {
+    "RunSizeSource": {
+      "description": "Where a run limit came from: the request, an isolated run's whole cap, the suite's last runs, the load plan, or the default.",
+      "enum": ["requested", "isolated", "history", "estimated", "default"]
+    },
+    "RunSizing": {
+      "description": "Why this run reserves what its budget says (decision 036). Absent on runs made before it was recorded.",
+      "type": "object",
+      "properties": {
+        "cpuMillis": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizeSource" },
+        "memoryBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizeSource" },
+        "timeoutMs": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizeSource" },
+        "outputBytes": { "$ref": "https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizeSource" },
+        "warnings": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+      },
+      "required": ["cpuMillis", "memoryBytes", "timeoutMs", "outputBytes", "warnings"],
+      "additionalProperties": false
+    },
     "RequestedBudget": {
       "description": "Limits a run request may set; an omitted field uses the default.",
       "type": "object",

@@ -61,8 +61,19 @@ export function captureRequest(input: {
     executionPolicy: { mode: values.mode, preferIdle: values.preferIdle },
   };
 }
-/** The request without CPU and memory, for forms that leave them to Beetle's sizing (decision 036). */
-export function sizedByBeetle(request: CreateRunRequest & { budget: Budget }): CreateRunRequest {
-  const { pids, timeoutMs, outputBytes } = request.budget;
-  return { ...request, budget: { pids, timeoutMs, outputBytes } };
+/**
+ * The request with only the limits the person changed: Beetle sizes the others from the suite's runs and
+ * load plan (decision 036).
+ */
+export function namedLimits(
+  request: CreateRunRequest & { budget: Budget },
+  settings: WorkspaceSettings,
+): CreateRunRequest {
+  const unchanged = initialValues(settings).budget;
+  const budget: Partial<Budget> = {};
+  for (const [key] of budgetFields)
+    if (String(request.budget[key]) !== unchanged[key]) budget[key] = request.budget[key];
+  const body: CreateRunRequest = { ...request, budget };
+  if (!Object.keys(budget).length) delete body.budget;
+  return body;
 }

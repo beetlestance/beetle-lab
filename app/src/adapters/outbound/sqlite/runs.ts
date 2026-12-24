@@ -12,7 +12,7 @@ import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
+import type { Budget, Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
@@ -24,7 +24,8 @@ import type { RunConfiguration, RunProfilePin } from '../execution-profiles/inde
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
-import { fitAgents, recordingRoom, requestLimits, sizeRun } from '../../../domain/settings/index.js';
+import { resizeRetry, sizeNewRun } from './run-sizing.js';
+import { fitAgents, recordingRoom, requestLimits } from '../../../domain/settings/index.js';
 import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
 import { chooseAgent, demandOf } from './agents/demand.js';
@@ -90,7 +91,8 @@ export class Runs {
     const { copied, revision } = this.retried(scope, source, saved, command.request.expectedDigest);
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
-    requireBudgetFits(source.budget, admitted);
+    const resized = resizeRetry(source, revision.config, this.allowed(admitted));
+    requireBudgetFits(resized.budget, admitted);
     // The retry keeps the source's choice, and whoever retries must be allowed to make it.
     const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
     const runOn = chooseAgent(this.db, suite, (copied ? copied.asked : source.runOn) ?? undefined, copied?.demand);
@@ -107,7 +109,7 @@ export class Runs {
       engine: profile.engine,
       runOn,
     });
-    const run = copied ? { ...retried, environment: copied.environment } : retried;
+    const run = { ...retried, ...resized, ...(copied ? { environment: copied.environment } : {}) };
     requireRule(validateApi('Run', run).ok);
     this.insert(run, makeRunOffer(run, revision, profile), profile, copied?.values);
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
@@ -154,24 +156,27 @@ export class Runs {
     // With an environment, everything below is made from the resolved configuration.
     const revision = bound?.revision ?? saved;
     requireDatasetRows(this.db, scope, revision.config);
-    // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
-    // remaining limits (processes, time, output) are honoured within the ceilings.
+    // Decision 036, amended: what the request names is reserved as asked (CPU and memory within an
+    // agent's size); the rest is sized from the suite's runs and its load plan.
     const resolved = this.admittedSettings(scope, command.request);
-    const sizing = sizeRun({
-      capacity: resolved.capacity,
-      ceilings: resolved.ceilings,
-      defaults: resolved.defaults.budget,
+    const allowed = this.allowed(resolved);
+    const sized = sizeNewRun({
+      config: revision.config,
+      choice: command.request.recordings,
       requested: command.request.budget,
+      capacity: resolved.capacity,
+      allowed,
       policy: command.request.executionPolicy,
       history: readSuiteUsage(this.db, scope, revision.suiteId, bound?.run.id ?? null),
+      revisionId: revision.id,
     });
-    const { runOn, size } = this.placed(scope, revision.suiteId, bound, command.request, sizing.budget);
+    const { runOn, size } = this.placed(scope, revision.suiteId, bound, command.request, sized.size);
     requireSnapshotTarget(revision.config, command.request.recordings);
     const room = recordingRoom(
-      resolved.defaults.budget.outputBytes,
+      sized.outputBytes,
       revision.config.recordings as RecordingPaths | undefined,
       command.request.recordings,
-      Math.min(resolved.ceilings.outputBytes, this.settings.capacity().installation.values.pool.outputBytes),
+      allowed.outputBytes,
     );
     const profile = this.profile(resolved.defaults.engineProfile, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
@@ -191,7 +196,8 @@ export class Runs {
       cancellationRequested: false,
       reason: null,
       engine: profile.engine,
-      budget: { ...resolved.defaults.budget, ...size, outputBytes: room.outputBytes },
+      budget: { ...resolved.defaults.budget, ...size, timeoutMs: sized.timeoutMs, outputBytes: room.outputBytes },
+      sizing: sized.sizing,
       ...(room.recordings ? { recordings: room.recordings } : {}),
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
@@ -227,6 +233,14 @@ export class Runs {
     if (!needsStoredSecrets(config.secrets)) return;
     const problems = secretAgentProblems(this.db, this.settings, demand);
     if (problems.length) throw refused(problems);
+  }
+  private allowed(resolved: { readonly ceilings: Budget; readonly defaults: { readonly budget: Budget } }) {
+    const pool = this.settings.capacity().installation.values.pool;
+    return {
+      ceilings: resolved.ceilings,
+      defaults: resolved.defaults.budget,
+      outputBytes: Math.min(resolved.ceilings.outputBytes, pool.outputBytes),
+    };
   }
   private admittedSettings(scope: WorkspaceScope, request: RunCommand['request']) {
     const limits = requestLimits(request.budget);

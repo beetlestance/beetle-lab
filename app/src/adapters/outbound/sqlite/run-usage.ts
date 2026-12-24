@@ -21,7 +21,7 @@ export function readSuiteUsage(
 ): RunUsage[] {
   const runs = db
     .prepare(
-      `SELECT id,active_attempt_id AS attempt,reason,json_extract(snapshot_json,'$.budget.cpuMillis') AS cpu
+      `SELECT id,active_attempt_id AS attempt,revision_id AS revision,reason,json_extract(snapshot_json,'$.budget.cpuMillis') AS cpu
       FROM runs WHERE organization_id=? AND workspace_id=? AND suite_id=?
         AND coalesce(environment_id,'')=?
         AND (state='finished' OR (state='errored' AND reason='memory_limit'))
@@ -32,7 +32,8 @@ export function readSuiteUsage(
     const budget = count(run.cpu);
     const memoryLimited = run.reason === 'memory_limit';
     if (budget === null) return { peakCpuMillis: null, peakMemoryBytes: null, representative: false };
-    return runUsage(readSamples(db, String(run.attempt), String(run.id)), budget, memoryLimited);
+    const usage = runUsage(readSamples(db, String(run.attempt), String(run.id)), budget, memoryLimited);
+    return { ...usage, revisionId: String(run.revision) };
   });
 }
 

@@ -192,6 +192,7 @@ export const apiMessageSchemas = freezeSchema({
   RunLatencyAttribution: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunLatencyAttribution' }, ProfileFunction: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFunction' },
   ProfileFlame: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileFlame' }, ProfileSummary: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/ProfileSummary' },
   RunRecording: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunRecording' }, RunProfiles: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-profiles#/$defs/RunProfiles' },
+  RunSizeSource: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizeSource' }, RunSizing: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunSizing' },
   RequestedBudget: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RequestedBudget' }, RunRecordings: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordings' },
   RunRecordingsRead: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RunRecordingsRead' }, CreateRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CreateRunRequest' },
   CancelRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/CancelRunRequest' }, RetryRunRequest: { $ref: 'https://beetle-lab.dev/contracts/api/v2/run-requests#/$defs/RetryRunRequest' },

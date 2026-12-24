@@ -14,3 +14,4 @@ Bootstrap still owns installation cancellation/cleanup and journal/server lifeti
 AdmissionWaits (admission-waits.ts) keeps each offered attempt's latest deferral in memory,
 bounded to 1024 attempts, via the optional onProgress callback. Transport only adds it to an
 offered, uncharged snapshot as advisory admissionWait; it is never journaled or granting.
+Each change of an attempt's deferral reason is also written to the agent's log.

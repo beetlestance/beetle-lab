@@ -38,14 +38,18 @@ function identity(key: Pick<Scope, 'organizationId' | 'workspaceId' | 'attemptId
  */
 export class AdmissionWaits {
   private readonly waits = new Map<string, AdmissionWait>();
+  private readonly logged = new Map<string, string>();
+  constructor(private readonly write: (line: string) => void = (line) => process.stderr.write(line)) {}
 
   /** Bound so the scheduler may hold it as a plain callback. */
   readonly record = (key: Scope, progress: DriveProgress): void => {
     const id = identity(key);
     if (progress.kind !== 'deferred') {
       this.waits.delete(id);
+      this.logged.delete(id);
       return;
     }
+    this.log(id, key.attemptId, progress.reason);
     const wait = Object.hasOwn(waits, progress.reason) ? waits[progress.reason] : undefined;
     if (wait === undefined) return;
     this.waits.delete(id);
@@ -53,6 +57,14 @@ export class AdmissionWaits {
     if (this.waits.size >= LIMIT) this.waits.delete(this.waits.keys().next().value!);
     this.waits.set(id, wait);
   };
+
+  /** One line when an attempt's deferral reason changes, so a run that waits can be explained afterwards. */
+  private log(id: string, attemptId: string, reason: string): void {
+    if (this.logged.get(id) === reason) return;
+    if (this.logged.size >= LIMIT) this.logged.delete(this.logged.keys().next().value!);
+    this.logged.set(id, reason);
+    this.write(`${JSON.stringify({ component: 'scheduler', event: 'admission_deferred', attemptId, reason })}\n`);
+  }
 
   /** Adds the wait only to an offered attempt that admission has not charged or refused. */
   annotate(snapshot: AttemptSnapshot): AttemptSnapshot {
