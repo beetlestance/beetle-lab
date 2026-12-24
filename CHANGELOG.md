@@ -23,6 +23,8 @@ previous release.
 
 ### Fixed
 
+- A header, query value or body may hold single braces, such as `{a}` or a `${NAME}` written as `$${NAME}`, beside a
+  `{{…}}` template too. A run of such a header or query no longer fails while it is set up.
 - A suite's environment tab no longer says a secret is missing when a stored secret of that name exists, and says when
   it cannot tell.
 - A write request with no environment chosen is reported once in a refused save, not once more for each prod
