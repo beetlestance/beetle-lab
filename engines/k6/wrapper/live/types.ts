@@ -35,6 +35,8 @@ export interface LiveMetricPublisherOptions {
   readonly sink: LiveMetricSink;
   readonly clock?: LiveMetricClock;
   readonly signal?: AbortSignal;
+  /** Approved request count; the publisher then sends every endpoint's figures beside the series. */
+  readonly endpoints?: number;
   /** Present only when the approved configuration samples the target. */
   readonly target?: LiveTargetSource;
   /** Trusted synchronous archive owner; absence/failure must leave metric publication intact. */

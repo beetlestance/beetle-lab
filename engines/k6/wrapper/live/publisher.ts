@@ -1,7 +1,14 @@
 import type { LiveMetricArchivePrefix } from '@beetle/contracts/api';
 import { gzipSync, constants } from 'node:zlib';
 import { MAILBOX_PAYLOAD_BYTES } from '@beetle/contracts/live-mailbox';
-import { captureLiveMetricSnapshot, encodeLiveMetricSnapshot, type LiveMetricSnapshot } from '@beetle/contracts/api';
+import {
+  captureLiveMetricSnapshot,
+  encodeEndpointRows,
+  encodeEndpointTotals,
+  encodeLiveMetricSnapshot,
+  type LiveMetricSnapshot,
+} from '@beetle/contracts/api';
+import { EndpointTally } from '@beetle/contracts/k6-live';
 import type { MetricWindow } from '@beetle/contracts/metrics';
 import { validClock, type CapturedOptions } from './options.js';
 import { projectWindow } from './project.js';
@@ -28,6 +35,7 @@ export class Publisher implements LiveMetricPublisher {
   };
   private values = { ...this.facts };
   private pending: LiveMetricSnapshot | undefined;
+  private readonly tally: EndpointTally | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private deadline: ReturnType<typeof setTimeout> | undefined;
   private original: Promise<void> | undefined;
@@ -42,6 +50,7 @@ export class Publisher implements LiveMetricPublisher {
   };
 
   constructor(private readonly options: CapturedOptions) {
+    this.tally = options.endpoints ? new EndpointTally(options.endpoints) : undefined;
     this.lastClock = options.initial;
     this.deadline = setTimeout(() => this.fail('deadline'), options.timeoutMs);
     options.signal?.addEventListener('abort', this.abort, { once: true });
@@ -57,6 +66,7 @@ export class Publisher implements LiveMetricPublisher {
     try {
       if (this.values.sourceSequence >= 65536 || window.startTimeMs < this.lastEnd) throw new Error();
       const projected = projectWindow(window, this.options.frame.subset);
+      const endpoints = this.endpointPart(window);
       const sourceSequence = this.values.sourceSequence + 1;
       const coalescedWindows = this.values.coalescedWindows + (this.pending ? 1 : 0);
       // Issuance stays stable across success/cleanup microtasks for the current original.
@@ -65,6 +75,7 @@ export class Publisher implements LiveMetricPublisher {
         {
           ...this.options.frame,
           ...projected,
+          ...(endpoints ? { endpoints } : {}),
           sourceSequence,
           publishedSequence,
           coalescedWindows,
@@ -81,6 +92,12 @@ export class Publisher implements LiveMetricPublisher {
       this.fail('invalid_input');
       return false;
     }
+  }
+  /** Every window is counted, also the ones a later frame replaces before it is published. */
+  private endpointPart(window: MetricWindow): LiveMetricSnapshot['endpoints'] {
+    if (!this.tally) return undefined;
+    const rows = this.tally.add(window.series);
+    return { window: encodeEndpointRows(rows), total: encodeEndpointTotals(this.tally.totals()) };
   }
   private readClock() {
     try {
@@ -153,7 +170,8 @@ export class Publisher implements LiveMetricPublisher {
     this.original = original;
   }
   /** Optional archive evidence never displaces available target readings or affordable metrics. */
-  private encode(frame: LiveMetricSnapshot): Uint8Array | undefined {
+  private encode(captured: LiveMetricSnapshot): Uint8Array | undefined {
+    const frame = this.affordable(captured);
     const target = this.targetBlock(frame.publishedAtMs);
     let base = target ? { ...frame, target } : frame;
     let bytes = this.compress(base);
@@ -164,6 +182,16 @@ export class Publisher implements LiveMetricPublisher {
     }
     if (!bytes) return undefined;
     return this.enrichArchive(base, bytes);
+  }
+  /** The endpoint part must never end the live view early: it stays only if every write still to come could carry it. */
+  private affordable(frame: LiveMetricSnapshot): LiveMetricSnapshot {
+    if (!frame.endpoints) return frame;
+    const bytes = this.compress(frame)?.length;
+    const remaining = this.options.maximumProducedBytes - this.values.chargedBytes;
+    if (bytes !== undefined && bytes * (this.maximumWrites() - this.issued) <= remaining) return frame;
+    const { endpoints, ...rest } = frame;
+    void endpoints;
+    return rest;
   }
   private enrichArchive(base: LiveMetricSnapshot, bytes: Uint8Array): Uint8Array {
     try {
@@ -207,8 +235,11 @@ export class Publisher implements LiveMetricPublisher {
       return undefined;
     }
   }
+  private maximumWrites(): number {
+    return Math.min(65536, 1 + Math.floor(this.options.timeoutMs / 2000));
+  }
   private fitsLifetimeBudget(bytes: number): boolean {
-    const maximumWrites = Math.min(65536, 1 + Math.floor(this.options.timeoutMs / 2000));
+    const maximumWrites = this.maximumWrites();
     return this.issued < maximumWrites && bytes <= this.options.maximumProducedBytes - this.values.chargedBytes;
   }
   private fail(reason: LiveMetricFailure): void {

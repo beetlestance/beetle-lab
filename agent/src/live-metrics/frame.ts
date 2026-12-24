@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { captureMailboxImage, MAILBOX_PAYLOAD_BYTES } from '@beetle/contracts/live-mailbox';
 import {
   captureLiveMetricSnapshot,
+  decodeEndpointRows,
+  decodeEndpointTotals,
   decodeLiveMetricSnapshot,
   liveMetricScopeMatches,
   liveMetricSubsetText,
@@ -48,6 +50,7 @@ export function approvalSnapshot(input: LiveMetricApproval) {
     producerEpoch: frame.producerEpoch,
     subsetDigest,
     targetIntervalMs: input.targetIntervalMs ?? null,
+    endpoints: input.endpoints ?? 0,
   };
 }
 export function frameSnapshot(image: Uint8Array) {
@@ -83,6 +86,7 @@ export function frameRejection(input: {
   if (frame.producerEpoch !== approval.producerEpoch) return 'epoch';
   if (frame.subsetDigest !== approval.subsetDigest) return 'subset';
   if (!targetIntervalMatches(frame, approval.targetIntervalMs)) return 'target';
+  if (!endpointsApproved(frame, approval.endpoints)) return 'subset';
   if (
     wall < Math.max(frame.publishedAtMs, frame.capturedAtMs, frame.endTimeMs) ||
     wall - sourceTime(frame) > LIVE_METRIC_FRESH_MS
@@ -176,6 +180,13 @@ export function rememberArchive(
 ): LiveMetricArchivePrefix | undefined {
   if (!next) return previous;
   return next.target || !previous?.target ? next : Object.freeze({ ...next, target: previous.target });
+}
+
+/** Rows may name only the approved suite's requests. */
+function endpointsApproved({ endpoints }: LiveMetricSnapshot, approved: number): boolean {
+  if (!endpoints) return true;
+  const rows = [...decodeEndpointRows(endpoints.window), ...decodeEndpointTotals(endpoints.total)];
+  return rows.every((row) => row.index < approved);
 }
 
 function targetIntervalMatches(frame: LiveMetricSnapshot, interval: number | null): boolean {
