@@ -48,6 +48,15 @@ export function registerSuiteRoutes(server: FastifyInstance, options: Options): 
     registerApiOperation(scoped, 'getSuiteRevision', ({ params }) =>
       getRevision({ scope: scope(params), id: params.revisionId }, options.reader),
     );
+    registerApiOperation(
+      scoped,
+      'combineSuites',
+      ({ params, body }) => {
+        requireRule(sameScope(scope(params), body.scope), 'not_found');
+        return options.reader.combineSuites(body);
+      },
+      { bodyLimit: 4096 },
+    );
     registerApiOperation(scoped, 'createSuite', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
       return mutateSuite({ operation: { kind: 'createSuite', id: options.newId(), request: body }, ...options });

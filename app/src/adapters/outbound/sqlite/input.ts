@@ -285,7 +285,7 @@ function checkedCommonOperation(input: Operation, runtimeTtlMs: number): Operati
 
 export function suiteOperation(operation: Operation): boolean {
   const kind = dataProperty(operation, 'kind') as string;
-  return ['suite', 'getSuite', 'getRevision', 'listSuites', 'listRevisions'].includes(kind);
+  return ['suite', 'getSuite', 'getRevision', 'listSuites', 'listRevisions', 'combineSuites'].includes(kind);
 }
 
 /** Inspect data descriptors only: boundedCopy rejects accessors without invoking them. */
@@ -370,7 +370,7 @@ function payloadReplyLimit(operation: Operation): number {
   if (outputOperation(operation)) return outputReplyLimit(operation);
   if (eventOperation(operation)) return eventReplyLimit(operation);
   if (dispatchOperation(operation)) return dispatchReplyLimit(operation);
-  return ['getRevision', 'getRunConfig', 'previewRun'].includes(operation.kind)
+  return ['getRevision', 'getRunConfig', 'previewRun', 'combineSuites'].includes(operation.kind)
     ? 2_097_152
     : Math.max(1_048_576, operationMessageLimit(operation));
 }

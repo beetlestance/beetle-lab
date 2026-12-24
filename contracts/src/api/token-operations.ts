@@ -30,6 +30,7 @@ const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getAccessMe',
   'getRunConfig',
   'previewRun',
+  'combineSuites',
   'listEnvironments',
   'getEnvironment',
   'listWorkspaceEnvironments',

@@ -324,6 +324,8 @@ export class Metadata extends MetadataWorker {
     getRevision: (key) => this.call({ kind: 'getRevision', key }) as ReturnType<SuiteReader['getRevision']>,
     listSuites: (query) => this.call({ kind: 'listSuites', query }) as ReturnType<SuiteReader['listSuites']>,
     listRevisions: (query) => this.call({ kind: 'listRevisions', query }) as ReturnType<SuiteReader['listRevisions']>,
+    combineSuites: (request) =>
+      this.call({ kind: 'combineSuites', request }) as ReturnType<SuiteReader['combineSuites']>,
   };
 
   readonly namespaceDeletions: NamespaceDeletionStore = {

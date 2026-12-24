@@ -94,6 +94,32 @@ const readTools: readonly Tool[] = [
       ),
   },
   {
+    name: 'combine_suites',
+    needs: 'read',
+    title: 'Propose one suite from copies',
+    description:
+      'For suites copied once per environment: proposes one suite with environments that runs in each exactly what its copy runs. Changes nothing. The reply has proposal (config and environments), differences, problems (then proposal is null) and warnings. To save it, pass proposal.config and proposal.environments to create_revision of the first suite with expectedVersion = sources[0].suiteVersion, or to a new suite made with create_suite. The other suites and their runs stay; delete them only if the user asks.',
+    inputSchema: input(
+      {
+        ...WORKSPACE,
+        sources: {
+          type: 'array',
+          description:
+            '2 to 8 copies, the first being the base: [{"suiteId":"…","environmentId":"…"}], with revisionId to take another than the current one',
+        },
+      },
+      [...WORKSPACE_IDS, 'sources'],
+    ),
+    annotations: reads,
+    run: (lab, args) =>
+      value(
+        lab.api.combineSuites({
+          params: workspaceParams(args),
+          body: { scope: scopeOf(args), sources: args.sources as never },
+        }),
+      ),
+  },
+  {
     name: 'get_run_config',
     needs: 'read',
     title: 'Read what a run ran',

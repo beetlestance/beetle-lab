@@ -33,6 +33,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/auth/logout | implemented | none | none | LogoutBrowserRequest | 200 | LogoutBrowserReceipt |
 | GET | /api/v2/auth/oidc | implemented | none | none | none | 200 | OidcSignIn |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites | implemented | WorkspaceParams | SuiteListQuery | none | 200 | SuitePage |
+| POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/combine | implemented | WorkspaceParams | none | CombineSuitesRequest | 200 | SuiteCombination |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites | implemented | WorkspaceParams | none | CreateSuiteRequest | 201 | Suite |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId} | implemented | SuiteParams | none | none | 200 | Suite |
 | PATCH | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId} | implemented | SuiteParams | none | PatchSuiteRequest | 200 | Suite |
