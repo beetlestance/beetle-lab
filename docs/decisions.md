@@ -708,14 +708,14 @@ kept apart from the configuration it limits.
 
 Not chosen: storing the text beside the revision, YAML in the API, and keeping anchors.
 
-## 090. Runs of up to 30 minutes
+## 090. A run may last 35 minutes, for a 30-minute load
 
 (24 December 2026) Five minutes is too short to see a service settle, grow or leak.
 
-- A run may take up to 30 minutes. One that names no time gets 5, or what its load plan needs (decision 036).
+- A run may take up to 35 minutes: a 30-minute load plan with its readiness, graceful stop and cooldown. One that names no time gets 5, or what its load plan needs (decision 036).
 - Two limits bound a run's time, the server's per-run ceiling and the agent's maximum, and each bounds its output too.
   The engine follows the run's own time and output while it loads; its manifest's execute figures no longer apply.
-- New installations allow 30 minutes. An existing one keeps its limits (decision 031) until the operator sets
+- New installations allow 35 minutes. An existing one keeps its limits (decision 031) until the operator sets
   `BEETLE_MAX_RUN_TIME`; ordinary setup then raises them once, only upwards, as an offline capacity change. Over
   unfinished work it changes nothing and stops. An upload left unfinished, which an upgrade in the same deploy
   carries across, only delays it to the next deploy.

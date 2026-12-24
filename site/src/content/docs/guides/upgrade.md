@@ -157,7 +157,7 @@ any other start. The value allows one try: if that rolls back too, setup prints 
 
 ## Longer runs
 
-New installations allow runs of up to 30 minutes; an installation set up before that keeps its 5. To raise it, set `BEETLE_MAX_RUN_TIME=30m` in `.env` (with the upgrade or later, when no run is unfinished) and `docker compose up -d`, and update remote agents.
+New installations allow runs of up to 35 minutes, which allows a 30-minute load; an installation set up before that keeps its 5. To raise it, set `BEETLE_MAX_RUN_TIME=35m` in `.env` (with the upgrade or later, when no run is unfinished) and `docker compose up -d`, and update remote agents.
 
 ## Interrupted or refused
 

@@ -17,7 +17,7 @@ import { changeInstalledCapacity, effectiveRequest } from './index.js';
 export const RUN_TIME_VARIABLE = 'BEETLE_MAX_RUN_TIME';
 const UNITS = { s: 1000, m: 60_000 } as const;
 
-/** Whole seconds or minutes, at most 30 minutes; unset or empty asks for nothing. Read before anything is written. */
+/** Whole seconds or minutes, at most 35 minutes; unset or empty asks for nothing. Read before anything is written. */
 export function parseRunTime(value: string | undefined): number | undefined {
   if (value === undefined || value === '') return undefined;
   const match = /^([1-9][0-9]{0,5})(s|m)$/.exec(value);
@@ -25,7 +25,7 @@ export function parseRunTime(value: string | undefined): number | undefined {
   if (!(milliseconds <= LONG_RUN.timeoutMs))
     throw new RunTimeRefusedError(
       'invalid_input',
-      `${RUN_TIME_VARIABLE} takes whole minutes or seconds up to 30m, for example 30m. Nothing was changed.`,
+      `${RUN_TIME_VARIABLE} takes whole minutes or seconds up to 35m, for example 35m. Nothing was changed.`,
     );
   return milliseconds;
 }

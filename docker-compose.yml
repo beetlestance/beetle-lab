@@ -219,7 +219,7 @@ services:
       BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
       # Names a rolled-back upgrade to try again on start; setup prints the value (upgrade guide).
       BEETLE_RETRY_UPGRADE:
-      # Decision 090: e.g. 30m raises an existing installation's longest run; setup applies it once on start.
+      # Decision 090: e.g. 35m (a 30-minute load) raises an existing installation's longest run; setup applies it once on start.
       BEETLE_MAX_RUN_TIME:
       <<: [*external, *engine-provider]
     volumes:
