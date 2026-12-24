@@ -23,6 +23,10 @@ export function endpointGap(reads: ResultReads): string | null {
   return missing[query.data.state];
 }
 
+function recordedCoverage(reads: ResultReads, overview: RunMetricOverview | null) {
+  return overview?.source?.coverage ?? reads.chartHistory.data?.source?.coverage ?? null;
+}
+
 /** Every endpoint of a recorded or recovered run; null when neither has the endpoint figures. */
 export function useResultEndpoints(
   reads: ResultReads,
@@ -32,10 +36,13 @@ export function useResultEndpoints(
 ) {
   const chart = reads.endpointChart.data?.state === 'ready' ? reads.endpointChart.data : null;
   const durationMs = overview?.testDurationMs ?? null;
+  const coverage = recordedCoverage(reads, overview);
+  // The chart waits for these two: drawn without them, a cut history would read as the whole run.
+  const unsettled = !coverage && (reads.overview.isPending || reads.chartHistory.isPending);
   return useMemo(() => {
-    if (chart) return recordedEndpoints(chart, durationMs);
+    if (chart) return unsettled ? null : recordedEndpoints(chart, durationMs, coverage);
     return recovered ? historyEndpoints(mergeHistory(emptyHistory(null), recovered, plan, null)) : null;
-  }, [chart, durationMs, recovered, plan]);
+  }, [chart, unsettled, durationMs, coverage, recovered, plan]);
 }
 
 export function ResultEndpointPanel({

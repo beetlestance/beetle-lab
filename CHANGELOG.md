@@ -11,6 +11,8 @@ previous release.
   the recorded chart had run totals only
   ([guide](https://www.beetlestance.com/lab/docs/concepts/results/#endpoints)).
 - `GET …/runs/{runId}/attempts/{attemptId}/metrics/endpoint-chart` returns the same figures for a recorded run.
+- A run whose chart history filled up before the end shows the recorded part, marks where it ends and keeps a
+  table of the whole run below.
 - A live frame and the live history now carry every endpoint's figures. A remote agent from an earlier release keeps
   working; its runs show the first six requests until it is updated.
 

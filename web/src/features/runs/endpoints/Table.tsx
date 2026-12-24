@@ -63,7 +63,7 @@ export function EndpointList(props: Props) {
   return (
     <Table
       className="endpoint-table"
-      caption="Figures for every endpoint over the run so far"
+      caption="Figures for every endpoint"
       scrollLabel="Endpoint figures, scroll for more columns"
       columns={columns(props, order)}
     >

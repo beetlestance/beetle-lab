@@ -104,10 +104,13 @@ export function ResultEndpoints({
   overview,
   requests,
   phone = false,
+  belowChart = false,
 }: {
   overview: RunMetricOverview | null;
   requests: readonly PlanRequest[];
   phone?: boolean;
+  /** Shown under the endpoint chart, for the whole run, when the chart covers only part of it. */
+  belowChart?: boolean;
 }) {
   const [filter, setFilter] = useState('');
   if (!overview)
@@ -123,11 +126,13 @@ export function ResultEndpoints({
   const selected = rows.filter((row) =>
     endpointName(row, requests).toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
   );
+  const id = belowChart ? 'result-endpoints-whole' : 'result-endpoints';
   return (
-    <section id="result-endpoints" className="result-section" aria-labelledby="result-endpoints-title">
+    <section id={id} className="result-section" aria-labelledby={`${id}-title`}>
       <div className="result-endpoint-head">
-        <h2 id="result-endpoints-title">
-          Where the requests go <span className="result-muted">{rows.length} endpoints</span>
+        <h2 id={`${id}-title`}>
+          {belowChart ? 'Endpoints over the whole run' : 'Where the requests go'}{' '}
+          <span className="result-muted">{rows.length} endpoints</span>
         </h2>
         <label>
           <span className="sr-only">Filter endpoints</span>

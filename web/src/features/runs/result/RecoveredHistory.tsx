@@ -180,7 +180,15 @@ export function ResultEndpointEvidence({
 }) {
   const kept = recovered?.isSuccess ? readyHistory(recovered.data) : undefined;
   const panel = useResultEndpoints(reads, kept, plan, overview);
-  if (panel) return <ResultEndpointPanel data={panel} plan={plan} phone={phone} />;
+  if (panel)
+    return (
+      <>
+        <ResultEndpointPanel data={panel} plan={plan} phone={phone} />
+        {panel.cut && overview && (
+          <ResultEndpoints overview={overview} requests={plan.requests} phone={phone} belowChart />
+        )}
+      </>
+    );
   // Without the figures over time: the table this page had before, and why the chart is missing.
   return (
     <EndpointFallback

@@ -72,6 +72,29 @@
   stroke: var(--line);
   vector-effect: non-scaling-stroke;
 }
+.endpoint-unrecorded {
+  fill: var(--line);
+  opacity: 0.45;
+}
+.endpoint-end {
+  stroke: var(--dim);
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.endpoint-unrecorded-label {
+  position: absolute;
+  top: var(--s-4);
+  padding-left: var(--s-6);
+  color: var(--mute);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.endpoint-notice {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
 .endpoint-cursor {
   stroke: var(--faint);
   vector-effect: non-scaling-stroke;

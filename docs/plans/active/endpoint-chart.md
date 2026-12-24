@@ -81,8 +81,10 @@ read a frame did not measurably change (4 to 5 ms either way, one frame every 2 
 The interim history keeps its bounds (600 windows, 1.5 MB). Its spacing doubles from 2 s until the run fits: one row
 per 16 s for a run of 30 or 35 minutes and per 32 s for a 60-minute run, with the part or without it.
 
-The archive's own size limit is unchanged: a run with many busy endpoints fills it before 30 minutes, and then has
-no recorded chart for any of them or for the totals.
+The synthetic windows above are larger than a real run's. A real run of 30 minutes with 20 endpoints at 100 requests
+a second wrote about 70 KB a window: after 448 windows (31.36 MB) its chart history was full (092). The run went on
+and its figures cover all of it. Its endpoint chart shows the recorded part and marks where that ends; the table under
+it says it covers only that part, and the whole-run table is below.
 
 Chosen limits:
 

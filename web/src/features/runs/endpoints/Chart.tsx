@@ -65,6 +65,8 @@ interface Props {
   readonly domain: readonly [number, number];
   readonly names: ReadonlyMap<number, string>;
   readonly format: (value: number) => string;
+  /** Where the recorded history ends, when it ends before the run does. */
+  readonly endsAt?: number | undefined;
   readonly hover: Hover;
   readonly onHover: (hover: Hover) => void;
 }
@@ -74,7 +76,10 @@ function pointed(event: PointerEvent<SVGSVGElement>, props: Props, lines: readon
   const box = event.currentTarget.getBoundingClientRect();
   if (!box.width || !props.windows.length) return { index: null, at: null };
   const [from, to] = props.domain;
-  const at = nearestWindow(props.windows, from + ((event.clientX - box.left) / box.width) * (to - from));
+  const t = from + ((event.clientX - box.left) / box.width) * (to - from);
+  // Nothing was recorded there: no window's values may stand in for it.
+  if (props.endsAt !== undefined && t > props.endsAt) return { index: null, at: null };
+  const at = nearestWindow(props.windows, t);
   const pointer = (1 - (event.clientY - box.top) / box.height) * top;
   let index: number | null = null;
   let distance = Number.POSITIVE_INFINITY;
@@ -142,6 +147,27 @@ export function LineKey({ index }: { index: number }) {
   );
 }
 
+/** The part of the run past the end of a cut history. */
+function Unrecorded({ from }: { from: number | null }) {
+  if (from === null) return null;
+  return (
+    <>
+      <rect className="endpoint-unrecorded" x={from} y={0} width={Math.max(0, WIDTH - from)} height={HEIGHT} />
+      <line className="endpoint-end" x1={from} x2={from} y1={0} y2={HEIGHT} />
+    </>
+  );
+}
+
+/** Words for the shaded part, when it is wide enough to hold them. */
+function UnrecordedLabel({ from }: { from: number | null }) {
+  if (from === null || from >= WIDTH * 0.85) return null;
+  return (
+    <span className="endpoint-unrecorded-label" style={{ left: `${(from / WIDTH) * 100}%` }}>
+      Not recorded
+    </span>
+  );
+}
+
 export function EndpointLines(props: Props) {
   const { windows, drawn, measure, domain } = props;
   const lines = useMemo(
@@ -155,6 +181,7 @@ export function EndpointLines(props: Props) {
   const [from, to] = domain;
   const x = (t: number) => ((t - from) / Math.max(1, to - from)) * WIDTH;
   const y = (value: number) => HEIGHT - (value / top) * (HEIGHT - 6);
+  const cutX = props.endsAt === undefined ? null : x(props.endsAt);
   const paths = useMemo(
     () => lines.map((line) => ({ index: line.index, d: path(windows, line.values, x, y) })),
     [lines, windows, from, to, top],
@@ -175,6 +202,7 @@ export function EndpointLines(props: Props) {
         >
           <line className="endpoint-grid" x1={0} x2={WIDTH} y1={y(top / 2)} y2={y(top / 2)} />
           <line className="endpoint-grid" x1={0} x2={WIDTH} y1={HEIGHT} y2={HEIGHT} />
+          <Unrecorded from={cutX} />
           {paths.map((line) => (
             <path
               key={line.index}
@@ -193,6 +221,7 @@ export function EndpointLines(props: Props) {
           name={props.names.get(active ?? drawn[0] ?? -1) ?? ''}
           top={top}
         />
+        <UnrecordedLabel from={cutX} />
         <Tooltip props={props} lines={lines} />
       </div>
       <span className="endpoint-ticks" aria-hidden="true">

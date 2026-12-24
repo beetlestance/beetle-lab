@@ -16,23 +16,30 @@ export function LiveEndpoints({
 }) {
   const data = useMemo(() => historyEndpoints(history), [history]);
   if (!data) return null;
+  const last = history.points.at(-1);
   return (
     <EndpointPanel
       data={data}
       requests={plan.requests}
       domain={domain}
-      note="The live chart shows the windows this page received, about one in two; the table counts every request."
+      note={
+        // The engine leaves the endpoint figures out when its live budget cannot carry them.
+        last && !last.endpointRows
+          ? 'Endpoint figures stopped arriving during this run; the result has them after it ends.'
+          : 'The live chart shows the windows this page received, about one in two; the table counts every request.'
+      }
     />
   );
 }
 
-/** An older agent follows the first six requests only. */
+/** Without the endpoint part, the first six requests only. */
 export function OlderEndpoints({ figures }: { figures: LiveFigures }) {
   return (
     <div>
       <Endpoints figures={figures} />
       <p className="live-note">
-        Only the first requests of the suite are followed live. Update the agent to see every endpoint.
+        Only the first requests of the suite are followed live. An agent from an earlier release does this, and so does
+        a run with a very small output limit.
       </p>
     </div>
   );

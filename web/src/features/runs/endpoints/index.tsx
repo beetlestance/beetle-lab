@@ -51,6 +51,7 @@ export function EndpointPanel({ data, requests, domain, phone = false, note }: P
         </h2>
         <SegmentedFilter label="Endpoint chart measure" options={MEASURES} value={measure} onChange={setMeasure} />
       </header>
+      {data.notice && <p className="endpoint-notice">{data.notice}</p>}
       <div className="endpoint-body">
         <div>
           <EndpointLines
@@ -60,6 +61,7 @@ export function EndpointPanel({ data, requests, domain, phone = false, note }: P
             domain={domain}
             names={names}
             format={format[measure]}
+            endsAt={data.cut?.at}
             hover={hover}
             onHover={setHover}
           />
@@ -80,7 +82,8 @@ export function EndpointPanel({ data, requests, domain, phone = false, note }: P
         />
       </div>
       <p className="endpoint-note">
-        Percentiles are histogram estimates, over all requests counted. A gap means no requests.
+        Percentiles are histogram estimates, over all requests counted. A gap means no requests, or seconds that were
+        not received.
         {note ? ` ${note}` : ''}
       </p>
     </section>

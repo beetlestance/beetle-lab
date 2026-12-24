@@ -12,6 +12,10 @@ export interface EndpointData {
   readonly totals: readonly EndpointTotal[];
   /** The time the totals cover, for requests a second; null when unknown. */
   readonly seconds: number | null;
+  /** Said above the figures when they do not, or may not, cover the whole run. */
+  readonly notice?: string;
+  /** A history that ended before the run did: everything here stops at `at`, and the run at `until`. */
+  readonly cut?: { readonly at: number; readonly until: number };
 }
 
 export const MEASURES = [

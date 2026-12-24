@@ -1,5 +1,5 @@
-import { decodeEndpointRows, decodeEndpointTotals } from '@beetle/contracts/api';
-import type { RunEndpointChart } from '@beetle/contracts/api';
+import { decodeEndpointRows, decodeEndpointTotals, historyEndText } from '@beetle/contracts/api';
+import type { RunEndpointChart, RunMetricCoverage } from '@beetle/contracts/api';
 import type { LiveHistory } from '../live/history.js';
 import type { EndpointData, EndpointWindow } from './model.js';
 
@@ -16,8 +16,15 @@ export function historyEndpoints(history: LiveHistory): EndpointData | null {
   };
 }
 
-/** A finished run's chart, rebuilt from its archive. `durationMs` is the measured length of the test. */
-export function recordedEndpoints(chart: RunEndpointChart, durationMs: number | null): EndpointData {
+/**
+ * A finished run's chart, rebuilt from its archive. `durationMs` is the measured length of the test, and
+ * `coverage` says whether the archive ends before it (decision 092); without it that is not known.
+ */
+export function recordedEndpoints(
+  chart: RunEndpointChart,
+  durationMs: number | null,
+  coverage: RunMetricCoverage | null,
+): EndpointData {
   const samples = chart.samples ?? [];
   const origin = samples[0]?.startTimeMs ?? 0;
   const windows = samples.map((sample, at): EndpointWindow => {
@@ -32,11 +39,28 @@ export function recordedEndpoints(chart: RunEndpointChart, durationMs: number | 
   return {
     windows,
     totals: decodeEndpointTotals(chart.totals ?? ''),
-    seconds: durationMs ? durationMs / 1000 : (chart.windows ?? null),
+    ...recordedSpan(chart.windows ?? null, durationMs, coverage),
   };
 }
 
-export const endpointDomain = ({ windows }: EndpointData): readonly [number, number] => [
+function recordedSpan(
+  windows: number | null,
+  durationMs: number | null,
+  coverage: RunMetricCoverage | null,
+): Pick<EndpointData, 'seconds' | 'notice' | 'cut'> {
+  const whole = durationMs ? durationMs / 1000 : windows;
+  if (!coverage) return { seconds: whole, notice: 'Whether this recording covers the whole run could not be read.' };
+  const at = coverage.historyKeptMs;
+  if (at === undefined) return { seconds: whole };
+  return {
+    // Requests a second over the recorded part only: its totals are all these figures count.
+    seconds: at ? at / 1000 : windows,
+    notice: `${historyEndText(coverage)} The lines and the figures here cover only the recorded part.`,
+    cut: { at, until: Math.max(at, durationMs ?? 0) },
+  };
+}
+
+export const endpointDomain = ({ windows, cut }: EndpointData): readonly [number, number] => [
   0,
-  Math.max(1000, windows.at(-1)?.t ?? 0),
+  Math.max(1000, windows.at(-1)?.t ?? 0, cut?.until ?? 0),
 ];

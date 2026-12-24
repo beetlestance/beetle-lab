@@ -735,6 +735,8 @@ the recorded chart had run totals only.
 - The interim history keeps the part in each window's existing row (no migration), and the newest totals once.
 - A finished run's chart is built on request by the chart worker from the metric archive, as profiles are (084), and
   is not stored. A stopped run's rebuilt history holds the part already.
+- Where the chart history ended early (092), the chart marks the end and its table says it covers the recorded part;
+  the run's totals per endpoint are shown beside it.
 - The chart draws every endpoint that has requests, or the one chosen; drawing 64 lines of 900 points was measured and
   stays usable. A line's colour and dash follow the request's place in the suite; colours repeat, so hover, choosing a
   name and the table identify a line.
