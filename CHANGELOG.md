@@ -4,6 +4,14 @@ previous release.
 
 ## Unreleased
 
+### Changed
+
+- A run's chart history is stored gzipped, so a much longer part of a long test over many endpoints has its chart: a
+  30-minute test of 20 endpoints at 100 requests a second is expected to keep all of it. Earlier runs are read as before.
+- The downloaded `metric-windows.ndjson` of a new run is no longer plain text: after the header line, each second is its
+  length on a line, then that many bytes of gzip. It can no longer be opened in the artifact viewer.
+- Update the server before remote agents: an older server cannot show the chart history of a run from an updated agent.
+
 ## 3.15.1 — 2026-12-25
 
 ### Upgrading from 3.15.0

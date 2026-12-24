@@ -15,6 +15,7 @@
     "./output-source/internal": "./src/output-source/internal.ts",
     "./stopped-archive": "./src/stopped-archive/index.ts",
     "./metrics": "./src/metrics/index.ts",
+    "./history-record": "./src/history-record/index.ts",
     "./live-mailbox": "./src/live-mailbox/index.ts",
     "./engine-link": "./src/engine-link/index.ts",
     "./target-runtime": "./src/target-runtime/index.ts",

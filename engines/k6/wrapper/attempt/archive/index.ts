@@ -1,8 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Hash } from 'node:crypto';
 import type { BigIntStats } from 'node:fs';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { encodeJson } from '@beetle/contracts';
 import type { EngineResult } from '@beetle/contracts';
+import {
+  historyRecordFrame,
+  HISTORY_DATA_VERSION,
+  HISTORY_DECODED_BYTES,
+  HISTORY_WINDOW_BYTES,
+} from '@beetle/contracts/history-record';
 import type { MetricWindow } from '../../../aggregation/index.js';
 import type { JournalScope } from '../../control/index.js';
 import type { AttemptFence } from '../../lifecycle/index.js';
@@ -15,6 +23,7 @@ import type { RunHistorySummary } from '@beetle/contracts/api';
 export type { ArchivePrefix } from './prefix.js';
 
 const footerReserve = 1024;
+const compress = promisify(gzip);
 export interface ArchiveOptions {
   directory: string;
   uid: number;
@@ -60,6 +69,8 @@ export class MetricArchive {
   };
   private prefix: ArchivePrefix | undefined;
   private count = 0;
+  /** What the windows weigh before gzip; no reader decodes more (decision 093). */
+  private decoded = 0;
   private readonly p95Preview = new P95Preview();
   private through = -1;
   private from = -1;
@@ -160,7 +171,7 @@ export class MetricArchive {
         this.record(
           {
             format: lane === 'data' ? 'beetle-k6-metric-windows' : 'beetle-k6-metric-index',
-            version: 1,
+            version: lane === 'data' ? HISTORY_DATA_VERSION : 1,
             scope: this.options.scope,
             dataArtifactId: this.dataId,
           },
@@ -175,7 +186,7 @@ export class MetricArchive {
       throw new AttemptError('output_limit');
     this.charged = next;
   }
-  private async write(lane: Lane, bytes: Buffer, final = false): Promise<void> {
+  private async write(lane: Lane, bytes: Uint8Array, final = false): Promise<void> {
     this.reserve(bytes.byteLength, final);
     await this.files!.append(lane, bytes);
     this.positions[lane].hash.update(bytes);
@@ -199,6 +210,17 @@ export class MetricArchive {
     this.active = original;
     return original;
   }
+  /** One window as its data record, gzipped off the event loop so reading k6's metrics goes on meanwhile. */
+  private async dataRecord(sequence: number, window: MetricWindow) {
+    const line = this.record({ kind: 'window', sequence, window }, HISTORY_WINDOW_BYTES);
+    const data = historyRecordFrame(await compress(line));
+    if (data.byteLength > HISTORY_WINDOW_BYTES) throw new AttemptError('output_limit');
+    return { data, decoded: line.byteLength };
+  }
+  /** Stored bytes against the run's share, and decoded ones against what a reader takes. */
+  private fits(stored: number, decoded: number): boolean {
+    return this.charged + stored + footerReserve <= this.ceiling && this.decoded + decoded <= HISTORY_DECODED_BYTES;
+  }
   /** A window that does not fit ends the history there; the run and its totals carry on. */
   append(window: MetricWindow): Promise<void> {
     return this.run(async () => {
@@ -214,17 +236,18 @@ export class MetricArchive {
       if (this.full) return;
       if (this.count === 65536) throw new AttemptError('output_limit');
       const sequence = this.count + 1;
-      const data = this.record({ kind: 'window', sequence, window }, 1_048_576);
+      const { data, decoded } = await this.dataRecord(sequence, window);
       const index = this.record(
         { sequence, startTimeMs: start, endTimeMs: end, offset: this.positions.data.bytes, length: data.byteLength },
         256,
       );
-      if (this.charged + data.byteLength + index.byteLength + footerReserve > this.ceiling) {
+      if (!this.fits(data.byteLength + index.byteLength, decoded)) {
         this.full = true;
         return;
       }
       await this.write('data', data);
       await this.write('index', index);
+      this.decoded += decoded;
       this.count = sequence;
       this.from = sequence === 1 ? start : this.from;
       this.through = end;

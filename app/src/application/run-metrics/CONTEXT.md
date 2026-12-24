@@ -5,8 +5,8 @@ One shared metadata/native operation and one waiting slot within the original de
 Overview and chart reads may wait behind any active read. Other foreground reads may
 wait only behind indexing. Caller abort leaves the original result and native settlement owned. close fences and
 drains without closing shared adapters. One original <=30 s monotonic budget via shared metric-read-lifetime.
-Private archive codec transforms sealed k6 v3 numeric and v1 NDJSON pair into
-bounded public series/sample pages. Fresh injected SHA streams full numeric/index;
+Private archive codec transforms sealed k6 v3 numeric and the data/index pair
+(data version 1 plain, 2 gzipped a window at a time, decision 093) into bounded public series/sample pages. Fresh injected SHA streams full numeric/index;
 partial data ranges rely on existing pinned native custody and indexed binding.
 Index scan retains <=100 rows and <=64 KiB input buffers, selected contiguous data
 range <=8 MiB and one <=1 MiB frame. No result/writer/accounting mutations.

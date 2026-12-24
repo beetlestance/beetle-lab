@@ -1,4 +1,5 @@
 import { captureMetricWindow, metricSeriesIdentity, projectMetricSeries } from '../metrics/index.js';
+import { HISTORY_DATA_VERSION } from '../history-record/index.js';
 import { liveMetricScopeMatches, validateApi } from '../api/index.js';
 import type { LiveMetricHistory } from '../api/index.js';
 import { ArchiveScanError } from './types.js';
@@ -17,7 +18,7 @@ function header(input: unknown, lane: 'data' | 'index', options: ArchiveScanOpti
   if (
     !scope.ok ||
     !liveMetricScopeMatches(scope.value, options.scope) ||
-    value.version !== 1 ||
+    !(value.version === 1 || (lane === 'data' && value.version === HISTORY_DATA_VERSION)) ||
     value.format !== (lane === 'data' ? 'beetle-k6-metric-windows' : 'beetle-k6-metric-index') ||
     typeof value.dataArtifactId !== 'string' ||
     value.dataArtifactId.toLowerCase() !== options.prefix.data.artifactId.toLowerCase()

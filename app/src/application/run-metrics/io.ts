@@ -1,3 +1,4 @@
+import { decodeHistoryRecord, HistoryRecords, HISTORY_DECODED_BYTES } from '@beetle/contracts/history-record';
 import { OutputByteError } from '../../ports/output-bytes.js';
 import type { OutputFileRecord, OutputByteStore } from '../../ports/output-bytes.js';
 import { MetricReadError } from '../../ports/run-metrics.js';
@@ -72,6 +73,7 @@ export class ArchiveIO {
       return fail();
     }
   }
+  /** One record at a time: a plain line, or a gzipped window (decision 093). `bytes` is its stored length. */
   async lines(
     record: OutputFileRecord,
     range: { start: number; end: number },
@@ -79,42 +81,37 @@ export class ArchiveIO {
     consume: (value: unknown, bytes: number) => void,
     full = false,
   ): Promise<void> {
-    let pending = new Uint8Array(maximum);
-    let used = 0;
-    let lines = 0;
+    const records = new HistoryRecords(maximum);
+    let count = 0;
+    let decoded = 0;
     await this.range(
       record,
       range.start,
       range.end,
       async (chunk) => {
-        let begin = 0;
-        for (let i = 0; i < chunk.length; i++) {
-          if (chunk[i] !== 10) continue;
-          const length = i - begin + 1;
-          if (used + length > maximum) return fail();
-          pending.set(chunk.subarray(begin, i + 1), used);
-          used += length;
-          let value: unknown;
-          try {
-            value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(pending.subarray(0, used)));
-          } catch {
-            return fail();
-          }
-          consume(value, used);
-          used = 0;
-          begin = i + 1;
-          if (++lines % 64 === 0) {
+        for (let at = 0; at < chunk.length;) {
+          const next = cut(records, chunk, at, maximum);
+          at += next.used;
+          if (!next.record) continue;
+          const read = await decodeHistoryRecord(next.record).catch(() => fail());
+          decoded += read.decoded;
+          if (decoded > HISTORY_DECODED_BYTES) return fail();
+          consume(read.value, next.record.bytes);
+          if (++count % 64 === 0) {
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
             this.owner.check();
           }
         }
-        if (used + chunk.length - begin > maximum) return fail();
-        pending.set(chunk.subarray(begin), used);
-        used += chunk.length - begin;
       },
       full,
     );
-    if (used) return fail();
-    pending = new Uint8Array(0);
+    if (records.pending) return fail();
+  }
+}
+function cut(records: HistoryRecords, chunk: Uint8Array, at: number, maximum: number) {
+  try {
+    return records.take(chunk, at, maximum);
+  } catch {
+    return fail();
   }
 }
