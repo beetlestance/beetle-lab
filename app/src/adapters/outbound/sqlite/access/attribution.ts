@@ -1,5 +1,6 @@
 import type { SqlConnection } from '../connection.js';
 import type { AccessVia } from '../../../../domain/access/index.js';
+import type { Actor } from '../../../../ports/access.js';
 import type { Acting } from './acting.js';
 
 /** Decision 077: who created or started a resource. Ids are stored; names are resolved on each read. */
@@ -48,6 +49,26 @@ export function actingPerson(): boolean {
 /** The caller recorded for this operation; undefined for loopback and system work. */
 export function actingCaller(): { readonly kind: 'user' | 'service_account'; readonly id: string } | undefined {
   return acting;
+}
+
+/**
+ * Who an audit row of this operation names: the caller as they arrived, the implicit Owner for the loopback browser,
+ * or the system when nobody asked.
+ */
+export function actingActor(db: SqlConnection): Actor {
+  if (acting && via) {
+    const { kind, id, tokenId } = acting;
+    return { kind, id, name: null, via, ...(tokenId ? { tokenId } : {}) };
+  }
+  if (via === 'local') return implicitOwner(db);
+  return { kind: 'system', id: null, name: null, via: 'session' };
+}
+/** The loopback browser names no caller; its changes are the Owner's, as the access routes record them. */
+function implicitOwner(db: SqlConnection): Actor {
+  const owner = db
+    .prepare("SELECT id,coalesce(name,email) AS name FROM access_users WHERE role='owner'")
+    .get() as { id?: string; name?: string | null } | undefined;
+  return { kind: 'user', id: owner?.id ?? null, name: owner?.name ?? null, via: 'local' };
 }
 
 /** The signed-in person behind the operation being run; null for a service account, loopback or system work. */
