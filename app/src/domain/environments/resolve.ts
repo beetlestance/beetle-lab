@@ -1,10 +1,12 @@
 import { inputManifest } from '../suites/index.js';
+import { environmentSecrets, secretAddressProblems } from './secrets.js';
+import type { LeveledSecret, SecretSources } from './secrets.js';
 import { selectFor, unchosenWrites, usableShape, withoutUnused } from './select.js';
 import { substitute } from './substitute.js';
 import { problem } from './types.js';
 import type { Config, EnvironmentType, Pin, RunProblem, RunValue, SuiteEnvironments, SuiteFile } from './types.js';
-import { mergeSecrets, mergeValues } from './values.js';
-import type { LeveledSecret, LevelValues } from './values.js';
+import { mergeValues } from './values.js';
+import type { LevelValues } from './values.js';
 import type { SecretReference } from './types.js';
 
 export interface ResolveInput {
@@ -15,7 +17,7 @@ export interface ResolveInput {
   readonly environment: { readonly id: string; readonly name: string; readonly type: EnvironmentType };
   /** Everything but the suite's own values, which come from the part. */
   readonly levels: Omit<LevelValues, 'suite'>;
-  readonly secrets: { organization: readonly SecretReference[]; workspace: readonly SecretReference[] };
+  readonly secrets: SecretSources;
   /** What is wrong with the shared setup's shape, values aside; a save that has checked it leaves this out. */
   readonly shape?: (config: Config) => RunProblem[];
 }
@@ -41,19 +43,6 @@ function heldValues(used: readonly RunValue[]): { values: RunValue[]; problems: 
   if (values.length === used.length) return { values, problems: [] };
   const message = `A configuration may use at most ${VALUES_USED} values, adding up to ${VALUES_BYTES / 1024} KiB`;
   return { values, problems: [problem('config_invalid', '/config', message)] };
-}
-/** Every reference comes from the organization or the workspace; the shared setup only declares the names. */
-function environmentSecrets(config: Config, input: ResolveInput) {
-  const known = mergeSecrets(input.secrets.organization, input.secrets.workspace);
-  const problems: RunProblem[] = [];
-  const secrets = (config.secrets as { name: string }[]).flatMap(({ name }) => {
-    const found = known.get(name);
-    if (found) return [found];
-    const message = `${input.environment.name} has no reference for secret ${name}`;
-    problems.push(problem('secret_missing', `/secrets/${name}`, message));
-    return [];
-  });
-  return { secrets, problems };
 }
 /** No part of a configuration that cannot be resolved is passed on. */
 const nothing = (problems: RunProblem[]): Resolution => ({
@@ -90,11 +79,14 @@ export function resolveEnvironment(input: ResolveInput): Resolution {
   const values = mergeValues({ ...input.levels, suite: entry.values });
   const files = new Map((input.part.files ?? []).map((file) => [file.name, file]));
   const filled = substitute(needed, values, files);
-  const secrets = environmentSecrets(filled.config, input);
+  const { environment, secrets: sources } = input;
+  const secrets = environmentSecrets({ config: filled.config, sources, values, environment });
   const config = { ...filled.config, secrets: secrets.secrets.map(asReference) };
   const writes = input.environment.type === 'prod' ? unchosenWrites(config, input.part.only) : [];
   const used = heldValues(filled.used);
+  const inAddress = secretAddressProblems(filled.config);
   const problems = [...selected.problems, ...writes, ...filled.problems, ...used.problems, ...secrets.problems];
+  problems.push(...inAddress);
   return {
     config,
     inputManifest: problems.length ? [] : inputManifest(config),

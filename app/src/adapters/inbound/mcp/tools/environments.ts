@@ -43,7 +43,7 @@ const readTools: readonly Tool[] = [
     needs: 'read',
     title: 'List environments',
     description:
-      "The organisation's environments: type (local, stage, prod), values, secret references (never secret values), default agent, limits and protection. With workspaceId, each also has what that workspace sets; a workspace value overrides the organisation's. A suite with environments runs only in the ones it supports.",
+      "The organisation's environments: type (local, stage, prod), values, secret references (never secret values; stored secrets are listed by list_secrets), default agent, limits and protection. With workspaceId, each also has what that workspace sets; a workspace value overrides the organisation's. A suite with environments runs only in the ones it supports.",
     inputSchema: input(WORKSPACE, ['organizationId']),
     annotations: reads,
     run: (lab, args) =>

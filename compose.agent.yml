@@ -34,13 +34,13 @@ services:
   # The agent starts these two images itself, so no container runs here (`scale: 0`): the entries only
   # have Compose bring them in with the rest. Setup downloads one that is still missing.
   engine-image:
-    image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.11.0}
+    image: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.12.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: engine}
     network_mode: none
     scale: 0
 
   export-image:
-    image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.11.0}
+    image: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.12.0}
     build: {<<: *build, dockerfile: engines/k6/Dockerfile, target: export-engine}
     network_mode: none
     scale: 0
@@ -49,7 +49,7 @@ services:
   setup:
     <<: *runtime
     init: false
-    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.11.0}
+    image: ${BEETLE_INSTALLER_IMAGE:-beetle-lab-installer:3.12.0}
     build: {<<: *build, dockerfile: tools/install/Dockerfile}
     user: "0:0"
     cap_add: [CHOWN, FOWNER, SETUID, SETGID]
@@ -62,9 +62,9 @@ services:
       BEETLE_JOIN_TOKEN:
       BEETLE_COMPOSE_HOME: ${BEETLE_HOME:?Set BEETLE_HOME as the backend has it}
       BEETLE_COMPOSE_INSTANCE: ${BEETLE_INSTANCE:-lab}
-      BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.11.0}
-      BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.11.0}
-      BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.11.0}
+      BEETLE_COMPOSE_AGENT_IMAGE: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.12.0}
+      BEETLE_COMPOSE_ENGINE_IMAGE: ${BEETLE_ENGINE_IMAGE:-beetle-lab-k6:3.12.0}
+      BEETLE_COMPOSE_EXPORT_IMAGE: ${BEETLE_EXPORT_IMAGE:-beetle-lab-k6-export:3.12.0}
     volumes:
       - *socket
       - type: volume
@@ -76,7 +76,7 @@ services:
   agent:
     <<: *runtime
     init: false
-    image: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.11.0}
+    image: ${BEETLE_AGENT_IMAGE:-beetle-lab-agent:3.12.0}
     build: {<<: *build, dockerfile: agent/Dockerfile}
     container_name: beetle-${BEETLE_INSTANCE:-lab}-agent
     user: "0:0"

@@ -34,6 +34,15 @@ export interface InstallationOptions {
   stagerFor(engine: Readonly<InstalledEngine>): Pick<Stager, 'prepare'>;
   /** Whether Docker lost an installed engine image; the run then waits before it is admitted. */
   readonly imageMissing?: (imageDigest: string, operation: Operation) => Promise<boolean>;
+  /**
+   * Decision 088: whether a secret the backend sends for this offer has not arrived, so the run waits before it is
+   * admitted; and what removes an attempt's secrets once it no longer runs.
+   */
+  readonly secrets?: {
+    awaited(offer: Offer): boolean;
+    holds(key: Scope): Promise<boolean>;
+    wipe(key: Scope): Promise<void>;
+  };
   readonly wallNow?: () => number;
   readonly monotonicNow?: () => number;
   /** Whether a file operation outside the Journal is past its bound; defaults to the process monitor. */

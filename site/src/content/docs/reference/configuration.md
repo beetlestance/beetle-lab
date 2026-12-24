@@ -132,13 +132,13 @@ an execution failure, which fails the run.
 
 ## Secrets, readiness and sampling
 
-A secret reference has `name` (identifier), `provider` (1 to 128 characters),
-`locator` (1 to 256) and an optional `version` (1 to 256). The installation
-supplies the value. Without a `version`, the run marks reproducibility unknown.
+A secret reference has `name` (identifier), `provider` (1 to 128 characters), `locator` (1 to 256) and an optional
+`version` (1 to 256; without one the run marks reproducibility unknown). The value comes from the
+[environment's secret](/guides/environments/#secrets) of that name, or from the agent; `lab` means only a stored one.
 
 | `readiness` field                     | Value                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------- |
-| `path`                                | A `GET` path under the target; may use secrets, not datasets                |
+| `path`                                | A `GET` path under the target, without placeholders                         |
 | `attempts`, `intervalMs`, `timeoutMs` | 1 to 100; 0 to 3,600,000; 1 to 60,000                                       |
 | `wallBudgetMs`                        | At least `attempts × timeoutMs + (attempts − 1) × intervalMs`, at most 24 h |
 | `expectedStatus`, `assertions`        | 100 to 599; 0 to 64 assertions                                              |

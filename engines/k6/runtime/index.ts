@@ -11,6 +11,7 @@ import { recordAssertions, recordOutcome } from './evidence.js';
 import { RuntimeFailure, stop } from './failure.js';
 import { prepareReadiness, remaining } from './readiness.js';
 import { renderRequest } from './render.js';
+import { destinationGuard } from './destination.js';
 import { secretResolver } from './secrets.js';
 import type { IterationPosition, IterationResult, Runtime, RuntimeInput } from './types.js';
 export type * from './types.js';
@@ -24,6 +25,7 @@ export function createRuntime(input: RuntimeInput): Runtime {
   const limits = runtimeLimits(input.limits);
   const layout = metricLayout(input.suite);
   const secret = secretResolver(input.suite, input.resolveSecret, limits);
+  const guard = destinationGuard(input.suite);
   const states = new Map<string, SelectionState>();
   let ownerVu: number | undefined;
   let preparationConsumed = false;
@@ -31,7 +33,7 @@ export function createRuntime(input: RuntimeInput): Runtime {
     try {
       if (ownerVu !== undefined && ownerVu !== position.vu) stop('selection');
       ownerVu = position.vu;
-      return execute({ input, position, states, secret, limits, layout });
+      return execute({ input, position, states, secret, guard, limits, layout });
     } catch (error) {
       // Reaching the scenario's own end mid-iteration is normal for duration-based executors with
       // no grace: end the iteration as k6 would. Only the attempt's admitted deadline fails the run.
@@ -46,7 +48,7 @@ export function createRuntime(input: RuntimeInput): Runtime {
       if (preparationConsumed) stop('preparation');
       preparationConsumed = true;
       try {
-        prepareReadiness({ ...input, limits, secret, layout, deadlineMs });
+        prepareReadiness({ ...input, limits, secret, guard, layout, deadlineMs });
         remaining(deadlineMs, input.adapters.now(), 1);
         input.adapters.metric(measureStartedMetric, 1, {});
       } catch (error) {
@@ -70,6 +72,7 @@ interface Execution {
   position: IterationPosition;
   states: Map<string, SelectionState>;
   secret: (name: string) => string;
+  guard: ReturnType<typeof destinationGuard>;
   limits: ReturnType<typeof runtimeLimits>;
   layout: ReturnType<typeof metricLayout>;
 }
@@ -101,6 +104,7 @@ function execute(execution: Execution): IterationResult {
     label: layout.requests[index]!.label,
     scope: { rows: new Map(rows.value.map((row) => [row.datasetId, row.row])), secret: execution.secret },
     timeoutMs: remaining(position.deadlineMs, input.adapters.now(), limits.requestTimeoutMs),
+    guard: execution.guard,
   });
   request.timeoutMs = remaining(position.deadlineMs, input.adapters.now(), limits.requestTimeoutMs);
   const outcome = send({ execution, request, index });

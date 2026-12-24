@@ -66,6 +66,7 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   chosen_agent_draining: 'Waiting for the agent this run was started on: it is paused and takes no new runs.',
   chosen_agent_unavailable:
     'The agent this run was started on can no longer take it: it was revoked, became someone else’s or lost a required label, you lost access, or the workspace stopped allowing personal agents. Cancel the run and start it again.',
+  secrets_unsupported: 'Waiting for an agent that can receive secrets: a Docker agent on this release of Beetle Lab.',
   agents_too_small: 'No agent that may run this suite is large enough for this run.',
   same_target: 'Waiting for another run against the same target to finish, so the two do not skew each other.',
   output_unavailable:

@@ -7,9 +7,11 @@ import { queryKeys } from '../../app/queries.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { LocalValuesDialog } from './LocalValuesDialog.js';
+import { SecretsDialog } from './SecretsDialog.js';
 import { useOrganizationEnvironments } from './useEnvironments.js';
 
-function Locals({ organization, open }: { organization: Organization; open: (next: Environment) => void }) {
+type Open = { kind: 'values' | 'secrets'; environment: Environment };
+function Locals({ organization, open }: { organization: Organization; open: (next: Open) => void }) {
   const environments = useOrganizationEnvironments(organization.id);
   return (
     <section>
@@ -23,8 +25,11 @@ function Locals({ organization, open }: { organization: Organization; open: (nex
               {local.map((item) => (
                 <li key={item.id}>
                   <span className="environment-name">{item.name}</span>
-                  <Button size="sm" onClick={() => open(item)}>
+                  <Button size="sm" onClick={() => open({ kind: 'values', environment: item })}>
                     Change my values for {item.name}
+                  </Button>
+                  <Button size="sm" onClick={() => open({ kind: 'secrets', environment: item })}>
+                    Secrets for {item.name}
                   </Button>
                 </li>
               ))}
@@ -42,7 +47,7 @@ export function MyLocalValues() {
     queryKey: queryKeys.organizations,
     queryFn: ({ signal }) => readResult(api.listOrganizations({ query: { limit: 100 }, signal })),
   });
-  const [open, setOpen] = useState<Environment | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
   return (
     <section className="content-section environments">
       <h1>My local values</h1>
@@ -55,7 +60,8 @@ export function MyLocalValues() {
           data.items.map((organization) => <Locals key={organization.id} organization={organization} open={setOpen} />)
         }
       </QueryState>
-      {open && <LocalValuesDialog environment={open} close={() => setOpen(null)} />}
+      {open?.kind === 'values' && <LocalValuesDialog environment={open.environment} close={() => setOpen(null)} />}
+      {open?.kind === 'secrets' && <SecretsDialog environment={open.environment} close={() => setOpen(null)} />}
     </section>
   );
 }

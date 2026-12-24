@@ -19,6 +19,10 @@ function smallestRun({ profiles }: PoolConfiguration): { cpuMillis: number; memo
 const reported = (digests: readonly string[] | undefined) =>
   digests?.length ? { releaseDigests: [...digests] } : undefined;
 
+/** Decision 088: only engines on this Docker daemon are given the secrets the backend stores. */
+const storedSecrets = (installed: Pick<AgentRuntimeOptions, 'engineProvider'>) =>
+  (installed.engineProvider?.provider ?? 'docker') === 'docker' ? ['stored-secrets'] : [];
+
 /** One informational frame; only the full publisher/journal can authorize admission. */
 export class CapabilityView {
   private policyDigest: { configuration: PoolConfiguration; digest: string } | undefined;
@@ -29,7 +33,7 @@ export class CapabilityView {
       /** The installed policy, or a reader of the live adopted policy (capacity-policy.ts). */
       configuration: PoolConfiguration | (() => PoolConfiguration);
       policy?: () => CapacityPolicyStatus;
-      installed: { readonly catalog: Catalog } & Pick<AgentRuntimeOptions, 'releaseDigests'>;
+      installed: { readonly catalog: Catalog } & Pick<AgentRuntimeOptions, 'releaseDigests' | 'engineProvider'>;
       journalAuthority: string;
       published(): PublishedObservation | null;
       wallNow?: () => number;
@@ -99,10 +103,25 @@ export class CapabilityView {
         imageDigest: engine.profile.imageDigest,
         configVersion: engine.configVersion,
         installedIdentity: engine.installedIdentity,
-        capabilities: [...engine.manifest.capabilities],
+        capabilities: [...engine.manifest.capabilities, ...storedSecrets(this.options.installed)],
         ...reported(releaseDigests?.(engine.profile.imageDigest)),
       })),
       ...(policy ? { capacityPolicy: { ...policy, smallestRun: smallestRun(configuration) } } : {}),
     };
   }
+}
+/** The view the agent's server answers from; the policy and the last observation are read at each request. */
+export function runtimeCapabilityView(
+  installed: AgentRuntimeOptions,
+  journalAuthority: string,
+  policy: { configuration(): PoolConfiguration; status(): CapacityPolicyStatus },
+  published: () => PublishedObservation | null,
+): CapabilityView {
+  return new CapabilityView({
+    configuration: () => policy.configuration(),
+    policy: () => policy.status(),
+    installed,
+    journalAuthority,
+    published,
+  });
 }

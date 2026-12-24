@@ -6,7 +6,7 @@ import type { Scope } from '../admission/index.js';
 import type { Operation } from '../backends/docker/index.js';
 import type { StopReason } from '../journal/index.js';
 import type { TimeoutReason } from '../timeout/index.js';
-import { allocation, recover } from './recovery.js';
+import { allocation, recover, wipeUncharged } from './recovery.js';
 import { performance } from 'node:perf_hooks';
 import { reconcileAbsence } from './absence.js';
 import { closedSourceCandidate, releaseProvisional } from './ownership.js';
@@ -336,7 +336,7 @@ export class Manager implements InstallationController {
   }
   async retire(entry: Entry, caller?: EntryLease, progress?: DriveProgress, operation?: Operation): Promise<void> {
     if (progress) entry.retirementProgress ??= progress;
-    await retireNative(entry, caller);
+    await retireNative(entry, caller).then(() => wipeUncharged(this.options, entry.key));
     if (await releaseStoredSource(this.options.journal, entry)) {
       await reconcileDelivery(this.options, entry, operation);
       this.entries.delete(identity(entry.key));

@@ -21,6 +21,7 @@ import { registerSources, sourceRoute } from './sources.js';
 import { registerCapacityPolicy } from './capacity-policy.js';
 import { registerRequestTracing } from './request-tracing.js';
 import { registerReceivedInputs } from './received-inputs.js';
+import { registerRunSecrets } from './run-secrets.js';
 export { AgentHttpError, HTTP_LIMITS } from './types.js';
 export type { AgentHttpOptions } from './types.js';
 
@@ -154,6 +155,7 @@ export function createAgentServer(options: AgentHttpOptions): FastifyInstance {
   registerCapacityPolicy(server, { operations, request: options.capacityPolicy, query });
   const assignmentRoutes = { identity, operations, offers, installation: services.installation };
   registerReceivedInputs(server, { inputs: options.receivedInputs, identity, query });
+  registerRunSecrets(server, { secrets: options.runSecrets, identity, query });
   registerAssignments(server, assignmentRoutes);
   registerOriginalCancellation(server, assignmentRoutes);
   server.get('/runner/v1/attempts/:attemptId', async (request, reply) => {

@@ -1,3 +1,5 @@
+import { openSecretVault } from '../adapters/outbound/secrets/vault.js';
+import type { SecretVault } from '../ports/secret-vault.js';
 import { combinedStall, readinessRefusal, registerReadiness, registerStorageHealth } from './storage-health.js';
 import { registerAuthoring } from './authoring-routes.js';
 import { createSetAsideClearanceSignal } from '../application/runs/index.js';
@@ -65,6 +67,8 @@ export interface ApplicationOptions {
   readonly ingress?: 'socket' | 'loopback-proxy';
   readonly metadata: MetadataOptions;
   readonly agent?: AgentRuntimeOptions;
+  /** Decision 088: the key file for secrets; `provided`: the operator named it, so Lab never creates it. */
+  readonly secretsKey?: { readonly path: string; readonly provided: boolean };
   /** Decision 078: the listener remote agents dial; absent, there is none. */
   readonly agentLink?: AgentLinkSettings;
   /** Canonical installation-owned child of the private data directory. */
@@ -106,6 +110,7 @@ class ApplicationOwner {
   private metadata: Metadata | undefined;
   private agentRuntime: AgentRuntime | undefined;
   private remoteAgents: RemoteAgents | undefined;
+  private vault!: SecretVault;
   private metricHttp: ReturnType<typeof metricRoutes> | undefined;
   private artifactHttp: { close(): Promise<void> } | undefined;
   private historicalInputs: ReturnType<HistoricalOptions['openInputs']>;
@@ -177,7 +182,7 @@ class ApplicationOwner {
       this.registerAssistants(store, this.session.authorize);
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       this.registerAccess(publicAuthorize, store);
-      registerAuthoring(this.server, store, publicAuthorize, clearances);
+      registerAuthoring(this.server, store, publicAuthorize, this.vault, clearances);
       this.artifactHttp = downloadRoutes(
         this.server,
         store,
@@ -233,6 +238,7 @@ class ApplicationOwner {
     }
   }
   private async openAgents(store: Metadata, clearances: ReturnType<typeof createSetAsideClearanceSignal>) {
+    this.vault = await openSecrets(store, this.options.secretsKey);
     const agent = this.agent;
     if (!agent) return;
     this.remoteAgents = await RemoteAgents.open({
@@ -243,9 +249,16 @@ class ApplicationOwner {
       link: this.options.agentLink,
       bundled: () => this.agentRuntime?.agentStatus?.() ?? null,
       inputs: this.inputRuntime?.inputs,
+      secrets: this.vault,
     });
     const route = this.remoteAgents.route;
-    this.agentRuntime = await openAgentRuntime(agent, store, this.objectStore?.output, clearances, route);
+    this.agentRuntime = await openAgentRuntime(
+      { ...agent, secrets: this.vault },
+      store,
+      this.objectStore?.output,
+      clearances,
+      route,
+    );
     await this.remoteAgents.listen();
   }
   /** Delivery stops before the connections it uses. */
@@ -336,6 +349,15 @@ class ApplicationOwner {
   }
 }
 
+/** A missing or unusable key disables secrets only, so this never fails a start. */
+function openSecrets(store: Metadata, key: ApplicationOptions['secretsKey']): Promise<SecretVault> {
+  return openSecretVault({
+    store: store.secrets,
+    path: key?.path ?? '',
+    provided: key?.provided ?? true,
+    log: (line) => process.stderr.write(`${line}\n`),
+  });
+}
 async function servingControl(options: ApplicationOptions): Promise<BackendServingLease | undefined> {
   const control = options.recoveryControl;
   const lease = control ? openBackendServing(control.path, control.installationId) : undefined;

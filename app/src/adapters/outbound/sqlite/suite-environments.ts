@@ -1,3 +1,4 @@
+import { storedSecretRefs } from './environments/secrets.js';
 import { RUNNER_MAXIMUM_CONFIG_BYTES } from '@beetle/contracts';
 import type { SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import {
@@ -84,7 +85,12 @@ function checkOne(
     part,
     environment,
     levels: { organization: environment.values, workspace: workspace.values, person: '' },
-    secrets: { organization: environment.secrets, workspace: workspace.secrets },
+    // A save knows the shared secrets only; a person's own are judged when they start a run.
+    secrets: {
+      organization: environment.secrets,
+      workspace: workspace.secrets,
+      stored: storedSecretRefs(db, environment.id, scope.workspaceId, null),
+    },
   });
   // With a value or file still to come, the configuration cannot be checked whole.
   const complete = !resolution.problems.some((item) => ['value_missing', 'file_missing'].includes(item.code));

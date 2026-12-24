@@ -11,12 +11,13 @@ import { ArchiveDialog } from './ArchiveDialog.js';
 import { EnvironmentDialog } from './EnvironmentDialog.js';
 import { EnvironmentTable } from './EnvironmentTable.js';
 import { LocalValuesDialog } from './LocalValuesDialog.js';
+import { SecretsDialog } from './SecretsDialog.js';
 import { useOrganizationEnvironments } from './useEnvironments.js';
 
 type Open =
   | { kind: 'edit'; environment: Environment | null }
   | { kind: 'archive'; environment: Environment }
-  | { kind: 'mine'; environment: Environment };
+  | { kind: 'mine' | 'secrets'; environment: Environment };
 
 function Actions({ environment, open }: { environment: Environment; open: (next: Open) => void }) {
   const locked = useAdminLocked();
@@ -30,11 +31,21 @@ function Actions({ environment, open }: { environment: Environment; open: (next:
       <Button variant="text" size="sm" disabled={locked} onClick={() => open({ kind: 'edit', environment })}>
         Change
       </Button>
+      <Button variant="text" size="sm" onClick={() => open({ kind: 'secrets', environment })}>
+        Secrets
+      </Button>
       <Button variant="text" size="sm" disabled={locked} onClick={() => open({ kind: 'archive', environment })}>
         Archive
       </Button>
     </>
   );
+}
+function Opened({ organizationId, open, close }: { organizationId: string; open: Open; close: () => void }) {
+  if (open.kind === 'edit')
+    return <EnvironmentDialog organizationId={organizationId} environment={open.environment} close={close} />;
+  if (open.kind === 'archive') return <ArchiveDialog environment={open.environment} close={close} />;
+  if (open.kind === 'secrets') return <SecretsDialog environment={open.environment} close={close} />;
+  return <LocalValuesDialog environment={open.environment} close={close} />;
 }
 function Listing({ organizationId, items }: { organizationId: string; items: readonly Environment[] }) {
   const locked = useAdminLocked();
@@ -65,11 +76,7 @@ function Listing({ organizationId, items }: { organizationId: string; items: rea
           one, a suite runs against its own target.
         </EmptyState>
       )}
-      {open?.kind === 'edit' && (
-        <EnvironmentDialog organizationId={organizationId} environment={open.environment} close={close} />
-      )}
-      {open?.kind === 'archive' && <ArchiveDialog environment={open.environment} close={close} />}
-      {open?.kind === 'mine' && <LocalValuesDialog environment={open.environment} close={close} />}
+      {open && <Opened organizationId={organizationId} open={open} close={close} />}
     </>
   );
 }

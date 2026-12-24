@@ -1,3 +1,4 @@
+import type { RunSecrets } from '../run-secrets/index.js';
 import type { HistoryRead } from '../supervisor/index.js';
 import type { HealthSensors } from './storage-health.js';
 import type { StorageSettlement } from '../storage-settlement/index.js';
@@ -51,6 +52,8 @@ export interface AgentHttpOptions {
   readonly admissionWaits?: { annotate(snapshot: AttemptSnapshot): AttemptSnapshot };
   /** Remote agents only: takes the inputs the backend sends ahead of an offer (decision 078). */
   readonly receivedInputs?: ReceivedInputs;
+  /** Decision 088: where the secrets sent for an attempt are held. */
+  readonly runSecrets?: RunSecrets;
   /** Live CPU/memory pool request; absent (reconcile or tests) replies 503. */
   readonly capacityPolicy?: (change: CapacityPolicyChange) => Promise<CapacityPolicyReply>;
 }

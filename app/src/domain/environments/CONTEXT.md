@@ -10,4 +10,6 @@ Pure rules behind environments ([decision 087](../../../../docs/decisions.md#087
   does not run needs no value.
 - A string that is only a variable takes its field's type (`field-types.ts`). Text in JSON bodies and data rows stays
   text.
+- `secrets.ts` gives each declared name one answer, or a problem: stored secrets (names only here), references and
+  their conflicts, destinations, and no secret in a path or query (decision 088).
 - The schema check and the limits need a filled configuration and are applied by the caller.

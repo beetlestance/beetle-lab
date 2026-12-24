@@ -1417,5 +1417,91 @@
     "error": "ApiError",
     "params": "RunParams",
     "implementation": "implemented"
+  },
+  {
+    "name": "listEnvironmentSecrets",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/environments/{environmentId}/secrets",
+    "response": "SecretList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "EnvironmentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "setEnvironmentSecret",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/environments/{environmentId}/secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SecretParams",
+    "request": "SetSecretRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "deleteEnvironmentSecret",
+    "method": "DELETE",
+    "path": "/api/v2/organizations/{organizationId}/environments/{environmentId}/secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SecretParams",
+    "request": "DeleteSecretRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listWorkspaceSecrets",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets",
+    "response": "SecretList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceEnvironmentParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "setWorkspaceSecret",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceSecretParams",
+    "request": "SetSecretRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "deleteWorkspaceSecret",
+    "method": "DELETE",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "WorkspaceSecretParams",
+    "request": "DeleteSecretRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "setLocalSecret",
+    "method": "PUT",
+    "path": "/api/v2/organizations/{organizationId}/environments/{environmentId}/local-secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SecretParams",
+    "request": "SetSecretRequest",
+    "implementation": "implemented"
+  },
+  {
+    "name": "deleteLocalSecret",
+    "method": "DELETE",
+    "path": "/api/v2/organizations/{organizationId}/environments/{environmentId}/local-secrets/{secretName}",
+    "response": "SecretSummary",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SecretParams",
+    "request": "DeleteSecretRequest",
+    "implementation": "implemented"
   }
 ]

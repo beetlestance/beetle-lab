@@ -38,7 +38,8 @@
         "provider": {
           "enum": [
             "env",
-            "mounted"
+            "mounted",
+            "lab"
           ]
         },
         "reference": {

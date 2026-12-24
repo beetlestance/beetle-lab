@@ -75,6 +75,29 @@ local values and cannot run or change a protected environment.
 - The plan's highest rate and longest duration are held against the environment's current limits, on a retry too.
 - The filled configuration is at most 1 MiB (`config_invalid`), counted while filling, so no larger string is built.
 
+## Secrets
+
+[Decision 088](../../decisions.md#088-secrets-of-an-environment). Table `environment_secrets` (schema 73): environment,
+level (`organization`, `workspace`, `person`), owner, name, destination, key identifier, nonce, ciphertext, version.
+At most 64 per environment, level and owner; a value is 1 to 16,384 bytes without NUL. `single_line` records whether a
+header can carry it. A run's use of secrets is one audit row per name.
+
+| Route under `…/environments/{environmentId}`    | Who                                              |
+| ----------------------------------------------- | ------------------------------------------------ |
+| `GET secrets` (organisation or workspace scope) | Who may read the environment; own names included |
+| `PUT`, `DELETE secrets/{secretName}`            | Owner, Admin; a person for a protected one       |
+| `PUT`, `DELETE local-secrets/{secretName}`      | The person, `local` only                         |
+
+A change carries `expectedVersion` (0 creates) and keeps no mutation receipt, whose digest would cover the value.
+Only the backend's main thread has the key; the storage worker sees ciphertext. A resolved configuration names a
+stored secret `{name, provider: "lab", locator: <row id>, version: "<n>@<destination>"}`.
+
+Refusals at preview, run creation and retry: `secret_missing`, `secret_conflict`, `secret_destination`,
+`secret_unsupported` (in a path or query, a value with a control character in a header, or no agent that can receive
+it), `secret_unavailable` (unreadable, deleted
+or moved). Delivery is in [remote agents](remote-agents.md#secrets). The key is `bootstrap/api.ts` →
+`adapters/outbound/secrets`; a missing or unusable one is one `secrets_unavailable` log line.
+
 ## Code
 
 `app/src/domain/environments` (rules), `app/src/adapters/outbound/sqlite/environments` and `run-environment.ts`,

@@ -7,6 +7,7 @@ import type { EnvironmentOperation } from './limits.js';
 export const ENVIRONMENT_COMMANDS: readonly string[] = [
   ...['list', 'get', 'create', 'update', 'archive'],
   ...['listWorkspace', 'putWorkspace', 'getLocal', 'putLocal'],
+  ...['listSecrets', 'setSecret', 'deleteSecret', 'sealedSecrets', 'useSecretKey', 'countSecrets'],
 ];
 
 export function environmentOperation(input: unknown): input is EnvironmentOperation {

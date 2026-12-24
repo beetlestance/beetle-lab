@@ -22,9 +22,15 @@ export function environmentStoreOperation(
   return captureEnvironmentReply(executeEnvironments(db, captured, () => settings.administratorName())) as Value;
 }
 /** The two reads of a run's resolved configuration; anything else is refused. */
-export function environmentRunRead(db: SqlConnection, suites: Suites, reads: RunReads, operation: Operation): Value {
+export function environmentRunRead(
+  db: SqlConnection,
+  stores: { suites: Suites; settings: Settings; reads: RunReads },
+  operation: Operation,
+): Value {
+  const { suites, settings, reads } = stores;
   // One read transaction, so the answer is of one moment.
-  if (operation.kind === 'previewRun') return transaction(db, () => previewRun(db, suites, operation.request));
+  if (operation.kind === 'previewRun')
+    return transaction(db, () => previewRun(db, suites, settings, operation.request));
   if (operation.kind === 'getRunConfig') return transaction(db, () => readRunConfig(db, reads, operation.key));
   throw new StorageError('invalid_input');
 }

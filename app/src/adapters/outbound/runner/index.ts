@@ -5,6 +5,7 @@ import type { RunnerExportGateway } from '../../../ports/export-runner.js';
 import type { LoadedAgentConfiguration, RunnerInputSource } from '../../../ports/runner.js';
 import type { RunnerLiveMetricGateway } from '../../../ports/run-live-metrics.js';
 import type { RunnerCapacityPolicyGateway } from '../../../ports/runtime-pool.js';
+import type { SecretVault } from '../../../ports/secret-vault.js';
 import { openGateway } from './gateway.js';
 import { nativeIo } from './native.js';
 
@@ -12,13 +13,14 @@ import { nativeIo } from './native.js';
 export function createRunnerGateway(
   loaded: LoadedAgentConfiguration,
   inputs?: RunnerInputSource,
+  secrets?: SecretVault,
 ): RunnerLiveMetricGateway &
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
   RunnerRetirementGateway &
   RunnerSettlementGateway &
   RunnerCapacityPolicyGateway {
-  return openGateway(loaded, nativeIo, inputs);
+  return openGateway(loaded, nativeIo, inputs, secrets);
 }
 
 export { startDeliveryRuntime } from './delivery/index.js';

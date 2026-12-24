@@ -47,6 +47,7 @@ type IndividualReason = Exclude<
   | 'chosen_agent_offline'
   | 'chosen_agent_draining'
   | 'chosen_agent_unavailable'
+  | 'secrets_unsupported'
 >;
 type IndividualEligibility = { kind: 'ready' } | { kind: 'blocked'; reason: IndividualReason };
 export function blocked<Reason extends DispatchBlockReason>(reason: Reason): { kind: 'blocked'; reason: Reason } {

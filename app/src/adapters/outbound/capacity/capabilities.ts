@@ -123,6 +123,9 @@ export function ceilings(
     ...(frame.capacityPolicy?.smallestRun ? { smallestRun: { ...frame.capacityPolicy.smallestRun } } : {}),
   };
 }
+/** Decision 088: said by an agent whose engines can be given stored secrets. */
+export const storedSecrets = (frame: Capabilities) =>
+  frame.engines.every((engine) => engine.capabilities.includes('stored-secrets')) ? { labSecrets: true } : {};
 /** The agent's own rule (agent/src/backends/docker/capacity.ts), applied again: a remote host is not trusted. */
 const PLATFORM = /^[A-Za-z0-9][A-Za-z0-9 ._()/+:~-]{0,63}$/u;
 /**

@@ -3,13 +3,21 @@ import { LabCallError } from '@beetle/contracts/api/caller';
 import type { LabClient } from '@beetle/contracts/api/caller';
 import { agentTools } from './agents.js';
 import { environmentTools } from './environments.js';
+import { secretTools } from './secrets.js';
 import { manageTools } from './manage.js';
 import { readTools } from './read.js';
 import { runTools } from './runs.js';
 import { ToolRefusal } from './tool.js';
 import type { Args, Schema, Tool } from './tool.js';
 
-export const tools: readonly Tool[] = [...readTools, ...environmentTools, ...runTools, ...manageTools, ...agentTools];
+export const tools: readonly Tool[] = [
+  ...readTools,
+  ...environmentTools,
+  ...secretTools,
+  ...runTools,
+  ...manageTools,
+  ...agentTools,
+];
 
 /** A token known to lack a permission is not offered what needs it. Unknown is not "no": show it. */
 export function listTools(permissions: readonly TokenPermission[] | undefined) {

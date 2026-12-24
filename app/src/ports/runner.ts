@@ -55,7 +55,11 @@ export interface RunnerAttemptClient {
    * follow; `later` means call again. An input that cannot be read is `ready`: the run then fails as on one host.
    */
   supplyInputs?(body: Offer, signal?: AbortSignal): Promise<'ready' | 'later'>;
+  /** Decision 088: the stored secrets of an offer, held in memory by the agent while it prepares the run. */
+  supplySecrets?(body: Offer, signal?: AbortSignal): Promise<SecretDelivery>;
 }
+/** `refused`: the agent will not take them, nor be told they are missing. */
+export type SecretDelivery = 'ready' | 'later' | 'refused';
 export type RunnerInput = Offer['inputs'][number];
 /** Published inputs for remote agents, wherever this installation keeps them. */
 export interface RunnerInputSource {

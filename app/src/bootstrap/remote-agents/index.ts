@@ -14,6 +14,7 @@ import type { InputService } from '../../ports/input-service.js';
 import type { AgentConnectionConfiguration, RunnerInputSource } from '../../ports/runner.js';
 import type { AgentLinkSettings } from './configuration.js';
 import { runnerInputs } from './input-source.js';
+import type { SecretVault } from '../../ports/secret-vault.js';
 import { RemoteAgent } from './remote.js';
 
 export interface RemoteAgentsOptions {
@@ -26,6 +27,8 @@ export interface RemoteAgentsOptions {
   readonly bundled: () => AgentStatusView | null;
   /** Remote agents have no shared disk: a run's inputs are read here and sent to them. */
   readonly inputs: InputService | undefined;
+  /** Decision 088: what is sent to an agent of a run's stored secrets. */
+  readonly secrets: SecretVault;
 }
 const TOKEN_MS = 3_600_000;
 const SEEN_MS = 30_000;
@@ -61,6 +64,7 @@ export class RemoteAgents {
         journalAuthority: authority,
         ...{ connection, dataRoot, metadata },
         inputs: this.inputs,
+        secrets: this.options.secrets,
       });
       this.agents.set(id, (entry = { authority, remote }));
       if (this.revoked.has(authority)) await remote.close();

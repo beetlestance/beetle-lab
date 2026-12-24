@@ -11,7 +11,13 @@ import {
   requireChoice,
   resolveRunEnvironment,
 } from './run-environment.js';
-import type { ResolvedEnvironment } from './run-environment.js';
+import type { AgentDefault, ResolvedEnvironment } from './run-environment.js';
+import type { RunProblem } from '../../../domain/environments/index.js';
+import { actingUser } from './access/attribution.js';
+import { demandOf } from './agents/demand.js';
+import { environmentDemand } from './run-admission.js';
+import { needsStoredSecrets, secretAgentProblems } from './secret-agents.js';
+import type { Settings } from './settings.js';
 import { prodAddressProblems } from './run-prod.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
@@ -66,8 +72,24 @@ function filled(resolved: ResolvedEnvironment) {
     machineAddress: address !== null && machineAddress(address),
   };
 }
+function previewSecretProblems(
+  db: SqlConnection,
+  settings: Settings,
+  input: { scope: WorkspaceScope; revision: SuiteRevision; choice: AgentDefault; resolved: ResolvedEnvironment },
+): RunProblem[] {
+  const { scope, revision, choice, resolved } = input;
+  if (!needsStoredSecrets(resolved.revision.config.secrets)) return [];
+  const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
+  const demand = environmentDemand(resolved.environment);
+  return secretAgentProblems(db, settings, demandOf(db, suite, choice.agent, actingUser(), demand));
+}
 /** What a start in this environment would run, and everything that stops it. Nothing is written. */
-export function previewRun(db: SqlConnection, suites: Suites, request: PreviewRunRequest): RunPreview {
+export function previewRun(
+  db: SqlConnection,
+  suites: Suites,
+  settings: Settings,
+  request: PreviewRunRequest,
+): RunPreview {
   const scope = normalizedScope(request.scope);
   suites.workspace(scope);
   const revision: SuiteRevision = suites.getRevision({ scope, id: request.revisionId }, 'omit');
@@ -80,6 +102,7 @@ export function previewRun(db: SqlConnection, suites: Suites, request: PreviewRu
     ...resolved.problems,
     ...agentProblems(environment, choice),
     ...prodAddressProblems(db, suites, scope, run),
+    ...previewSecretProblems(db, settings, { scope, revision, choice, resolved }),
   ];
   const refusal = protectionRefusal(db, environment);
   const value: RunPreview = {

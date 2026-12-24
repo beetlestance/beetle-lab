@@ -35,6 +35,7 @@ const reasons = [
   'chosen_agent_offline',
   'chosen_agent_draining',
   'chosen_agent_unavailable',
+  'secrets_unsupported',
   'profile_unavailable',
   'per_run_ceiling',
   'budget_unavailable',

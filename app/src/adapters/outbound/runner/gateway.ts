@@ -9,6 +9,8 @@ import { createExportAttempt } from './export-attempt.js';
 import { readLiveMetrics } from './live-metrics.js';
 import { createRunnerClient, validatePrimitive } from '@beetle/contracts';
 import { supplyInputs } from './input-supply.js';
+import { supplySecrets } from './secret-supply.js';
+import type { SecretVault } from '../../../ports/secret-vault.js';
 import type { LoadedAgentConfiguration, RunnerAttemptClient, RunnerInputSource } from '../../../ports/runner.js';
 import type { RunnerLiveMetricGateway } from '../../../ports/run-live-metrics.js';
 import { captureIdentity } from './identity.js';
@@ -43,6 +45,7 @@ export function openGateway(
   loaded: LoadedAgentConfiguration,
   io: NativeIo,
   inputs?: RunnerInputSource,
+  secrets?: SecretVault,
 ): RunnerLiveMetricGateway &
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
@@ -51,6 +54,7 @@ export function openGateway(
   RunnerCapacityPolicyGateway {
   const connection = { ...capture(loaded), credits: new CallCredits(), io };
   const client = createRunnerClient(createTransport(connection));
+  const sentSecrets = new Map<string, string>();
   return Object.freeze({
     settleOutput: (request, signal) => settleOutput(connection, request, signal),
     retireOutput: (request, signal) => retireOutput(connection, request, signal),
@@ -73,6 +77,12 @@ export function openGateway(
         ack: (body, signal) => scoped.ack(captured.attemptId, body, signal),
         ...(inputs
           ? { supplyInputs: (body, signal) => supplyInputs({ connection, identity: captured, inputs }, body, signal) }
+          : {}),
+        ...(secrets
+          ? {
+              supplySecrets: (body, signal) =>
+                supplySecrets({ connection, identity: captured, secrets, sent: sentSecrets }, body, signal),
+            }
           : {}),
       };
       return Object.freeze(facade);

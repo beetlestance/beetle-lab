@@ -412,7 +412,8 @@ them from its captured snapshots and never trusts supplied labels.
 ## Installed providers
 
 `agent/src/providers/` supplies input bytes and secrets from installation configuration
-only, never from an HTTP job.
+only, never from an HTTP job. The one other source is a secret Lab stores, sent for one attempt
+([remote agents](remote-agents.md#secrets)); references with provider `lab` are answered from those.
 
 | Limit                                  | Value                                                                                              |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
