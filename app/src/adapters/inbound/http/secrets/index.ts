@@ -1,5 +1,10 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
-import { canonicalDestination, SECRET_VALUE_BYTES, usableSecretValue } from '../../../../domain/environments/index.js';
+import {
+  canonicalDestination,
+  fitsHeader,
+  SECRET_VALUE_BYTES,
+  usableSecretValue,
+} from '../../../../domain/environments/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import type { SecretVault } from '../../../../ports/secret-vault.js';
 import type { SecretLevel, SecretScope, SecretStore, SecretSummary } from '../../../../ports/secrets.js';
@@ -66,7 +71,8 @@ async function set(options: Options, level: SecretLevel, params: Params, request
   const sealed = await options.vault.seal(place, body.value);
   if (!sealed) throw new SecretsUnavailable();
   const { expectedVersion, scope } = body;
-  const change = { scope, level, name, destination, expectedVersion, sealed, newId: options.newId() };
+  const singleLine = fitsHeader(body.value);
+  const change = { scope, level, name, destination, expectedVersion, sealed, singleLine, newId: options.newId() };
   const saved = await options.store.set(params.environmentId, change);
   note?.(`${expectedVersion ? 'Replaced' : 'Set'} secret ${name} (${level})`);
   return saved;

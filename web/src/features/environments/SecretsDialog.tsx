@@ -131,6 +131,14 @@ function problemWith({ name, destination, value }: Draft): string | null {
     return 'The allowed destination is a scheme, host and port, such as https://api.example.test.';
   return value ? null : 'Enter the value.';
 }
+/** The field holds one line, so the browser drops line breaks from a paste. Say so; never repeat what was pasted. */
+function pasteWarning(text: string): string | null {
+  if (/[\r\n]$/.test(text))
+    return 'What you pasted ended with a line break, which this field left out. If the value needs it, set it through the API.';
+  return /[\r\n]/.test(text)
+    ? 'What you pasted had line breaks, which this field left out. To keep them, set the value through the API.'
+    : null;
+}
 function SecretForm({
   levels,
   draft,
@@ -146,8 +154,10 @@ function SecretForm({
   pending: boolean;
   replacing: boolean;
 }) {
+  const [pasted, setPasted] = useState<string | null>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setPasted(null);
     save();
   };
   return (
@@ -185,7 +195,9 @@ function SecretForm({
         maxLength={16384}
         value={draft.value}
         onChange={(event) => change({ value: event.target.value })}
+        onPaste={(event) => setPasted(pasteWarning(event.clipboardData.getData('text')))}
       />
+      {pasted && <Banner tone="warning">{pasted}</Banner>}
       <Button type="submit" variant="primary" loading={pending} loadingLabel="Saving…">
         {replacing ? 'Replace secret' : 'Add secret'}
       </Button>

@@ -14,6 +14,7 @@ import {
   planLoad,
   problem,
   secretAddressProblems,
+  headerSecretProblems,
 } from '../../../domain/environments/index.js';
 import type { RunProblem, RunValue } from '../../../domain/environments/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
@@ -67,7 +68,13 @@ function copiedSecretProblems(
 ): RunProblem[] {
   if (!needsStoredSecrets(config.secrets)) return [];
   const stored = storedSecretRefs(db, environmentId, scope.workspaceId, null);
-  return (config.secrets as Named[])
+  const unfit = stored.filter((item) => !item.singleLine).map((item) => item.id);
+  const inHeaders = (config.secrets as Named[]).filter((secret) => unfit.includes(secret.locator));
+  const headers = headerSecretProblems(
+    config,
+    inHeaders.map((secret) => secret.name),
+  );
+  const gone = (config.secrets as Named[])
     .filter((secret) => secret.provider === 'lab')
     .filter(({ locator, version }) => {
       const found = stored.find((item) => item.id === locator);
@@ -77,6 +84,7 @@ function copiedSecretProblems(
       const message = `Secret ${name} was deleted, moved to another address or cannot be read: start a new run`;
       return problem('secret_unavailable', `/secrets/${name}`, message);
     });
+  return [...gone, ...headers];
 }
 /** The environment a new run is made for, or nothing for a suite without environments. */
 export function admitEnvironment(

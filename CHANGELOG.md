@@ -10,8 +10,9 @@ previous release.
   the database. The metadata schema changes to 73.
 - Secrets need a Docker agent of this release; update remote agents. ECS and Kubernetes runs cannot use them yet.
 - **Changed:** `{{secret.NAME}}` in a path, query or readiness path is no longer accepted. A saved suite that has one
-  still opens, and cannot start until the secret moves to a header or a body. The secret provider name `lab` is
-  reserved.
+  still opens, and cannot start until the secret moves to a header or a body. This holds for secret bindings in an
+  agent's own configuration too: check such suites before upgrading. The secret provider name `lab` is reserved.
+- A stored secret with a line break or another control character can be used in a body, not in a header.
 
 ### Fixed
 

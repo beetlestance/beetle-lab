@@ -42,7 +42,10 @@ export interface SealedSecretRow extends SealedSecret, SecretBinding {
 }
 export interface SecretStore {
   list(scope: SecretScope, id: string): Promise<SecretSummary[]>;
-  set(id: string, change: SecretChange & { sealed: SealedSecret; newId: string }): Promise<SecretSummary>;
+  set(
+    id: string,
+    change: SecretChange & { sealed: SealedSecret; singleLine: boolean; newId: string },
+  ): Promise<SecretSummary>;
   remove(id: string, change: SecretChange): Promise<SecretSummary>;
   sealed(organizationId: string, ids: readonly string[]): Promise<SealedSecretRow[]>;
   useKey(keyId: string | null): Promise<null>;

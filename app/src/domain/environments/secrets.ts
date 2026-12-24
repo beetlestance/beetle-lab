@@ -10,6 +10,8 @@ export interface StoredSecretRef {
   readonly destination: string;
   /** Counts the values set; a new one changes what a preview showed. */
   readonly version: number;
+  /** False when the value holds a line break or another control character, which no header can carry. */
+  readonly singleLine: boolean;
   /** False when it was encrypted with another key than the one this installation has now. */
   readonly readable: boolean;
 }
@@ -33,6 +35,15 @@ export function usableSecretValue(value: string): boolean {
   return bytes > 0 && bytes <= SECRET_VALUE_BYTES && !value.includes('\0') && !hasLoneSurrogate(value);
 }
 
+/** What a header can carry: no control character, tab and line breaks among them. The k6 runtime holds the same rule. */
+export function fitsHeader(value: string): boolean {
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code <= 31 || code === 127) return false;
+  }
+  return true;
+}
+
 type Addressed = { id?: unknown; path?: unknown; query?: unknown; headers?: unknown };
 const mentions = (value: unknown): boolean => typeof value === 'string' && value.includes('{{secret.');
 const entries = (value: unknown): [string, unknown][] =>
@@ -53,6 +64,20 @@ export function secretAddressProblems(config: Config): RunProblem[] {
   if (mentions((config.readiness as Addressed | undefined)?.path))
     found.push(problem('secret_unsupported', '/readiness/path', 'A secret may not be used in the readiness path'));
   return found.slice(0, 8);
+}
+
+/** A value that no header can carry is refused before load starts, never trimmed. The value is not part of the answer. */
+export function headerSecretProblems(config: Config, unfit: readonly string[]): RunProblem[] {
+  const list = Array.isArray(config.requests) ? (config.requests as Addressed[]) : [];
+  return unfit.flatMap((name) => {
+    const token = `{{secret.${name}}}`;
+    const used = list.find((request) =>
+      entries(request?.headers).some(([, value]) => typeof value === 'string' && value.includes(token)),
+    );
+    if (!used) return [];
+    const message = `Secret ${name} holds a line break or control character, so no header can carry it: set it again without (a body can use it as it is)`;
+    return [problem('secret_unsupported', `/requests/${String(used.id)}`, message)];
+  });
 }
 
 export interface SecretSources {
@@ -162,5 +187,7 @@ export function environmentSecrets(input: {
     problems.push(problem(found.code, `/secrets/${name}`, message));
   }
   problems.push(...destinationProblems(config, chosen));
+  const unfit = chosen.flatMap((choice) => (choice.stored?.singleLine === false ? [choice.secret.name] : []));
+  problems.push(...headerSecretProblems(config, unfit));
   return { secrets: chosen.map((choice) => choice.secret), problems };
 }

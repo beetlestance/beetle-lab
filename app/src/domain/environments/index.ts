@@ -16,7 +16,14 @@ export type {
 export { parseValues } from './env-text.js';
 export { fillText, mergeValues } from './values.js';
 export type { LevelValues } from './values.js';
-export { canonicalDestination, secretAddressProblems, SECRET_VALUE_BYTES, usableSecretValue } from './secrets.js';
+export {
+  canonicalDestination,
+  fitsHeader,
+  headerSecretProblems,
+  secretAddressProblems,
+  SECRET_VALUE_BYTES,
+  usableSecretValue,
+} from './secrets.js';
 export type { LeveledSecret, SecretSources, StoredSecretRef } from './secrets.js';
 export { unchosenWrites, usableShape } from './select.js';
 export type { ConfigRequest } from './select.js';

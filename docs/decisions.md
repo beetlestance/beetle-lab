@@ -666,6 +666,7 @@ could answer it, so a team sharing remote agents had no way to give a run a toke
   names, which Lab never makes. A missing or unusable key stops secrets only.
 - Each secret names one destination (scheme, host, port). A run for another address does not start, and the runtime
   refuses a request that used the secret and goes elsewhere or sets `Host`. Redirects stay off.
+- A value with a control character is refused in a header before load starts, never trimmed.
 - A secret goes into a header or a body, never a path or query. Suites write it `{{secret.NAME}}`, as before;
   `${NAME}` stays the form for values, which are not secret.
 - The backend sends an attempt's secrets to the agent that claimed it, over the authenticated connection, before the

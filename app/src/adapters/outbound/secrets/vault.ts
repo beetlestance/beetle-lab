@@ -1,9 +1,12 @@
 import { isAbsolute } from 'node:path';
 import type { Offer } from '@beetle/contracts';
-import type { SealedSecret, SecretBinding, SecretStore } from '../../../ports/secrets.js';
+import type { SealedSecret, SealedSecretRow, SecretBinding, SecretStore } from '../../../ports/secrets.js';
 import type { RunSecrets, SecretVault } from '../../../ports/secret-vault.js';
+import { fitsHeader, headerSecretProblems } from '../../../domain/environments/index.js';
 import { createSecretKey, readSecretKey, seal, unseal } from './key.js';
 import type { SecretKey } from './key.js';
+
+type Wanted = NonNullable<Offer['secretReferences']>[number];
 
 export interface VaultOptions {
   readonly store: SecretStore;
@@ -14,6 +17,11 @@ export interface VaultOptions {
 }
 const MISSING = 'The secrets key is missing';
 const BROKEN = 'The secrets key file cannot be used';
+const unavailable = (reason: string) => JSON.stringify({ component: 'backend', event: 'secrets_unavailable', reason });
+
+/** Replaced since the run was admitted with something its header cannot carry: the run then fails at setup. */
+const unfit = (offer: Offer, name: string, value: string): boolean =>
+  !fitsHeader(value) && headerSecretProblems(offer.config, [name]).length > 0;
 
 /**
  * The one place a value is encrypted or decrypted. A missing or unusable key stops secrets only: nothing here is
@@ -37,7 +45,7 @@ class Vault implements SecretVault {
     }
     if (this.problem) {
       const reason = this.problem === MISSING ? 'key_missing' : 'key_unusable';
-      log(JSON.stringify({ component: 'backend', event: 'secrets_unavailable', reason }));
+      log(unavailable(reason));
     }
   }
   status(): { available: boolean; problem: string | null } {
@@ -55,9 +63,25 @@ class Vault implements SecretVault {
     if (this.problem) return null;
     if (!this.key) {
       this.making ??= this.make().finally(() => (this.making = undefined));
-      await this.making;
+      // Nothing was left behind, so the next save tries again.
+      await this.making.catch(() => this.options.log(unavailable('key_not_written')));
     }
     return this.key && seal(this.key, place, value);
+  }
+  async mark(offer: Offer): Promise<string | null> {
+    const wanted = (offer.secretReferences ?? []).filter((reference) => reference.provider === 'lab');
+    if (!wanted.length) return null;
+    const ids = wanted.map((reference) => reference.reference);
+    const rows = await this.options.store.sealed(offer.organizationId, ids);
+    // Every write has its own nonce, so this is the values' identity without reading one.
+    return JSON.stringify(ids.map((id) => rows.find((row) => row.id === id)?.nonce ?? null));
+  }
+  private open(rows: readonly SealedSecretRow[], wanted: Wanted): string | null {
+    const { name, reference, version } = wanted;
+    const row = rows.find((item) => item.id === reference);
+    // The destination the run was admitted with must still be the one the secret allows.
+    const allowed = row && row.name === name && version?.slice(version.indexOf('@') + 1) === row.destination;
+    return allowed && this.key ? unseal(this.key, row, row) : null;
   }
   /** The values an offer's stored secrets have now. One that is gone, moved or unreadable is named, not filled. */
   async forOffer(offer: Offer): Promise<RunSecrets> {
@@ -69,12 +93,10 @@ class Vault implements SecretVault {
       offer.organizationId,
       wanted.map((reference) => reference.reference),
     );
-    for (const { name, reference, version } of wanted) {
-      const row = rows.find((item) => item.id === reference);
-      // The destination the run was admitted with must still be the one the secret allows.
-      const allowed = row && row.name === name && version?.slice(version.indexOf('@') + 1) === row.destination;
-      const value = allowed && this.key ? unseal(this.key, row, row) : null;
-      if (value === null) missing.push(name);
+    for (const asked of wanted) {
+      const { name } = asked;
+      const value = this.open(rows, asked);
+      if (value === null || unfit(offer, name, value)) missing.push(name);
       else found.push({ name, value });
     }
     return { values: found, missing };

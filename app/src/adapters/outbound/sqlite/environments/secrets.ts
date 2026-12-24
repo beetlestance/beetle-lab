@@ -32,7 +32,7 @@ const rows = (db: SqlConnection, environmentId: string, owners: readonly (readon
   owners.flatMap(([level, owner]) =>
     db
       .prepare(
-        `SELECT id,name,level,destination,version,key_id,updated_at,updated_by FROM environment_secrets
+        `SELECT id,name,level,destination,version,key_id,single_line,updated_at,updated_by FROM environment_secrets
          WHERE environment_id=? AND level=? AND owner=? ORDER BY name LIMIT ${SECRET_LIMIT}`,
       )
       .all(environmentId, level, owner),
@@ -61,7 +61,8 @@ export function storedSecretRefs(
 ): StoredSecretRef[] {
   return rows(db, lower(environmentId), owners(workspaceId, person)).map((row) => {
     const { name, level, destination, version, readable } = summary(row);
-    return { id: row.id as string, name, level, destination, version, readable };
+    const singleLine = Number(row.single_line) === 1;
+    return { id: row.id as string, name, level, destination, version, readable, singleLine };
   });
 }
 type Scope = { readonly organizationId: string; readonly workspaceId?: string };
@@ -96,7 +97,7 @@ const existing = (db: SqlConnection, environmentId: string, level: Level, owner:
 export function setSecret(
   context: ChangeContext,
   id: string,
-  change: SecretChange & { readonly sealed: SealedSecret; readonly newId: string },
+  change: SecretChange & { readonly sealed: SealedSecret; readonly singleLine: boolean; readonly newId: string },
 ): SecretSummary {
   const { db } = context;
   const { environment, owner } = target(db, id, change);
@@ -107,10 +108,11 @@ export function setSecret(
   const before = existing(db, environment.id, level, owner, name);
   requireRule(Number(before?.version ?? 0) === change.expectedVersion, 'conflict');
   const version = before ? nextVersion(Number(before.version)) : 1;
-  const written = [destination, sealed.keyId, sealed.nonce, sealed.data, version, new Date().toISOString()];
+  const fits = change.singleLine ? 1 : 0;
+  const written = [destination, sealed.keyId, sealed.nonce, sealed.data, fits, version, new Date().toISOString()];
   if (before)
     db.prepare(
-      `UPDATE environment_secrets SET destination=?,key_id=?,nonce=?,sealed=?,version=?,updated_at=?,updated_by=?
+      `UPDATE environment_secrets SET destination=?,key_id=?,nonce=?,sealed=?,single_line=?,version=?,updated_at=?,updated_by=?
        WHERE id=?`,
     ).run(...written, savedBy(context), before.id as string);
   else {
@@ -120,8 +122,8 @@ export function setSecret(
     requireRule(Number(held) < SECRET_LIMIT, 'capacity_unavailable');
     uuid(change.newId);
     db.prepare(
-      `INSERT INTO environment_secrets(destination,key_id,nonce,sealed,version,updated_at,updated_by,
-       id,environment_id,organization_id,level,owner,name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO environment_secrets(destination,key_id,nonce,sealed,single_line,version,updated_at,updated_by,
+       id,environment_id,organization_id,level,owner,name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(
       ...written,
       savedBy(context),

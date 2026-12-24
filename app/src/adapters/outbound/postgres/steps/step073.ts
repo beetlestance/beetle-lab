@@ -10,6 +10,7 @@ CREATE TABLE environment_secrets (
  key_id text NOT NULL CHECK(length(key_id)=16),
  nonce text NOT NULL CHECK(length(nonce)=16),
  sealed text NOT NULL CHECK(length(sealed) BETWEEN 1 AND 32768),
+ single_line bigint NOT NULL CHECK(single_line IN (0,1)),
  version bigint NOT NULL CHECK(version>=1),
  updated_at text NOT NULL CHECK(length(updated_at)=24),
  updated_by text CHECK(updated_by IS NULL OR length(updated_by) BETWEEN 1 AND 128),

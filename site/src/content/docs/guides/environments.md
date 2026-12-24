@@ -65,9 +65,16 @@ the same name, when a secret and a reference share a name, or when a secret is n
 A run does not start either when its address is not the secret's destination, and the test itself refuses to send a
 request with the secret anywhere else or with a `Host` header. A plain `http` destination sends the secret unencrypted.
 
+A value with a line break or another control character, tab included, cannot go into a header: the run does not start,
+and Lab never trims a value. A body carries it as it is. The web field holds one line, so set such a value through the
+API.
+
 Secrets need a Docker agent of this release or later, the bundled one or a remote one. A run is refused on an older
 agent and on an ECS or Kubernetes agent. Prod secrets never reach a personal agent, and stage secrets only when the
 environment allows personal agents. A suite that declares a secret cannot be exported.
+
+The agent that runs a test is sent its secrets, so whoever controls that machine can read them. Give a secret only to
+environments whose agents you trust with it.
 
 A test that prints a response, or a target that repeats your secret back, is outside what Lab can hide: give a load
 test its own credential with as few rights as it needs.
@@ -88,8 +95,10 @@ To keep the key somewhere else, set `BEETLE_SECRETS_KEY_FILE` to the path of a f
 holds 32 random bytes in base64 (`openssl rand -base64 32`), and Lab never creates or changes it.
 
 Without its key, Lab works as before except for secrets: they cannot be saved, and a run that needs one is refused.
-Put the same key back and restart. If the key is lost, the values are lost: delete the key setting or file, delete the
-stored secrets and set them again. Lab does not make a new key while secrets exist.
+Put the same key back and restart. If the key is lost, the values are lost. Lab does not make a new key while secrets
+exist, and nobody can delete another person's own secret, so make one yourself: write `openssl rand -base64 32` to the
+file `BEETLE_SECRETS_KEY_FILE` names, or else to `secrets.key` above (readable by user 1000 only), and restart. Then set
+the shared secrets again. Each person sets or deletes their own, which stay unreadable until they do.
 
 The MCP server can list and delete secrets. It has no tool that sets one, because the value would stay in the chat.
 
