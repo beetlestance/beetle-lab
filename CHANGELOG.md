@@ -4,14 +4,32 @@ previous release.
 
 ## Unreleased
 
-- Secrets: give an environment tokens and passwords that are encrypted, never shown again and sent only to the one
-  address you name. Suites use them as `{{secret.NAME}}` in headers and bodies
-  ([guide](https://www.beetlestance.com/lab/docs/guides/environments/#secrets)). Back up the secrets key apart from
-  the database. The metadata schema changes to 73.
-- Secrets need a Docker agent of this release; update remote agents. ECS and Kubernetes runs cannot use them yet.
-- **Changed:** `{{secret.NAME}}` in a path, query or readiness path is no longer accepted. A saved suite that has one
-  still opens, and cannot start until the secret moves to a header or a body. This holds for secret bindings in an
-  agent's own configuration too: check such suites before upgrading. The secret provider name `lab` is reserved.
+## 3.12.0 — 2026-12-24
+
+### Upgrading from 3.11.0
+
+What you must do:
+
+- Move `{{secret.NAME}}` out of paths, queries and readiness paths into a header or a body. A saved suite that still has
+  one opens, and cannot start. This holds for secret bindings in an agent's own configuration too. The secret provider
+  name `lab` is reserved.
+- Let every run and export finish, or cancel them, queued runs included: the upgrade refuses while one is left.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file. The metadata schema changes to 73.
+- Update every remote agent to 3.12.0 with the new `compose.agent.yml` before it runs a suite with stored secrets. Other
+  suites keep running on a 3.11.0 agent.
+
+What is new: secrets for environments, exports of large suites, and storage that stops only for a real storage failure.
+
+### Secrets
+
+- Give an environment tokens and passwords that are encrypted, never shown again and sent only to the one address you
+  name. Suites use them as `{{secret.NAME}}` in headers and bodies
+  ([guide](https://www.beetlestance.com/lab/docs/guides/environments/#secrets)). Owners and Admins set them for an
+  organisation or a workspace; a person can set their own for local environments.
+- Back up the secrets key apart from the database. Without it only secrets stop working, and they must be entered again.
+- Secrets need a Docker agent of this release. Task runner, ECS and Kubernetes runs cannot use them yet.
 - A stored secret with a line break or another control character can be used in a body, not in a header.
 
 ### Fixed
