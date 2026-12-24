@@ -37,7 +37,7 @@ export function settleExportAbsence(
     return job;
   }
   if (['ready', 'failed', 'cancelled'].includes(job.state)) throw new StorageError('conflict');
-  requireAbsentSnapshot(db, job.id, proof);
+  const snapshot = requireAbsentSnapshot(db, job.id, proof);
   admitExportAbsence(canonical, digest);
   db.prepare('INSERT INTO export_absences(export_id,proof_digest,proof_json) VALUES(?,?,?)').run(
     job.id,
@@ -47,11 +47,16 @@ export function settleExportAbsence(
   const cancelled = job.cancellationRequested && proof.reason === 'cancelled';
   db.prepare(
     'UPDATE export_jobs SET state=?,reason=?,execution_charged=0,output_charged=0,version=version+1 WHERE id=?',
-  ).run(cancelled ? 'cancelled' : 'failed', proof.reason, job.id);
+  ).run(cancelled ? 'cancelled' : 'failed', failureReason(cancelled, snapshot, proof.reason), job.id);
   return reads.get(key);
 }
 
-function requireAbsentSnapshot(db: SqlConnection, id: string, proof: ReturnType<typeof captureOutputAbsence>): void {
+/** As for a run, a container stopped by its memory limit says so, whatever the agent could not collect. */
+function failureReason(cancelled: boolean, snapshot: AttemptSnapshot, reason: string): string {
+  return !cancelled && snapshot.exitEvidence?.oomKilled ? 'memory_limit' : reason;
+}
+
+function requireAbsentSnapshot(db: SqlConnection, id: string, proof: ReturnType<typeof captureOutputAbsence>) {
   const snapshot = readSnapshot(db, id);
   if (
     snapshot.lastSeq !== proof.finalAgentSeq ||
@@ -61,6 +66,7 @@ function requireAbsentSnapshot(db: SqlConnection, id: string, proof: ReturnType<
   )
     throw new StorageError('conflict');
   if (proof.admission.state !== 'rejected' && snapshot.state !== 'exited') throw new StorageError('conflict');
+  return snapshot;
 }
 
 function readSnapshot(db: SqlConnection, id: string): AttemptSnapshot {
