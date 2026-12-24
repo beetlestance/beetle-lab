@@ -9,6 +9,11 @@ previous release.
 - **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or
   through the API. Existing workspaces keep their setting.
 
+### Fixed
+
+- A change whose audit record cannot be written now leaves an `audit_write_failed` line in the backend log, with the
+  operation and an error code. Repeats are counted, not written one by one.
+
 ## 3.13.0 — 2026-12-24
 
 ### Upgrading from 3.12.1

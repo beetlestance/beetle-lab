@@ -76,6 +76,9 @@ transaction per command, bounded in the metadata worker like the credential oper
   `access_attribution` (migration 062); the name is resolved on each read ("<who> via token <name>" for a token). A
   record without a row (older, loopback or system work) reads as the administrator. The audit list likewise shows
   current names, and a deleted entity by its id.
+- A change the store does not audit itself gets its row just after it commits. If that row cannot be written, the
+  answer is 503 `storage_unavailable` and the backend logs `audit_write_failed` with the operation, an error code and
+  the request ID; repeats of one operation and code are counted into a line at most every 10 minutes.
 
 ## Sessions
 
