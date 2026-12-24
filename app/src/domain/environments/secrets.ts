@@ -22,7 +22,8 @@ const DESTINATION_CHARACTERS = 200;
 
 /** `scheme://host[:port]` in one spelling, or null for anything else: no user, path, query or fragment. */
 export function canonicalDestination(text: string): string | null {
-  if (text.length > DESTINATION_CHARACTERS || !validAddress(text) || text.includes('@')) return null;
+  // No userinfo, and no `*`: a destination is one address, never a pattern.
+  if (text.length > DESTINATION_CHARACTERS || !validAddress(text) || /[@*]/.test(text)) return null;
   if (!/^https?:\/\/[^/]+\/?$/i.test(text)) return null;
   return originOf(text);
 }
