@@ -144,8 +144,8 @@ function testDuration(input: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return fail();
   return value;
 }
-export function knownVersion(value: unknown, current: number): boolean {
-  return artifactVersion(value) === current;
+export function knownVersion(value: unknown, known: readonly number[]): boolean {
+  return known.includes(artifactVersion(value));
 }
 function artifactVersion(value: unknown): number {
   if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, 'version')) return fail();

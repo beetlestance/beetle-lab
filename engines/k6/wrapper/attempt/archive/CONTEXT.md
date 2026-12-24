@@ -3,7 +3,8 @@
 MetricArchive owns one serial append/seal operation over MetricFiles' fixed data,
 index and root descriptors. Data records hold existing approved MetricWindows;
 headers bind scope/data UUID, index offsets count UTF8 bytes, footer binds whole
-closed data bytes/hash. No corpus or index array is retained. Data frames <=1 MiB,
+closed data bytes/hash. Each window is gzipped on its own (data version 2,
+contracts/src/history-record) before it is charged, so the prefix holds every appended window. No corpus or index array is retained. Data frames <=1 MiB,
 index records <=256B, count<=65536, combined allowance<=256 MiB. Footer room is held
 before accepting another record. Collection can only lower the remaining ceiling.
 Files use exclusive/no-follow creation, one link, UID/mode 0600 and retained root

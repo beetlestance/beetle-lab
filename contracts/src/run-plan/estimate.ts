@@ -22,6 +22,12 @@ export const PLAN_COSTS = Object.freeze({
   windowBaseBytes: 3000,
   windowBytesPerRequest: 3500,
   windowBytesPerAssertion: 700,
+  /**
+   * Stored, each second is gzipped on its own (decision 093): 7 and 9 times smaller over two 30-minute runs, 4 to 5
+   * for a second of one request, which the figures above already overstate. Its index line comes on top.
+   */
+  windowCompression: 6,
+  windowIndexBytes: 150,
   /** Staging, compiling and collection took under 2 s; the first figure is reserved, the second certain. */
   overheadMs: 10_000,
   leastOverheadMs: 2000,
@@ -67,7 +73,8 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     PLAN_COSTS.windowBaseBytes +
     plan.requests * PLAN_COSTS.windowBytesPerRequest +
     plan.assertions * PLAN_COSTS.windowBytesPerAssertion;
-  const history = (Math.ceil(plan.boundMs / 1000) + 5) * window;
+  const stored = Math.ceil(window / PLAN_COSTS.windowCompression) + PLAN_COSTS.windowIndexBytes;
+  const history = (Math.ceil(plan.boundMs / 1000) + 5) * stored;
   // History has what the script leaves after the fixed shares, the live view's eighth and control's 1/32. No
   // output limit keeps more history than the engine's, so a plan past it needs no more than that.
   const fixed = OUTPUT_FIXED_BYTES + (targetSampled ? TARGET_BYTES : 0);

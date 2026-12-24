@@ -2,7 +2,7 @@
 
 The result artifact inventory offers Verify and open for declared native UTF-8
 kinds: standalone script, report, numeric final, warnings, diagnostics, raw k6 log, metrics CSV,
-metric windows/index and target runtime. When a raw log read fails, the viewer adds that the log may have expired. Relative paths remain escaped text.
+the metric index and target runtime. Metric windows are gzipped second by second and are download-only. When a raw log read fails, the viewer adds that the log may have expired. Relative paths remain escaped text.
 Publication metadata, never run state, grants the scoped UUID content path.
 Other kinds and files above 32 MiB remain download-only, with the limit explained.
 Attachment filenames/media policy are unchanged; unknown formats stay binary.

@@ -1,4 +1,5 @@
 import { encodeJson } from '@beetle/contracts';
+import { HISTORY_DATA_VERSION } from '@beetle/contracts/history-record';
 import { runArtifactPageMatches, validateApi, RUN_ARTIFACT_PAGE_BYTES } from '@beetle/contracts/api';
 import type { RunArtifactPage } from '@beetle/contracts/api';
 import type { PublishedArtifactRead, RunArtifactsReader } from '../../ports/run-artifacts.js';
@@ -124,7 +125,8 @@ export async function publication(
   return { page, reason: null, archive };
 }
 function header(value: unknown, lane: string, a: ReadyArchive): boolean {
-  if (!knownVersion(value, 1)) return false;
+  const versions = lane === 'beetle-k6-metric-windows' ? [1, HISTORY_DATA_VERSION] : [1];
+  if (!knownVersion(value, versions)) return false;
   const v = fields(value, ['format', 'version', 'scope', 'dataArtifactId']);
   if (v.format !== lane || v.dataArtifactId !== a.numeric.dataArtifactId) return fail();
   const s = fields(v.scope, ['organizationId', 'workspaceId', 'attemptId', 'generation']);

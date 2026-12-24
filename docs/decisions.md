@@ -759,3 +759,17 @@ run's history is never cut, and the refusal in 036 of a start whose history woul
 
 Not chosen: refusing such a plan before the start, which forbids long tests of many endpoints; wider windows or a more
 compact encoding, which change what every chart and reader expects and can follow on their own.
+
+## 093. Chart history is gzipped second by second
+
+(25 December 2026) A 30-minute test of 20 endpoints at 100 requests a second filled its chart history at about minute 7.5.
+
+- The engine gzips each one-second window on its own. The 31 MiB share, a reader's 32 MiB and the hash all count
+  stored bytes, and the index points at each stored window.
+- The data file says version 2. Earlier archives stay readable for good, and an earlier reader refuses version 2.
+- A reader inflates one window at a time, at most 1 MiB, and at most 256 MiB from one file, where the engine ends the
+  history too. What still does not fit is cut as in 092.
+
+Not chosen: gzip members of several seconds, about a third smaller on 30-minute runs of few endpoints, which hold back
+the latest seconds from the prefix a live frame and a killed run rely on; a compact encoding, which every reader would
+have to learn.

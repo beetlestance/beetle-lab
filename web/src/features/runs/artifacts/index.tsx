@@ -84,7 +84,7 @@ const holds: Record<string, string> = {
   'k6-warnings': 'k6 warnings, if any',
   'k6-native-log': 'Raw k6 log (stderr), kept for a limited time',
   'target-runtime': 'Target runtime samples',
-  'metric-windows': 'Recorded metric windows, one JSON object per line',
+  'metric-windows': 'Recorded metric windows, each second gzipped',
   'metric-index': 'Metric window lookup index',
   'cpu-profile': 'CPU profile (.cpuprofile)',
   'memory-profile': 'Memory held by function (.heapprofile)',
@@ -104,7 +104,6 @@ const textKinds = new Set([
   'k6-warnings',
   'k6-native-log',
   'target-runtime',
-  'metric-windows',
   'metric-index',
   'recordings',
 ]);
