@@ -1,6 +1,6 @@
 import { reportWorkerFailure, notifyWorkerFailure } from './failure-diagnostic.js';
 import type { MetadataOptions } from './options.js';
-import { currentActing } from './access/acting.js';
+import { currentActing, inRequest } from './access/acting.js';
 import { captureReply } from './reply-capture.js';
 import { Worker } from 'node:worker_threads';
 import type { ChartJobStore } from '../../../ports/chart-jobs.js';
@@ -56,9 +56,7 @@ export abstract class MetadataWorker {
 
   private readonly latency = new StorageLatency('metadata');
 
-  private readonly places = new PlaceQueue(
-    (lane) => this.closing || this.failed || (this.pending.size < this.limit && !this.largeRefused(lane)),
-  );
+  private readonly places: PlaceQueue;
 
   /** Rolling operation latency; diagnostics only (storage-latency.ts). */
   storageLatency(): StorageLatencySnapshot {
@@ -78,6 +76,12 @@ export abstract class MetadataWorker {
   protected constructor(options: MetadataOptions, bootstrap: Bootstrap) {
     this.onFailure = options.onFailure?.bind(options);
     this.limit = options.queueLimit ?? 32;
+    this.places = new PlaceQueue({
+      limit: this.limit,
+      inFlight: () => this.pending.size,
+      largeRefused: (lane) => this.largeRefused(lane),
+      ended: () => this.closing || this.failed,
+    });
     this.runtimeTtlMs = bootstrap.runtimeTtlMs ?? 5000;
     this.ready = new Promise((resolve, reject) => {
       this.readyResolve = resolve;
@@ -121,7 +125,8 @@ export abstract class MetadataWorker {
   readonly liveHistory: LiveHistoryStore = liveHistoryClient((operation) => this.call(operation));
 
   protected call(operation: Operation): Promise<Value> {
-    if (!this.places.waits(operation.kind)) return this.admit(operation);
+    const request = inRequest();
+    if (!this.places.waits(operation.kind, largeLane(operation), request)) return this.admit(operation);
     // Checked before it may wait, so that a waiter holds a bounded request.
     let checked: Operation;
     try {
@@ -129,7 +134,7 @@ export abstract class MetadataWorker {
     } catch {
       return Promise.reject(new StorageError('invalid_input'));
     }
-    return this.places.run(largeLane(checked), () => this.admit(checked));
+    return this.places.run(largeLane(checked), request, () => this.admit(checked));
   }
 
   private admit(operation: Operation): Promise<Value> {

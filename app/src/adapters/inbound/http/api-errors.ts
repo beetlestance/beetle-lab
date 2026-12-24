@@ -14,6 +14,7 @@ import { SetAsideClearanceRefused } from '../../../ports/runs.js';
 import { validateApi } from '@beetle/contracts/api';
 import { fieldIssues } from './api-field-issues.js';
 import type { FieldIssue } from './api-field-issues.js';
+import { asRequest } from '../../outbound/sqlite/access/acting.js';
 import { registerRequestTracing } from './request-tracing.js';
 import type { InputByteErrorCode } from '../../../ports/input-bytes.js';
 
@@ -346,6 +347,8 @@ export function createApiServer(options: ApiServerOptions = {}): FastifyInstance
   server.server.maxConnections = 64;
   server.server.headersTimeout = 5000;
   registerRequestTracing(server);
+  // The store tells a request's work from the backend's own: requests leave places free for it.
+  server.addHook('onRequest', (_request, _reply, done) => asRequest(done));
   configureApiErrors(server, options);
   return server;
 }
