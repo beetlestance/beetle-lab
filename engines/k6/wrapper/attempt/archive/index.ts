@@ -23,6 +23,8 @@ import type { RunHistorySummary } from '@beetle/contracts/api';
 export type { ArchivePrefix } from './prefix.js';
 
 const footerReserve = 1024;
+/** Windows' part of what a reader decodes: it counts the header and the footer too. */
+const decodedWindows = HISTORY_DECODED_BYTES - 8192;
 const compress = promisify(gzip);
 export interface ArchiveOptions {
   directory: string;
@@ -219,7 +221,7 @@ export class MetricArchive {
   }
   /** Stored bytes against the run's share, and decoded ones against what a reader takes. */
   private fits(stored: number, decoded: number): boolean {
-    return this.charged + stored + footerReserve <= this.ceiling && this.decoded + decoded <= HISTORY_DECODED_BYTES;
+    return this.charged + stored + footerReserve <= this.ceiling && this.decoded + decoded <= decodedWindows;
   }
   /** A window that does not fit ends the history there; the run and its totals carry on. */
   append(window: MetricWindow): Promise<void> {
