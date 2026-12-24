@@ -76,23 +76,26 @@ function catalogueOutput(schemas: Source[], types: Message[]): string {
     `import { schema as ${schema.title} } from '${schema.path.startsWith('runner/') ? `../../generated/${schema.file.replace('.schema.json', '.js')}` : `./${schema.file.replace('.schema.json', '.js')}`}';`).join('\n')
     + '\n/** Complete reference closure; runner result schemas are shared, never copied. */\n'
     + `export const apiSchemas = freezeSchema([${schemas.map(schema => schema.title).join(', ')}] as const);\n`
-    + 'export const apiMessageSchemas = freezeSchema({\n' + types.map(message =>
-      `  ${message.name}: { $ref: '${message.reference}' },`).join('\n') + '\n} as const);\n';
+    + 'export const apiMessageSchemas = freezeSchema({\n' + rows(types.map(message =>
+      `${message.name}: { $ref: '${message.reference}' },`), 2) + '\n} as const);\n';
 }
 
 function typeOutput(types: Message[]): string {
   const bySource = [...new Set(types.map(message => message.source.file))];
   return banner + `import type { FromSchema } from 'json-schema-to-ts';\n` + bySource.map((file, index) =>
     `import type { projections as S${index} } from './${file.replace('.schema.json', '.inference.js')}';`).join('\n')
-    + '\n' + types.map(message => `export type ${message.name} = FromSchema<typeof S${bySource.indexOf(message.source.file)}.${message.name}>;`).join('\n')
+    + '\n' + rows(types.map(message => `export type ${message.name} = FromSchema<typeof S${bySource.indexOf(message.source.file)}.${message.name}>;`), 2, '')
     + '\nexport interface ApiTypes {\n' + apiTypeRows(types) + '\n}\n';
 }
 /** Several members per line keep the generated module under the 400-line module cap. */
-function apiTypeRows(types: Message[], perRow = 12): string {
-  const rows: string[] = [];
-  for (let index = 0; index < types.length; index += perRow)
-    rows.push('  ' + types.slice(index, index + perRow).map(message => `${message.name}: ${message.name};`).join(' '));
-  return rows.join('\n');
+function rows(members: string[], perRow: number, indent = '  '): string {
+  const lines: string[] = [];
+  for (let index = 0; index < members.length; index += perRow)
+    lines.push(indent + members.slice(index, index + perRow).join(' '));
+  return lines.join('\n');
+}
+function apiTypeRows(types: Message[]): string {
+  return rows(types.map(message => `${message.name}: ${message.name};`), 12);
 }
 
 function reference(operations: Operation[]): string {

@@ -23,18 +23,30 @@ export function unknownOutcome(failure: ApiClientFailure) {
   if (failure.kind === 'protocol') return status >= 500 && status < 600;
   return ['transport', 'timeout', 'cancelled', 'response'].includes(failure.kind);
 }
-export function errorMessage(failure: ApiClientFailure): string {
-  if (failure.protocol?.code === 'upgrade_pending')
-    return 'Beetle is paused for an upgrade, so nothing was changed. Try again once the upgrade is activated, rolled back or cancelled.';
-  if (failure.protocol?.code === 'storage_stalled')
-    return 'Storage is stalled, so nothing was started. New runs, exports and uploads start again on their own once storage recovers.';
-  const room = failure.protocol?.outputRoom;
+/** Why a run cannot start in an environment: the reply names every field. */
+function problemText(message: string, problems: readonly { message: string }[]): string {
+  return `${message}. ${problems.map((item) => item.message.replace(/\.$/, '')).join('. ')}.`;
+}
+/** Refusals whose own wording says too little about what happened. */
+const paused: Partial<Record<string, string>> = {
+  upgrade_pending:
+    'Beetle is paused for an upgrade, so nothing was changed. Try again once the upgrade is activated, rolled back or cancelled.',
+  storage_stalled:
+    'Storage is stalled, so nothing was started. New runs, exports and uploads start again on their own once storage recovers.',
+};
+/** A refusal in the server's words, with the figures or fields it names. */
+function protocolText(protocol: NonNullable<ApiClientFailure['protocol']>): string {
+  const { message, outputRoom: room, largestRun: largest, problems } = protocol;
   if (room)
-    return `${failure.protocol!.message}. This run needs ${formatBytes(room.neededBytes)} of output space and ${formatBytes(room.allowedBytes)} is allowed. Record less, or raise the output limit.`;
-  const largest = failure.protocol?.largestRun;
+    return `${message}. This run needs ${formatBytes(room.neededBytes)} of output space and ${formatBytes(room.allowedBytes)} is allowed. Record less, or raise the output limit.`;
   if (largest)
-    return `${failure.protocol!.message}. The largest has ${runSize(largest)}. Start a new run from the suite, which is sized to fit, or connect or relabel a larger agent.`;
-  if (failure.protocol) return failure.protocol.message;
+    return `${message}. The largest has ${runSize(largest)}. Start a new run from the suite, which is sized to fit, or connect or relabel a larger agent.`;
+  return problems?.length ? problemText(message, problems) : message;
+}
+export function errorMessage(failure: ApiClientFailure): string {
+  const known = paused[failure.protocol?.code ?? ''];
+  if (known) return known;
+  if (failure.protocol) return protocolText(failure.protocol);
   const messages = {
     request: 'Check the entered values and try again.',
     response: 'The service returned an unreadable response.',

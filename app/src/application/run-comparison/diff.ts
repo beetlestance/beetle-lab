@@ -1,7 +1,7 @@
 import { ComparisonError } from '../../ports/run-comparison.js';
 import { encodeCanonicalJson, encodeJson } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { RunComparisonConfigChange, SuiteRevision } from '@beetle/contracts/api';
+import type { RunComparisonConfigChange, RunConfig } from '@beetle/contracts/api';
 interface Pair {
   readonly left: unknown;
   readonly right: unknown;
@@ -64,9 +64,9 @@ export function configDifferences(left: unknown, right: unknown) {
 }
 
 /** Equal pinned digests avoid traversal; contradictory captured content still fails closed. */
-export function revisionDifferences(baseline: SuiteRevision, peer: SuiteRevision) {
+export function revisionDifferences(baseline: RunConfig, peer: RunConfig) {
   if (baseline.digest !== peer.digest) return configDifferences(baseline.config, peer.config);
-  const content = (value: SuiteRevision) =>
+  const content = (value: RunConfig) =>
     encodeCanonicalJson({ config: value.config, inputManifest: value.inputManifest }, 2097152);
   if (content(baseline) !== content(peer)) throw new ComparisonError('unavailable');
   return { configChanges: [], limited: false };

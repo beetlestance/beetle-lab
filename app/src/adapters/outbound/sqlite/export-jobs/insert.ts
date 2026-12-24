@@ -20,8 +20,9 @@ export function insertExport(
   db.prepare(
     `INSERT INTO export_jobs(id,organization_id,workspace_id,suite_id,revision_id,attempt_id,queue_order,
   source_profile,registry_digest,assignment_digest,original_id,intent_digest,input_count,intent_json,
-  cpu_millis,memory_bytes,pids,timeout_ms,output_bytes,staging_bytes,mode,maximum_build_bytes,version,state,output_charged)
-  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'queued',0)`,
+  cpu_millis,memory_bytes,pids,timeout_ms,output_bytes,staging_bytes,mode,maximum_build_bytes,version,state,output_charged,
+  environment_json)
+  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'queued',0,?)`,
   ).run(
     job.id,
     job.scope.organizationId,
@@ -45,6 +46,7 @@ export function insertExport(
     staging.totalBytes,
     offer.executionPolicy.mode,
     assignment.options.maximumBuildBytes,
+    job.environment ? encodeCanonicalJson(job.environment, 2048) : null,
   );
   db.prepare(
     'INSERT INTO export_originals(export_id,assignment_digest,assignment_json,profile_json) VALUES(?,?,?,?)',

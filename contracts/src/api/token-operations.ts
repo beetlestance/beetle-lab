@@ -28,6 +28,12 @@ export function usablePermissions(role: { readonly admin: boolean; readonly writ
 /** Decision 059's reads. */
 const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getAccessMe',
+  'getRunConfig',
+  'previewRun',
+  'listEnvironments',
+  'getEnvironment',
+  'listWorkspaceEnvironments',
+  'getLocalValues',
   'getOidcSignIn',
   'getInstallationCapacity',
   'getInstallationStatus',
@@ -80,7 +86,13 @@ const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'downloadExport',
 ]);
 
-const RUN_OPERATIONS: ReadonlySet<string> = new Set(['createRun', 'cancelRun', 'createExport', 'createRunExport']);
+const RUN_OPERATIONS: ReadonlySet<string> = new Set([
+  'createRun',
+  'cancelRun',
+  'createExport',
+  'createRunExport',
+  'putLocalValues',
+]);
 
 const EDIT_OPERATIONS: ReadonlySet<string> = new Set([
   'createWorkspace',
@@ -102,6 +114,10 @@ const SETTINGS_OPERATIONS: ReadonlySet<string> = new Set([
   'patchWorkspaceSettings',
   'putWorkspacePersonalAgents',
   'requestRuntimePool',
+  'createEnvironment',
+  'updateEnvironment',
+  'archiveEnvironment',
+  'putWorkspaceValues',
 ]);
 
 /** Adding an agent answers with its one-time join token, so this is a permission of its own. */

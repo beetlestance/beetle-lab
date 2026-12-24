@@ -29,12 +29,14 @@ export const runTools: readonly Tool[] = [
     needs: 'run',
     title: 'Start a run',
     description:
-      "Starts a load test of a saved revision: it sends real traffic to the target in that revision. Only test a target the user has named. Uses the workspace default engine profile and a parallel run unless told otherwise. A local address such as host.docker.internal means the machine of the agent that runs it: to test the user's own machine, name their agent in runOn (list_run_agents).",
+      "Starts a load test of a saved revision: it sends real traffic to the target in that revision, or for a revision with environments to the chosen environment's address (see preview_run). Only test a target the user has named. Protected environments refuse tokens. Uses the workspace default engine profile and a parallel run unless told otherwise. A local address such as host.docker.internal means the machine of the agent that runs it: to test the user's own machine, name their agent in runOn (list_run_agents).",
     inputSchema: input(
       {
         ...WORKSPACE,
         ...REQUEST_ID,
         revisionId: uuid('Revision to run'),
+        environmentId: uuid('Required for a revision with environments, and only then; ask the user which'),
+        expectedDigest: text('digest from preview_run: the run is refused if anything changed since'),
         engineProfile: text('Engine profile; the workspace default when omitted'),
         budget: object('Optional limits: pids, timeoutMs, outputBytes, cpuMillis, memoryBytes'),
         executionPolicy: object('{"mode": "parallel" or "isolated", "preferIdle": boolean}'),
@@ -55,6 +57,8 @@ export const runTools: readonly Tool[] = [
         scope: scopeOf(args),
         requestId: str(args, 'requestId'),
         revisionId: str(args, 'revisionId'),
+        environmentId: args.environmentId as string | undefined,
+        expectedDigest: args.expectedDigest as string | undefined,
         engineProfile: args.engineProfile as string | undefined,
         budget: args.budget as never,
         executionPolicy: args.executionPolicy as never,

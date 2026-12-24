@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
+import { registerEnvironmentRoutes } from '../adapters/inbound/http/environments/index.js';
 import { registerNamespaceRoutes } from '../adapters/inbound/http/namespaces/index.js';
 import { registerOverviewRoute } from '../adapters/inbound/http/overview/index.js';
 import { registerRunRoutes } from '../adapters/inbound/http/runs/index.js';
@@ -11,7 +12,7 @@ import { metadataErrorOptions } from './metadata-errors.js';
 
 const digest = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
 
-/** Namespace, suite, overview, run and settings routes over one metadata store and session guard. */
+/** Namespace, suite, environment, overview, run and settings routes over one metadata store and session guard. */
 export function registerAuthoring(
   server: FastifyInstance,
   store: Metadata,
@@ -34,6 +35,7 @@ export function registerAuthoring(
     now: () => new Date().toISOString(),
     authorize: authorize,
   });
+  registerEnvironmentRoutes(server, { store: store.environments, newId: randomUUID, authorize });
   registerOverviewRoute(server, {
     reader: store.overview,
     organizationReader: store.organizationOverview,

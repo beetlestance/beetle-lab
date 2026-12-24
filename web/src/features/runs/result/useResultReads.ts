@@ -1,4 +1,4 @@
-import { verifiedRunRevision } from '../run-revision.js';
+import { readRunRevision } from '../run-revision.js';
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -59,9 +59,7 @@ export function useResultReads(run: Run) {
   });
   const revision = useQuery({
     queryKey: [...key, 'revision', run.revisionId.toLowerCase()],
-    queryFn: ({ signal }) =>
-      readResult(api.getSuiteRevision({ params: { ...params, revisionId: run.revisionId }, signal })),
-    select: (value) => verifiedRunRevision(value, run),
+    queryFn: ({ signal }) => readRunRevision(api, run, signal),
   });
   useEffect(
     () => () => {

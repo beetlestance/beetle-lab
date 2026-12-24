@@ -16,6 +16,7 @@ import { StorageError } from '../protocol.js';
 import { lower } from '../input-values.js';
 import { checkedExportConfiguration } from '../../execution-profiles/index.js';
 import { makeExportAssignment } from './assignment.js';
+import { exportedConfiguration } from './environment.js';
 import { insertExport } from './insert.js';
 import { ExportReads } from './reads.js';
 import { EXPORT_METADATA_BYTES } from './schema.js';
@@ -36,8 +37,9 @@ export class ExportJobs {
     requireRule(this.db.isTransaction, 'conflict');
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
-    const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
-    checkRevisionPins(this.db, revision);
+    const saved = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
+    checkRevisionPins(this.db, saved);
+    const { revision, environment } = exportedConfiguration(this.db, saved, command);
     const pin = this.configuration.profiles.find((entry) => entry.sourceProfileId === command.request.engineProfile);
     requireRule(pin !== undefined, 'capacity_unavailable');
     const resolved = this.settings.resolveExport(scope, {
@@ -67,6 +69,7 @@ export class ExportJobs {
       artifact: null,
       madeAt: null,
       lastAgentReportAt: null,
+      ...(environment ? { environment } : {}),
     };
     requireRule(validateApi('ExportJob', job).ok);
     const assignment = makeExportAssignment(job, revision, pin, command);

@@ -21,7 +21,8 @@ export function runComparisonRequestMatches(request: RunComparisonRequest): bool
     return false;
   return !request.metric || request.metric.tags.request === undefined || request.metric.tags.assertion === undefined;
 }
-function paths(item: RunComparisonItem): boolean {
+/** Runs in an environment can differ in what they ran with while sharing one revision. */
+function paths(item: RunComparisonItem, baseline: RunComparisonItem): boolean {
   const changes = item.differences.configChanges;
   const identities = new Set<string>();
   for (const change of changes) {
@@ -29,7 +30,8 @@ function paths(item: RunComparisonItem): boolean {
     if (identities.has(change.path) || /~(?![01])/u.test(change.path)) return false;
     identities.add(change.path);
   }
-  return changes.length === 0 || item.differences.fields.includes('revision');
+  const placed = !!(item.run.environment || baseline.run.environment);
+  return changes.length === 0 || placed || item.differences.fields.includes('revision');
 }
 function itemIdentity(item: RunComparisonItem, request: RunComparisonRequest, index: number): boolean {
   const run = item.run;
@@ -64,7 +66,7 @@ function itemMatches(
     itemIdentity(item, request, index) &&
     comparisonResultMatches(item) &&
     comparisonScenarioIntentsMatch(item.scenarioIntents) &&
-    paths(item) &&
+    paths(item, items[0]!) &&
     resultSource(item) &&
     itemPresentation(item, items, index) &&
     comparisonMetricMatches(item.metric, request.metric, index === 0)

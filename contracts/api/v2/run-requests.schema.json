@@ -39,7 +39,7 @@
     },
     "CreateRunRequest": {
       "type": "object",
-      "properties": {
+      "properties": {"environmentId": {"description": "Required for a suite that has environments, refused for one without.", "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"}, "expectedDigest": {"description": "The digest of the preview. Required for a protected environment.", "type": "string", "pattern": "^[a-f0-9]{64}$"}, 
         "scope": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
         },
@@ -106,7 +106,7 @@
     "RetryRunRequest": {
       "description": "Creates a new Run from the source Run's recorded revision, engine profile, budget, execution policy and settings snapshot (decision 050). The source Run is never changed.",
       "type": "object",
-      "properties": {
+      "properties": {"expectedDigest": {"description": "The digest of the preview. Required for a protected environment.", "type": "string", "pattern": "^[a-f0-9]{64}$"}, 
         "scope": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
         },

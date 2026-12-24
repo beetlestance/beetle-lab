@@ -1,6 +1,7 @@
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { ErrorCode } from './protocol.js';
 import type { SemanticField } from '../../../domain/namespaces/index.js';
+import type { RunProblem } from '../../../domain/environments/index.js';
 import type { OutputRoom, RunSize } from '../../../domain/settings/index.js';
 import { checkedSettingsFields } from '../../../domain/settings/index.js';
 import { STORAGE_ERROR_CODES } from './protocol.js';
@@ -18,6 +19,7 @@ export type WorkerReply =
       fields?: SemanticField[];
       largest?: RunSize;
       room?: OutputRoom;
+      problems?: RunProblem[];
     };
 
 function fields(input: object, names: readonly string[]): void {
@@ -58,8 +60,17 @@ function refusedRoom(input: object, messageId: number): WorkerReply {
   requireRule(Number.isSafeInteger(neededBytes) && Number.isSafeInteger(allowedBytes));
   return { kind: 'result', messageId, ok: false, code: 'invalid_value', room: { neededBytes, allowedBytes } };
 }
+/** A run that cannot start in an environment: `environment_problems` and the fields that say why. */
+function refusedProblems(input: object, messageId: number): WorkerReply {
+  fields(input, ['kind', 'messageId', 'ok', 'code', 'problems']);
+  requireRule(data(input, 'code') === 'environment_problems');
+  const problems = data(input, 'problems') as RunProblem[];
+  requireRule(Array.isArray(problems) && problems.length > 0 && problems.length <= 32);
+  return { kind: 'result', messageId, ok: false, code: 'environment_problems', problems };
+}
 function refusedNumbers(input: object, messageId: number): WorkerReply | undefined {
   if (Object.hasOwn(input, 'largest')) return refusedSize(input, messageId);
+  if (Object.hasOwn(input, 'problems')) return refusedProblems(input, messageId);
   return Object.hasOwn(input, 'room') ? refusedRoom(input, messageId) : undefined;
 }
 /** Capture only fixed control fields. The selected operation owns payload bounds;

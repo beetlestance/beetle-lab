@@ -6,6 +6,7 @@ import type {
   Run,
   RunResultSnapshot,
   SuiteRevision,
+  RunConfig,
   RunComparisonRequest,
   RunComparisonSloLimit,
   RunHostRecord,
@@ -67,6 +68,8 @@ export interface Source {
   /** Null: the run was dispatched before this was recorded, or never dispatched. */
   readonly agent: RunHostRecord | null;
   readonly revision: SuiteRevision;
+  /** What this run ran with: for an environment's run it is not the revision's configuration. */
+  readonly resolved: RunConfig;
   readonly result: EngineResult | null;
   readonly config: ComparisonConfig;
 }
@@ -106,6 +109,19 @@ function revisionPins(revision: SuiteRevision, run: Run): void {
   )
     throw new ComparisonError('unavailable');
 }
+/** The run's stored configuration, held to the same bounds and schema as a revision's. */
+async function runConfig(
+  run: Run,
+  key: { id: string; scope: Run['scope'] },
+  options: RunComparisonOptions,
+  schema: ConfigSchema,
+): Promise<RunConfig> {
+  const value = captureApi('RunConfig', await options.runs.getRunConfig(key), 2097152);
+  if (!same(value.runId, run.id) || value.revisionDigest !== run.revisionDigest)
+    throw new ComparisonError('unavailable');
+  if (!schema.validate(value.config)) throw new ComparisonError('unavailable');
+  return value;
+}
 export async function loadSources(
   request: RunComparisonRequest,
   options: RunComparisonOptions,
@@ -131,14 +147,18 @@ export async function loadSources(
     } catch {
       throw new ComparisonError('unavailable');
     }
-    if (!schema.validate(revision.config)) throw new ComparisonError('unavailable');
+    // A suite with environments holds placeholders; what the run stored is checked instead.
+    if (!revision.environments && !schema.validate(revision.config)) throw new ComparisonError('unavailable');
+    const resolved = await runConfig(run, key, options, schema);
+    owner.check();
     const result = resultBinding(captureApi('RunResultSnapshot', await options.results.getRunResult(key), 73728), run);
     owner.check();
     if (result && !verifyEngineResultSeal(result, options.digest).ok) throw new ComparisonError('unavailable');
     const host = await options.agents.runHost({ runId: run.id, ...run.scope });
     owner.check();
     const agent = host === null ? null : captureApi('RunHostRecord', host, 2048);
-    sources.push({ run, agent, revision, result, config: revision.config as unknown as ComparisonConfig });
+    const config = resolved.config as unknown as ComparisonConfig;
+    sources.push({ run, agent, revision, resolved, result, config });
   }
   return sources;
 }

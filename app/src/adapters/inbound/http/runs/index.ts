@@ -20,6 +20,8 @@ import { registerRunEventStreamRoute } from '../run-event-stream/index.js';
 import { getEvents } from './events.js';
 import { getResult } from './result.js';
 import { registerApiOperation } from '../api-route.js';
+import { startGate } from '../access/enforce.js';
+import { faultMessage } from '../api-errors.js';
 
 interface Options {
   store: Omit<RunMetadata, keyof RunReader>;
@@ -90,12 +92,31 @@ function registerIntake(scoped: FastifyInstance, options: Options): void {
   );
 }
 
+/** A run's resolved configuration, and what a start in an environment would run. Neither changes anything. */
+function registerResolved(scoped: FastifyInstance, options: Options): void {
+  registerApiOperation(scoped, 'getRunConfig', ({ params }) =>
+    options.reader.getRunConfig({ scope: scope(params), id: params.runId }),
+  );
+  registerApiOperation(
+    scoped,
+    'previewRun',
+    async ({ params, body, principal }) => {
+      requireRule(sameScope(scope(params), body.scope), 'not_found');
+      const preview = await options.reader.previewRun(body);
+      // A start is refused at the route before any environment rule, so the preview says that first.
+      const gate = startGate(principal, params);
+      return gate ? { ...preview, refusal: faultMessage(gate) } : preview;
+    },
+    { bodyLimit: 4096 },
+  );
+}
 /** Metadata enqueue/cancellation/pin/read only; no direct dispatch or engine effects. */
 export function registerRunRoutes(server: FastifyInstance, options: Options): void {
   if (typeof options.authorize !== 'function') throw new Error('Run authorization guard required');
   registerStream(server, options);
   server.register(async (scoped) => {
     scoped.addHook('onRequest', options.authorize);
+    registerResolved(scoped, options);
     registerApiOperation(scoped, 'listRuns', ({ params, query }) =>
       listRuns({ scope: scope(params), ...query }, options.reader),
     );

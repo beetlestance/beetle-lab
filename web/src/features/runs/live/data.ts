@@ -1,4 +1,4 @@
-import { verifiedRunRevision } from '../run-revision.js';
+import { readRunRevision } from '../run-revision.js';
 import { installedEngineVersion } from './engine-version.js';
 import { useQuery } from '@tanstack/react-query';
 import type { Run } from '@beetle/contracts/api';
@@ -15,11 +15,13 @@ const workspace = (run: Run) => ({ organizationId: run.scope.organizationId, wor
 
 export function useRevision(run: Run) {
   const api = useApi();
-  const params = { ...workspace(run), revisionId: run.revisionId };
+  const { organizationId, workspaceId } = run.scope;
   return useQuery({
-    queryKey: queryKeys.suiteRevision(params.organizationId, params.workspaceId, run.revisionId),
-    queryFn: ({ signal }) => readResult(api.getSuiteRevision({ params, signal })),
-    select: (value) => verifiedRunRevision(value, run),
+    // A run in an environment has its own configuration, so it is never cached as the revision's.
+    queryKey: run.environment
+      ? queryKeys.runConfig(organizationId, workspaceId, run.id)
+      : queryKeys.suiteRevision(organizationId, workspaceId, run.revisionId),
+    queryFn: ({ signal }) => readRunRevision(api, run, signal),
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

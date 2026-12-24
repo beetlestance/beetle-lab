@@ -67,6 +67,17 @@ export function enforce(principal: Principal, route: { name: string; need: Need 
   if (!rule) throw new ApiFault('forbidden');
   rule(principal, request);
 }
+/** Whether this caller would pass `createRun`'s own gate here: what a preview says before a start is tried. */
+export function startGate(principal: Principal | undefined, params: unknown): ApiFault | null {
+  if (!principal) return null;
+  try {
+    enforce(principal, { name: 'createRun', need: 'ws:run' }, { params } as FastifyRequest);
+    return null;
+  } catch (error) {
+    if (error instanceof ApiFault) return error;
+    throw error;
+  }
+}
 /**
  * A folder is addressed by id inside an organization and changed with its workspace scope in the body, which
  * only exists after parsing: this runs in `preHandler`. The store then refuses a folder outside that scope.

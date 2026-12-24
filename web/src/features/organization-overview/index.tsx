@@ -128,6 +128,9 @@ export function OrganizationFooter({ organizationId, children }: { organizationI
       <Link className={buttonClass('secondary')} to={routes.organizationSettings(organizationId)}>
         Organization settings
       </Link>
+      <Link className={buttonClass('secondary')} to={routes.organizationEnvironments(organizationId)}>
+        Environments
+      </Link>
       <p className="overview-muted">{tableSettingsNote}</p>
       {children}
     </div>

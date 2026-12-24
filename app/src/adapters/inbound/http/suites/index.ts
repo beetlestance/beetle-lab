@@ -1,5 +1,6 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
-import type { WorkspaceScope } from '@beetle/contracts/api';
+import type { SuiteEnvironments, WorkspaceScope } from '@beetle/contracts/api';
+import { partIssues } from '../../../../domain/environments/index.js';
 import type { SuiteStore, SuiteReader } from '../../../../ports/suites.js';
 import { mutateSuite, getSuite, getRevision, listSuites, listRevisions } from '../../../../application/suites/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
@@ -24,6 +25,11 @@ const scope = (params: { organizationId: string; workspaceId: string }): Workspa
 function requireValidConfig(config: unknown): void {
   const issues = k6ConfigSchema.issues(config);
   if (issues.length) throw new InvalidFields(issues.map((issue) => ({ ...issue, path: `/config${issue.path}` })));
+}
+/** An environment part names only requests and files the configuration has. */
+function requireKnownPart(config: Record<string, unknown>, part: SuiteEnvironments): void {
+  const issues = partIssues(config, part);
+  if (issues.length) throw new InvalidFields(issues.slice(0, 16));
 }
 /** Generated operations behind the existing local pairing/origin/CSRF fence. */
 export function registerSuiteRoutes(server: FastifyInstance, options: Options): void {
@@ -52,7 +58,10 @@ export function registerSuiteRoutes(server: FastifyInstance, options: Options): 
     });
     registerApiOperation(scoped, 'createSuiteRevision', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
-      requireValidConfig(body.config);
+      // With variables the configuration is checked per environment, where the store knows the values.
+      if (body.environments) requireKnownPart(body.config, body.environments);
+      else if (body.environments === null || !JSON.stringify(body.config).includes('${'))
+        requireValidConfig(body.config);
       return mutateSuite({
         operation: {
           kind: 'createSuiteRevision',

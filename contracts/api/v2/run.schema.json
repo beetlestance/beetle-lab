@@ -68,7 +68,7 @@
     },
     "Run": {
       "type": "object",
-      "properties": {
+      "properties": {"environment": {"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunEnvironment"}, 
         "id": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
         },

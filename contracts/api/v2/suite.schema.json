@@ -140,7 +140,7 @@
     },
     "SuiteRevision": {
       "type": "object",
-      "properties": {
+      "properties": {"environments": {"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/SuiteEnvironments"}, "warnings": {"description": "On the reply to a save only: what would refuse a run.", "type": "array", "maxItems": 32, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/RunProblem"}}, 
         "id": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
         },

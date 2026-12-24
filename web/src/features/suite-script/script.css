@@ -235,3 +235,7 @@
   margin: 0 0 var(--s-4);
   font-size: var(--fs-md);
 }
+.script-environment {
+  max-width: 20rem;
+  margin: var(--s-16) auto 0;
+}

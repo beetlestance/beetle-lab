@@ -159,6 +159,12 @@ export function ScriptVersion({
         {revision ? savedLine(revision) : ''}
       </p>
       {failed && <p className="result-muted">Revision details could not be loaded.</p>}
+      {run.environment && (
+        <p className="result-muted">
+          Ran in {run.environment.name}. Export script above uses exactly what ran; View script shows the revision for
+          the environment as it is now.
+        </p>
+      )}
       <p className="result-muted">
         Engine {run.engine.id} ({run.engine.profileId}), run <span className="number">{shortId(run.id)}</span>.
       </p>
@@ -166,7 +172,7 @@ export function ScriptVersion({
         <Link className={buttonClass('secondary', 'sm')} to={script}>
           View script
         </Link>
-        {!readOnly && (
+        {!readOnly && !run.environment && (
           <Link className={buttonClass('secondary', 'sm')} to={script + '&export=script'}>
             Export script
           </Link>

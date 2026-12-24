@@ -77,7 +77,7 @@ const content: Tool[] = [
     {
       name: 'create_revision',
       title: 'Save a suite revision',
-      description: `Saves a k6 test configuration as a new revision. A refused config names its fields. The schema is /reference/k6-config.json on this installation. A minimal config: ${EXAMPLE}`,
+      description: `Saves a k6 test configuration as a new revision. A refused config names its fields. For environments, write \${NAME} anywhere a value is expected, numbers included ($$\${ is a literal), and list the supported environments in environments with the suite's values; the reply's warnings say what would refuse a run. The schema is /reference/k6-config.json on this installation. A minimal config: ${EXAMPLE}`,
       annotations: adds,
       // The caller has the configuration it just sent; a large one would be cut.
       run: async (lab, args) => ({
@@ -91,7 +91,8 @@ const content: Tool[] = [
               engineId: 'k6',
               configVersion: 1,
               config: args.config as Record<string, unknown>,
-              ...given(args, 'message'),
+              ...given(args, 'message', 'environments'),
+              ...(args.removeEnvironments ? { environments: null } : {}),
             },
           }),
         )),
@@ -104,6 +105,10 @@ const content: Tool[] = [
       suiteId: uuid('Suite ID'),
       config: object('k6 suite configuration'),
       message: text('Optional revision message'),
+      environments: object(
+        '{"environments": [{"environmentId": "...", "values": "RPS=5"}], "only": {"requests": [{"id": "create", "environments": ["..."]}]}}. "only" (also scenarios, targetSampling, recordings) limits where something runs; in a suite supporting prod every request that is not GET needs it. Omitted keeps the current revision\'s',
+      ),
+      removeEnvironments: { type: 'boolean', description: 'true removes all environments from the suite' },
     },
     [...WORKSPACE_IDS, 'suiteId', 'expectedVersion', 'config'],
   ),

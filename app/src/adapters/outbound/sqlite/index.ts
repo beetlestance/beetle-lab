@@ -23,6 +23,8 @@ import type { ExportArtifacts, ExportExecutionStore, ExportStore } from '../../.
 import type { LocalSessionStore } from '../../../ports/local-session.js';
 import { accessClient } from './access/client.js';
 import { agentClient } from './agents/client.js';
+import { runClient } from './run-client.js';
+import { environmentClient } from './environments/client.js';
 import type { OutputDeletionMetadata, OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
 import type { RunExecutionReader } from '../../../ports/run-live-metrics.js';
 import type { RunArtifactsReader, RunAttemptReadKey } from '../../../ports/run-artifacts.js';
@@ -53,7 +55,7 @@ import type {
   Value,
 } from './protocol.js';
 
-export { StorageError } from './protocol.js';
+export { RunRefused, StorageError } from './protocol.js';
 export type { RunConfiguration, RunProfilePin } from '../../../ports/runs.js';
 export type {
   Bootstrap,
@@ -135,6 +137,7 @@ export class Metadata extends MetadataWorker {
   };
   readonly access = accessClient((operation) => this.call(operation)); // Decision 077
   readonly agents = agentClient((operation) => this.call(operation)); // Decision 078
+  readonly environments = environmentClient((operation) => this.call(operation));
 
   readonly outputSettlements: OutputSettlementMetadata = {
     settle: (request) =>
@@ -286,17 +289,7 @@ export class Metadata extends MetadataWorker {
     },
   };
 
-  readonly runs: RunMetadata = {
-    execute: (command) => this.call({ kind: 'run', command }) as ReturnType<RunMetadata['execute']>,
-    retry: (command) => this.call({ kind: 'run', command }) as ReturnType<RunMetadata['retry']>,
-    getRun: (key) => this.call({ kind: 'getRun', key }) as ReturnType<RunMetadata['getRun']>,
-    listRuns: (query) => this.call({ kind: 'listRuns', query }) as ReturnType<RunMetadata['listRuns']>,
-    cancel: (command) => this.call({ kind: 'cancelRun', command }) as ReturnType<RunMetadata['cancel']>,
-    setNote: (command) => this.call({ kind: 'runNote', command }) as ReturnType<RunMetadata['setNote']>,
-    pin: (command) => this.call({ kind: 'runPin', command }) as ReturnType<RunMetadata['pin']>,
-    clearSetAside: (command) =>
-      this.call({ kind: 'clearRunSetAside', command }) as ReturnType<RunMetadata['clearSetAside']>,
-  };
+  readonly runs: RunMetadata = runClient((operation) => this.call(operation));
 
   readonly installationStatus: InstallationStatusReader = {
     poolUsage: () => this.call({ kind: 'getPoolUsage' }) as ReturnType<InstallationStatusReader['poolUsage']>,

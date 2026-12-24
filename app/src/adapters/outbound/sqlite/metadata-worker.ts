@@ -1,78 +1,27 @@
 import { reportWorkerFailure, notifyWorkerFailure } from './failure-diagnostic.js';
 import type { MetadataOptions } from './options.js';
-import { captureNamespaceDeletionReply } from './namespace-deletion/index.js';
 import { currentActing } from './access/acting.js';
-import type { NamespaceDeletionOperation } from './namespace-deletion/index.js';
-import { retentionOperation, captureRetentionReply } from './retention-wire/index.js';
-import type { RetentionOperation } from '../../../ports/retention.js';
-import { settlementOperation, captureSettlementValue } from './backend-settlement/index.js';
-import type { BackendSettlementOperation } from '../../../ports/output-settlement-metadata.js';
-import { captureHistoryReply, historyOperation } from './run-history/index.js';
-import type { HistoryOperation } from './run-history/index.js';
-import { exportOperation, captureExportReply } from './export-wire.js';
-import type { ExportOperation } from './export-wire.js';
-import { localSessionOperation, captureLocalSessionReply } from './local-session/index.js';
-import type { CredentialOperation } from './local-session/index.js';
-import { deletionOperation, captureDeletionReply } from './output-deletion/index.js';
-import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
-import { captureExecutionReply } from './execution-binding/index.js';
-import { artifactReadOperation, captureArtifactReadReply } from './run-artifacts/index.js';
-import type { ArtifactReadOperation } from './run-artifacts/index.js';
-import { captureRunEventsReply } from './run-events/index.js';
-import type { RunEventsQuery } from '../../../ports/run-events.js';
-import { absenceOperation, captureAbsenceReply } from './output-absence/index.js';
-import type { AbsenceOperation } from './output-absence/index.js';
-import { finalizationOperation, captureFinalizationReply } from './output-finalization/index.js';
-import type { FinalizationOperation } from './output-finalization/index.js';
-import { captureResultReply } from './run-results/index.js';
-import type { RunKey } from '../../../ports/runs.js';
-import { outputOperation, captureOutputReply } from './output-custody/index.js';
-import type { OutputOperation } from './output-custody/index.js';
-import { eventOperation, captureEventReply } from './event-custody/index.js';
-import type { EventOperation } from './event-custody/index.js';
-import type { CancelRunCommand, RunPinCommand } from '../../../ports/runs.js';
-import { checkedRunPinReceipt } from '../../../application/runs/index.js';
-import { captureCancelRunReply } from './run-cancellation-reply.js';
+import { captureReply } from './reply-capture.js';
 import { Worker } from 'node:worker_threads';
 import type { ChartJobStore } from '../../../ports/chart-jobs.js';
 import { chartJobClient } from './chart-jobs/index.js';
 import { liveHistoryClient } from './live-history/index.js';
 import type { LiveHistoryStore } from '../../../ports/live-history.js';
-import { checkedOperation, largeLane, operationReplyLimit, boundedCopy } from './input.js';
-import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
-import type { DispatchOperation } from './dispatch-wire.js';
+import { checkedOperation, largeLane } from './input.js';
 import { captureWorkerReply } from './worker-reply.js';
 import type { WorkerReply } from './worker-reply.js';
-import { StartupTimeout, StorageError } from './protocol.js';
+import { RunRefused, StartupTimeout, StorageError } from './protocol.js';
 import { STORAGE_STALL_MS, StorageLatency } from './storage-latency.js';
 import type { StorageLatencySnapshot } from './storage-latency.js';
 import type { Bootstrap, ErrorCode, Operation, Value } from './protocol.js';
 
 interface Pending {
-  namespaceDeletion?: NamespaceDeletionOperation;
-  retention?: RetentionOperation;
-  settlement?: BackendSettlementOperation;
-  history?: HistoryOperation;
-  exportJob?: ExportOperation;
-  localSession?: CredentialOperation;
-  deletion?: OutputDeletionOperation;
+  /** As sent: the reply is captured against it. */
+  operation: Operation;
   resolve(value: Value): void;
   reject(error: StorageError): void;
-  operation: Operation['kind'];
-  artifacts?: ArtifactReadOperation;
-  absence?: AbsenceOperation;
-  finalization?: FinalizationOperation;
-  result?: RunKey;
-  execution?: RunKey;
-  runEvents?: RunEventsQuery;
-  output?: OutputOperation;
   lane: ReturnType<typeof largeLane>;
   sentAt: number;
-  replyLimit: number;
-  event?: EventOperation;
-  dispatch?: DispatchOperation;
-  cancellation?: CancelRunCommand;
-  pin?: RunPinCommand;
 }
 function actingField(): { acting?: ReturnType<typeof currentActing> } {
   const acting = currentActing();
@@ -195,21 +144,10 @@ export abstract class MetadataWorker {
       this.pending.set(messageId, {
         resolve,
         reject,
-        operation: operation.kind,
+        operation,
         lane: largeLane(operation),
         sentAt: this.latency.now(),
-        replyLimit: operationReplyLimit(operation),
-        ...(localSessionOperation(operation) ? { localSession: operation } : {}),
-        ...(deletionOperation(operation) ? { deletion: operation } : {}),
-        ...(absenceOperation(operation) ? { absence: operation } : {}),
-        ...(finalizationOperation(operation) ? { finalization: operation } : {}),
-        ...(outputOperation(operation) ? { output: operation } : {}),
-        ...(eventOperation(operation) ? { event: operation } : {}),
-        ...(dispatchOperation(operation) ? { dispatch: operation } : {}),
-        ...commandBinding(operation),
       });
-      const pending = this.pending.get(messageId)!;
-      this.bindReadRequest(pending, operation);
       this.watchProgress(false);
       try {
         this.worker.postMessage({ ...operation, messageId, ...actingField() });
@@ -244,27 +182,18 @@ export abstract class MetadataWorker {
         return;
       }
       this.release(reply.messageId);
-      pending.reject(new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room));
+      pending.reject(
+        reply.problems
+          ? new RunRefused(reply.problems)
+          : new StorageError(reply.code, reply.fields, undefined, reply.largest, reply.room),
+      );
     }
   }
 
   private resolve(reply: Extract<WorkerReply, { kind: 'result'; ok: true }>, pending: Pending): void {
     let value: Value;
     try {
-      value = pending.history
-        ? captureHistoryReply(pending.history, reply.value)
-        : (this.readDeletionReply(pending, reply.value) ??
-          (pending.absence
-            ? captureAbsenceReply(pending.absence, reply.value)
-            : pending.finalization
-              ? captureFinalizationReply(pending.finalization, reply.value)
-              : pending.output
-                ? captureOutputReply(pending.output, reply.value)
-                : pending.event
-                  ? captureEventReply(pending.event, reply.value)
-                  : pending.dispatch
-                    ? captureDispatchReply(pending.dispatch, reply.value)
-                    : commandReply(pending, reply.value)));
+      value = captureReply(pending.operation, reply.value);
     } catch {
       this.fail('unavailable');
       return;
@@ -273,39 +202,9 @@ export abstract class MetadataWorker {
     pending.resolve(value);
   }
 
-  private bindReadRequest(pending: Pending, operation: Operation): void {
-    if (operation.kind === 'deleteNamespace') pending.namespaceDeletion = operation;
-    if (retentionOperation(operation)) pending.retention = operation;
-    if (settlementOperation(operation)) pending.settlement = operation;
-    if (historyOperation(operation)) pending.history = operation;
-    if (exportOperation(operation)) pending.exportJob = operation;
-    if (operation.kind === 'getRunExecution') pending.execution = operation.key;
-    if (artifactReadOperation(operation)) pending.artifacts = operation;
-    if (operation.kind === 'getRunEvents') pending.runEvents = operation.query;
-    if (operation.kind === 'getRunResult') pending.result = operation.key;
-  }
-
-  private readDeletionReply(pending: Pending, value: unknown): Value | undefined {
-    if (pending.namespaceDeletion) return captureNamespaceDeletionReply(pending.namespaceDeletion.command, value);
-    return this.readReply(pending, value);
-  }
-
-  private readReply(pending: Pending, value: unknown): Value | undefined {
-    if (pending.retention) return captureRetentionReply(pending.retention, value);
-    if (pending.settlement) return captureSettlementValue(pending.settlement, value);
-    if (pending.exportJob) return captureExportReply(pending.exportJob, value);
-    if (pending.localSession) return captureLocalSessionReply(pending.localSession, value) as Value;
-    if (pending.deletion) return captureDeletionReply(pending.deletion, value);
-    if (pending.execution) return captureExecutionReply(pending.execution, value);
-    if (pending.artifacts) return captureArtifactReadReply(pending.artifacts, value);
-    if (pending.runEvents) return captureRunEventsReply(pending.runEvents, value);
-    if (pending.result) return captureResultReply(pending.result, value);
-    return undefined;
-  }
-
   private release(messageId: number): void {
     const pending = this.pending.get(messageId);
-    if (pending) this.latency.completed(pending.operation, pending.sentAt);
+    if (pending) this.latency.completed(pending.operation.kind, pending.sentAt);
     this.pending.delete(messageId);
     this.watchProgress();
   }
@@ -348,7 +247,7 @@ export abstract class MetadataWorker {
       reason,
       code,
       pending: this.pending.size,
-      operation: this.pending.values().next().value?.operation ?? null,
+      operation: this.pending.values().next().value?.operation.kind ?? null,
       ...this.latency.failure(),
     });
     this.readyReject(
@@ -368,16 +267,4 @@ export abstract class MetadataWorker {
     });
     return this.terminationPromise;
   }
-}
-
-/** Captures the command a mutation reply must answer. */
-function commandBinding(operation: Operation): Pick<Pending, 'cancellation' | 'pin'> {
-  if (operation.kind === 'cancelRun') return { cancellation: operation.command };
-  return operation.kind === 'runPin' ? { pin: operation.command } : {};
-}
-/** Mutation replies are rebound to their captured command; other replies stay bounded copies. */
-function commandReply(pending: Pending, value: unknown): Value {
-  if (pending.cancellation) return captureCancelRunReply(value, pending.cancellation);
-  if (pending.pin) return checkedRunPinReceipt(value, pending.pin);
-  return boundedCopy(value, pending.replyLimit) as Value;
 }

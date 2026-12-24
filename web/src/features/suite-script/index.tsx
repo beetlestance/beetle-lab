@@ -16,6 +16,8 @@ import { TabPanel } from '../../components/Tabs.js';
 import { ExportDialog } from '../exports/ExportDialog.js';
 import { useScriptText } from './script-read.js';
 import { useRevisionExport } from '../exports/useRevisionExport.js';
+import type { ScriptRevision } from '../exports/prepare.js';
+import { ScriptEnvironment } from './ScriptEnvironment.js';
 import { savedWhen } from '../suite-editor/ConflictDialog.js';
 import { StartRun } from '../suite-overview/index.js';
 import { ScriptTabs } from './ComparisonControls.js';
@@ -127,7 +129,7 @@ function RunRevision({
   );
 }
 
-function useCurrentScript(revision: SuiteRevision) {
+function useCurrentScript(revision: ScriptRevision) {
   const flow = useRevisionExport(revision);
   const script = useScriptText(revision.scope, revision, flow.job);
   return {
@@ -147,7 +149,7 @@ function useCurrentScript(revision: SuiteRevision) {
   };
 }
 
-function ScriptPage({ suite, revision, workspace }: { suite: Suite; revision: SuiteRevision; workspace: Workspace }) {
+function ScriptPage({ suite, revision, workspace }: { suite: Suite; revision: ScriptRevision; workspace: Workspace }) {
   const { organizationId, workspaceId } = revision.scope;
   const [tab, setTab] = useState<Tab>('script');
   const [exporting, setExporting] = useState(false);
@@ -244,7 +246,11 @@ function ScopedScript({
       {(suiteData) => (
         <AuthoringState query={revision} retainedLabel="Your script and export controls are kept.">
           {(revisionData) => (
-            <ScriptPage key={revisionData.id} suite={suiteData} revision={revisionData} workspace={workspace} />
+            <ScriptEnvironment key={revisionData.id} revision={revisionData}>
+              {(shown) => (
+                <ScriptPage key={shown.environmentId ?? ''} suite={suiteData} revision={shown} workspace={workspace} />
+              )}
+            </ScriptEnvironment>
           )}
         </AuthoringState>
       )}

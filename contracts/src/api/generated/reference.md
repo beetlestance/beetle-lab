@@ -71,8 +71,8 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/comparisons | implemented | WorkspaceParams | none | RunComparisonRequest | 200 | RunComparisonSnapshot |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/exports | implemented | SuiteRevisionParams | none | CreateExportRequest | 202 | ExportJob |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/exports | implemented | RunParams | none | CreateRunExportRequest | 202 | ExportJob |
-| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/exports/latest | implemented | SuiteRevisionParams | none | none | 200 | LatestRevisionExport |
-| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/script | implemented | SuiteRevisionParams | none | none | 200 | RevisionScript |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/exports/latest | implemented | SuiteRevisionParams | EnvironmentQuery | none | 200 | LatestRevisionExport |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId}/script | implemented | SuiteRevisionParams | EnvironmentQuery | none | 200 | RevisionScript |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports | implemented | WorkspaceParams | PageQuery | none | 200 | ExportJobPage |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports/{exportId} | implemented | ExportParams | none | none | 200 | ExportJob |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/exports/{exportId}/cancel | implemented | ExportParams | none | CancelExportRequest | 200 | ExportJob |
@@ -133,6 +133,17 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | none | 200 | AgentRequirement |
 | PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/agent-label | implemented | SuiteParams | none | AgentRequirement | 200 | AgentRequirement |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/agent | implemented | RunParams | none | none | 200 | RunAgentView |
+| GET | /api/v2/organizations/{organizationId}/environments | implemented | OrganizationParams | none | none | 200 | EnvironmentList |
+| POST | /api/v2/organizations/{organizationId}/environments | implemented | OrganizationParams | none | CreateEnvironmentRequest | 201 | Environment |
+| GET | /api/v2/organizations/{organizationId}/environments/{environmentId} | implemented | EnvironmentParams | none | none | 200 | Environment |
+| PATCH | /api/v2/organizations/{organizationId}/environments/{environmentId} | implemented | EnvironmentParams | none | UpdateEnvironmentRequest | 200 | Environment |
+| POST | /api/v2/organizations/{organizationId}/environments/{environmentId}/archive | implemented | EnvironmentParams | none | ArchiveEnvironmentRequest | 200 | Environment |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments | implemented | WorkspaceParams | none | none | 200 | WorkspaceEnvironmentList |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/values | implemented | WorkspaceEnvironmentParams | none | PutWorkspaceValuesRequest | 200 | WorkspaceEnvironment |
+| GET | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-values | implemented | EnvironmentParams | none | none | 200 | LocalValues |
+| PUT | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-values | implemented | EnvironmentParams | none | PutLocalValuesRequest | 200 | LocalValues |
+| POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/preview | implemented | WorkspaceParams | none | PreviewRunRequest | 200 | RunPreview |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/config | implemented | RunParams | none | none | 200 | RunConfig |
 
 All errors use ApiError. UUID path parameters are validated before URL encoding.
 List queries require an integer limit 1–100 and optional opaque string cursor; HTTP query parsing belongs to the transport adapter.

@@ -17,9 +17,12 @@ const explained = (failure: ApiClientFailure) =>
   Boolean(failure.protocol?.largestRun) ||
   Boolean(failure.protocol?.outputRoom) ||
   failure.protocol?.fields.some((field) => ['/runOn', '/recordings/heapSnapshot'].includes(field.path)) === true;
-function failureText(failure: ApiClientFailure) {
+/** In an environment every refusal names what stops the run, so it is shown as the server says it. */
+const saysWhy = (failure: ApiClientFailure, inEnvironment: boolean) =>
+  inEnvironment && failure.protocol !== undefined && !unknownOutcome(failure);
+function failureText(failure: ApiClientFailure, inEnvironment: boolean) {
   const named = failure.protocol?.code === 'upgrade_pending' || failure.protocol?.code === 'storage_stalled';
-  if (named || explained(failure)) return errorMessage(failure);
+  if (named || explained(failure) || saysWhy(failure, inEnvironment)) return errorMessage(failure);
   if (unknownOutcome(failure))
     return 'The submission outcome is unknown. A run may have been queued. Check history or replay the original request.';
   return (
@@ -80,7 +83,7 @@ export function useSubmission() {
   return {
     pending,
     unknown: failure !== null && unknownOutcome(failure),
-    message: failure ? failureText(failure) : null,
+    message: failure ? failureText(failure, original.current?.environmentId !== undefined) : null,
     send,
     cancel: () => owner.current.controller.abort(),
   };

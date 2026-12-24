@@ -4,7 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-- [Environments (local, stage, prod)](active/environments.md): approved, in progress.
+- [Environments (local, stage, prod)](active/environments.md): step 1 built, steps 2 to 4 open.
 
 - Profiles (decision 084): measure what recording costs a busy, larger service and a Go service (a small Node.js one showed no difference beyond noise); with environments, allow heap snapshots for local and stage but never a protected one.
 

@@ -1,6 +1,6 @@
 import { ScriptSource } from './ScriptSource.js';
 import { useQueries } from '@tanstack/react-query';
-import type { ExportJob, SuiteRevision } from '@beetle/contracts/api';
+import type { ExportJob } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { Button } from '../../components/Button.js';
@@ -9,13 +9,20 @@ import { maximumShownScriptBytes } from '../exports/scriptText.js';
 import type { RevisionExport } from '../exports/ExportDialog.js';
 import { EarlierScript } from './EarlierScript.js';
 import { useRevisionScript } from './useRevisionScript.js';
+import { useRunPreview } from '../suite-environments/useRunPreview.js';
+import type { ScriptRevision } from '../exports/prepare.js';
 
-/** Names of the input files the script opens, from the revision's input manifest (bounded). */
-function useInputNames(revision: SuiteRevision): string[] | undefined {
+/** Names of the input files the script opens: an environment's own files, else the revision's manifest (bounded). */
+function useInputNames(revision: ScriptRevision): string[] | undefined {
   const api = useApi();
   const { organizationId, workspaceId } = revision.scope;
+  const preview = useRunPreview(
+    revision.scope,
+    revision.environmentId ? revision.id : null,
+    revision.environmentId ?? null,
+  );
   const reads = useQueries({
-    queries: revision.inputManifest
+    queries: (revision.environmentId ? [] : revision.inputManifest)
       .slice(0, 64)
       .map((entry) => ({
         queryKey: queryKeys.input(organizationId, workspaceId, entry.id),
@@ -23,6 +30,7 @@ function useInputNames(revision: SuiteRevision): string[] | undefined {
           readResult(api.getInput({ params: { organizationId, workspaceId, inputId: entry.id }, signal })),
       })),
   });
+  if (revision.environmentId) return preview.data?.files.map((file) => file.name);
   if (reads.some((read) => !read.data)) return undefined;
   return reads.map((read) => read.data!.name);
 }
@@ -64,14 +72,16 @@ function NoScript({
  * The saved definition is what every run of this revision executes (the agent compiles it
  * at run time), so it stays readable before any standalone script has been exported.
  */
-function SavedDefinition({ revision }: { revision: SuiteRevision }) {
+function SavedDefinition({ revision }: { revision: ScriptRevision }) {
   const text = JSON.stringify(revision.config, null, 2);
   return (
     <section className="script-definition" aria-label="Saved definition">
       <h2>Saved definition</h2>
       <p className="script-note">
-        What every run of this revision executes, as saved (digest <code>{revision.digest.slice(0, 8)}</code>).
-        Read-only.
+        {revision.environments
+          ? 'The shared setup, before an environment fills it in'
+          : 'What every run of this revision executes, as saved'}{' '}
+        (digest <code>{revision.digest.slice(0, 8)}</code>). Read-only.
       </p>
       {text.length > maximumShownScriptBytes ? (
         <p className="script-note">The definition is too large to show here.</p>
@@ -103,7 +113,7 @@ function ReadyScript({ job, names, script }: { job: ExportJob; names: string[] |
 }
 
 /** No ready latest export: the last ready script of the revision when one exists, else the saved definition. */
-function PendingScript({ revision, flow, open }: { revision: SuiteRevision; flow: RevisionExport; open: () => void }) {
+function PendingScript({ revision, flow, open }: { revision: ScriptRevision; flow: RevisionExport; open: () => void }) {
   const job = flow.job;
   const secretFree = !(revision.config as { secrets?: unknown[] }).secrets?.length;
   // With no export at all there is no earlier script; a secret-bearing revision is refused by the read.
@@ -128,7 +138,7 @@ export function ScriptTab({
   script,
   open,
 }: {
-  revision: SuiteRevision;
+  revision: ScriptRevision;
   flow: RevisionExport;
   script: ScriptRead;
   open: () => void;

@@ -1,0 +1,80 @@
+# Environments
+
+One suite runs in several environments ([decision 087](../../decisions.md#087-environments)). The plan is
+[environments](../../plans/active/environments.md); this page is what the code does.
+
+## Records
+
+| Record            | Held by      | Changes                                                      |
+| ----------------- | ------------ | ------------------------------------------------------------ |
+| Environment       | Organisation | Immutable versions; archived, never deleted. At most 16 live |
+| Workspace values  | Workspace    | Values and secret references, one versioned document         |
+| Local values      | Person       | Values and default agent, `local` only                       |
+| `environments`    | Revision     | Environments, suite values, `only`, pinned files             |
+| Run's environment | Run          | Id, version, name, type and the values used with their level |
+
+## Values
+
+`NAME=value` lines; `#` starts a comment line. The value is everything after the first `=`, trimmed; quotes are
+ordinary characters. Names match `[A-Z][A-Z0-9_]*`; 64 per level, 4096 characters each; no `{`, `}` or control
+characters. A stored environment document is at most 61,440 bytes.
+
+`${NAME}` is replaced in string values of the configuration, `$${` writes a literal `${`. A string that is only a
+variable becomes a number or boolean where the k6 schema wants one; JSON body text, data rows and `jsonEquals` values
+stay text. A file input named by a variable resolves to a file of that name pinned when the revision was saved.
+
+## Save, preview and run
+
+Saving resolves the suite in every supported environment. `config_invalid`, `no_requests`, `write_needs_only`,
+`rate_limit`, `rate_unbounded` and `duration_limit` refuse the save; other problems are returned as `warnings` and
+refuse the run. One save fills at most 8 MiB across its environments. Deleting an organisation that has no workspace
+deletes its environments with it.
+
+The shared setup is checked with its values still unfilled, on save and on every resolution: the k6 schema, accepting a
+variable wherever a value goes, and keeping identifiers, fields and list sizes. With values still missing, what was
+filled is held to the same check. A stored configuration that fails it is answered as `config_invalid`, with none of its
+requests. A configuration names at most 64 secrets, and the values it uses add up to 256 KiB at most. Names, values and
+references must be well-formed Unicode. A preview whose reply would not fit its contract is refused as
+`config_invalid`: what a caller wrote never ends the storage worker.
+
+A run is only accepted when its stored configuration (the plan, its inputs and every value used) can be returned again:
+65,536 JSON values and 2 MiB. A suite within a few hundred values of that bound is refused at the start with
+`invalid_value`, and nothing is stored. An arrival-rate scenario with a time unit of zero is `rate_unbounded`, and the
+message says so.
+
+`POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
+problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
+`expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.
+`GET …/runs/{runId}/config` returns what the run ran.
+
+The suite script and exports take `environmentId`.
+
+## Who may do what
+
+| Action                                    | Browser role                      | Token                      |
+| ----------------------------------------- | --------------------------------- | -------------------------- |
+| Read environments and values, preview     | Viewer and above                  | Read                       |
+| Edit a suite's part                       | Member and above                  | Edit suites                |
+| Read and change one's own local values    | The person                        | The person's own, with Run |
+| Create, change, archive; workspace values | Owner, Admin                      | Never for a protected one  |
+| Run, retry                                | Member (Admin where `adminsOnly`) | Unprotected only           |
+
+`putLocalValues` is the one change a token list may make on membership of the organisation alone; it writes only the
+caller's own document, for a `local` environment. `tools/check-permissions.ts` names it. A machine identity has no
+local values and cannot run or change a protected environment.
+
+## Checks on every run
+
+- A target matching an address of a prod environment is refused outside a prod environment. A URL value matches scheme,
+  host and port; `host:port` that host and port; a bare IPv4 address or a dotted name ending in letters the host on any
+  port. Addresses come from the organisation's values, the run's workspace's and its suite's (the revision run and the
+  current one), and from the target the suite composes there. Other workspaces are not read.
+- Personal agents are refused for `prod`, and for `stage` without permission, at creation and at claim.
+- A `local` run names an agent or a label.
+- The plan's highest rate and longest duration are held against the environment's current limits, on a retry too.
+- The filled configuration is at most 1 MiB (`config_invalid`), counted while filling, so no larger string is built.
+
+## Code
+
+`app/src/domain/environments` (rules), `app/src/adapters/outbound/sqlite/environments` and `run-environment.ts`,
+`run-prod.ts`, `run-admission.ts`, `suite-environments.ts`; PostgreSQL step 72.

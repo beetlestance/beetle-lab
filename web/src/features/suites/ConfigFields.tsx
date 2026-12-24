@@ -13,6 +13,8 @@ import { fieldId } from '../suite-editor/problems.js';
 import { RequestDetail } from '../suite-editor/RequestDetail.js';
 import { RequestsSection } from '../suite-editor/RequestsSection.js';
 import { RunSetup } from '../suite-editor/RunSetup.js';
+import { EnvironmentTabs } from '../suite-environments/EnvironmentTabs.js';
+import type { EnvironmentEditing } from '../suite-environments/EnvironmentTabs.js';
 import { formatDraft, parseDraft } from './draft.js';
 import type { Config } from './draft.js';
 
@@ -30,6 +32,7 @@ type ConfigFieldsProps = {
   inputs: InputCatalog;
   view: EditorView;
   setView: (view: EditorView) => void;
+  environments?: EnvironmentEditing;
 };
 
 function parse(text: string): { config: Config; error: string } {
@@ -48,10 +51,11 @@ type BodyProps = {
   inputs: InputCatalog;
   view: EditorView;
   setView: (view: EditorView) => void;
+  environments?: EnvironmentEditing | undefined;
 };
 
 /** The structured views: Run setup, one request, or every form section. */
-function StructuredView({ config, set, inputs, view, setView, metadata, scope }: BodyProps) {
+function StructuredView({ config, set, inputs, view, setView, metadata, scope, environments }: BodyProps) {
   if (view.mode === 'run-setup') return <RunSetup config={config} set={set} inputs={inputs} />;
   const request = requestIndex(config, view.request);
   if (request !== null)
@@ -66,7 +70,7 @@ function StructuredView({ config, set, inputs, view, setView, metadata, scope }:
         close={() => setView({ mode: 'form', request: null })}
       />
     );
-  return (
+  const shared = (
     <>
       <AboutSection config={config} set={set} metadata={metadata} />
       <LoadSection config={config} set={set} openSetup={() => setView({ mode: 'run-setup', request: null })} />
@@ -86,6 +90,12 @@ function StructuredView({ config, set, inputs, view, setView, metadata, scope }:
       </p>
     </>
   );
+  if (!environments) return shared;
+  return (
+    <EnvironmentTabs scope={scope} config={config} editing={environments}>
+      {shared}
+    </EnvironmentTabs>
+  );
 }
 
 /** Form, Run setup and complete-JSON views over one draft text; the text is the only source of truth. */
@@ -100,6 +110,7 @@ export function ConfigFields({
   metadata,
   scope,
   resetVersion,
+  environments,
 }: ConfigFieldsProps) {
   const [intakeError, setIntakeError] = useState('');
   useEffect(() => setIntakeError(''), [resetVersion]);
@@ -157,6 +168,7 @@ export function ConfigFields({
             inputs={inputs}
             view={view}
             setView={setView}
+            environments={environments}
           />
         )}
       </fieldset>

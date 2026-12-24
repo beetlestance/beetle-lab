@@ -1,4 +1,5 @@
 import type { SqlConnection } from '../connection.js';
+import type { AccessVia } from '../../../../domain/access/index.js';
 import type { Acting } from './acting.js';
 
 /** Decision 077: who created or started a resource. Ids are stored; names are resolved on each read. */
@@ -8,9 +9,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NAME_LIMIT = 128;
 
 /** The worker runs one operation at a time, so the caller of that operation is plain module state. */
-let acting: Acting | undefined;
+let acting: Omit<Acting, 'via'> | undefined;
+/** How the caller of that operation reached the backend; undefined when nobody said, which grants nothing. */
+let via: AccessVia | undefined;
 
-function captureActing(input: unknown): Acting | undefined {
+const VIA: readonly AccessVia[] = ['local', 'session', 'token', 'idp_token'];
+function captureVia(input: unknown): AccessVia | undefined {
+  const value = input && typeof input === 'object' ? (input as { via?: unknown }).via : undefined;
+  return VIA.find((candidate) => candidate === value);
+}
+
+function captureActing(input: unknown): Omit<Acting, 'via'> | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const { kind, id, tokenId } = input as Record<string, unknown>;
   if ((kind !== 'user' && kind !== 'service_account') || typeof id !== 'string' || !UUID.test(id)) return undefined;
@@ -19,11 +28,26 @@ function captureActing(input: unknown): Acting | undefined {
 
 export function withActing<T>(input: unknown, work: () => T): T {
   acting = captureActing(input);
+  via = captureVia(input);
   try {
     return work();
   } finally {
     acting = undefined;
+    via = undefined;
   }
+}
+
+/**
+ * Whether a person is at the other end: the loopback browser or a signed-in session. A personal token, a provider
+ * token, a machine identity and a call that names no caller are not.
+ */
+export function actingPerson(): boolean {
+  return via === 'local' || via === 'session';
+}
+
+/** The caller recorded for this operation; undefined for loopback and system work. */
+export function actingCaller(): { readonly kind: 'user' | 'service_account'; readonly id: string } | undefined {
+  return acting;
 }
 
 /** The signed-in person behind the operation being run; null for a service account, loopback or system work. */

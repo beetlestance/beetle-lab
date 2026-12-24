@@ -1,0 +1,104 @@
+import { validateApi } from '@beetle/contracts/api';
+import type { PreviewRunRequest, RunPreview, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
+import { machineAddress, problem } from '../../../domain/environments/index.js';
+import type { Config, ConfigRequest } from '../../../domain/environments/index.js';
+import type { SqlConnection } from './connection.js';
+import {
+  agentProblems,
+  chosenAgent,
+  protectionRefusal,
+  refused,
+  requireChoice,
+  resolveRunEnvironment,
+} from './run-environment.js';
+import type { ResolvedEnvironment } from './run-environment.js';
+import { prodAddressProblems } from './run-prod.js';
+import { normalizedScope } from './suites.js';
+import type { Suites } from './suites.js';
+
+const REFUSALS = {
+  environment_run_person_only: 'A protected environment can only be run by a signed-in person for now',
+  environment_admins_only: 'Only an owner or admin may run this environment',
+} as const;
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+type Rule = { metric?: unknown; stat?: unknown; operator?: unknown; value?: unknown };
+
+const short = (value: unknown, length: number, fallback: string): string =>
+  typeof value === 'string' && value ? value.slice(0, length) : fallback;
+
+function passRules(config: Config): string[] {
+  const rules = (config.loadPlan as { slos?: Rule[] } | undefined)?.slos ?? [];
+  return rules.slice(0, 128).map((rule) => `${rule.stat} ${rule.metric} ${rule.operator} ${rule.value}`.slice(0, 256));
+}
+/** The configuration may not be valid yet, so each field is read with care. */
+function requests(config: Config): RunPreview['requests'] {
+  const list = Array.isArray(config.requests) ? (config.requests as ConfigRequest[]) : [];
+  return list
+    .slice(0, 64)
+    .map((request) => ({
+      id: short(request.id, 64, 'request'),
+      name: short(request.name, 128, 'request'),
+      method: METHODS.find((method) => method === request.method) ?? 'GET',
+      path: short(request.path, 4096, '/'),
+    }));
+}
+function requiredLabels(db: SqlConnection, scope: WorkspaceScope, suiteId: string, chosen: boolean): string[] {
+  // The suite's label is only a default: a choice replaces it, a workspace's never.
+  const ids = chosen ? [scope.workspaceId] : [scope.workspaceId, suiteId];
+  const rows = db
+    .prepare(`SELECT label FROM agent_requirements WHERE scope_id IN (${ids.map(() => '?').join(',')})`)
+    .all(...ids);
+  return [...new Set(rows.map((row) => row.label as string))];
+}
+function filled(resolved: ResolvedEnvironment) {
+  const { config } = resolved.revision;
+  const target = config.target;
+  const address = typeof target === 'string' && !target.includes('${') ? short(target, 4096, '') || null : null;
+  return {
+    address,
+    requests: requests(config),
+    files: resolved.resolution.files.slice(0, 64).map(({ name, bytes }) => ({ name, bytes })),
+    values: resolved.resolution.values,
+    secrets: resolved.resolution.secrets,
+    peakRequestsPerSecond: resolved.load?.peakRequestsPerSecond ?? null,
+    durationMs: resolved.load?.durationMs ?? 0,
+    passRules: passRules(config),
+    machineAddress: address !== null && machineAddress(address),
+  };
+}
+/** What a start in this environment would run, and everything that stops it. Nothing is written. */
+export function previewRun(db: SqlConnection, suites: Suites, request: PreviewRunRequest): RunPreview {
+  const scope = normalizedScope(request.scope);
+  suites.workspace(scope);
+  const revision: SuiteRevision = suites.getRevision({ scope, id: request.revisionId }, 'omit');
+  requireChoice(revision, request.environmentId);
+  const resolved = resolveRunEnvironment(db, scope, revision, request.environmentId);
+  const { environment } = resolved;
+  const choice = chosenAgent(request.runOn, resolved);
+  const run = { revision, target: resolved.revision.config.target, type: environment.type };
+  const problems = [
+    ...resolved.problems,
+    ...agentProblems(environment, choice),
+    ...prodAddressProblems(db, suites, scope, run),
+  ];
+  const refusal = protectionRefusal(db, environment);
+  const value: RunPreview = {
+    scope,
+    revisionId: revision.id,
+    environment,
+    ...filled(resolved),
+    agent: choice.agent,
+    agentFrom: choice.from,
+    agentLabels: requiredLabels(db, scope, revision.suiteId, choice.agent !== null),
+    problems: problems.slice(0, 32),
+    refusal: refusal && REFUSALS[refusal],
+    digest: problems.length ? null : resolved.digest,
+  };
+  const parsed = validateApi('RunPreview', value);
+  // What a suite holds is the caller's: a reply it cannot fill refuses this request, and never stops storage.
+  if (!parsed.ok)
+    throw refused([
+      problem('config_invalid', '/config', 'This suite cannot be previewed; change it and save it again'),
+    ]);
+  return parsed.value;
+}

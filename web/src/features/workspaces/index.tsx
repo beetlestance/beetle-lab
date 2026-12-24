@@ -23,12 +23,16 @@ const WorkspaceInputs = lazy(() =>
   import('../input-screen/index.js').then((module) => ({ default: module.WorkspaceInputs })),
 );
 
+const WorkspaceEnvironments = lazy(() =>
+  import('../environments/index.js').then((module) => ({ default: module.WorkspaceEnvironments })),
+);
+
 const WorkspaceInput = lazy(() =>
   import('../input-screen/index.js').then((module) => ({ default: module.WorkspaceInput })),
 );
 
 /** Workspace sections this feature renders inside the workspace frame (Suites and Runs have their own features). */
-export type WorkspaceView = 'overview' | 'inputs' | 'exports' | 'settings' | 'access';
+export type WorkspaceView = 'overview' | 'inputs' | 'environments' | 'exports' | 'settings' | 'access';
 
 /** A missing scope is not found, never an empty dashboard. */
 export function isNotFound(error: unknown): boolean {
@@ -125,13 +129,21 @@ function AdminOnly({ children }: { children: ReactNode }) {
   );
 }
 
-function FramedWorkspace({ view, inputId }: { view: 'overview' | 'inputs'; inputId?: string | undefined }) {
+function FramedWorkspace({
+  view,
+  inputId,
+}: {
+  view: 'overview' | 'inputs' | 'environments';
+  inputId?: string | undefined;
+}) {
   const workspace = useFrameWorkspace();
   return (
     <QueryState query={workspace} loading={<LoadingState variant="page" label="Loading workspace…" />}>
       {(data) =>
         inputId ? (
           <WorkspaceInput workspace={data} inputId={inputId} key={inputId} />
+        ) : view === 'environments' ? (
+          <WorkspaceEnvironments workspace={data} />
         ) : view === 'inputs' ? (
           <WorkspaceInputs workspace={data} />
         ) : (

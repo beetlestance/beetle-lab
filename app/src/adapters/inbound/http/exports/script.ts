@@ -72,7 +72,7 @@ export function registerRevisionScript(server: FastifyInstance, options: Options
     registerApiOperation(
       routes,
       'getRevisionScript',
-      ({ params, signal }) => {
+      ({ params, query, signal }) => {
         const owner = owners.forSignal(signal);
         const key = {
           scope: {
@@ -81,6 +81,7 @@ export function registerRevisionScript(server: FastifyInstance, options: Options
             workspaceId: params.workspaceId.toLowerCase(),
           },
           id: params.revisionId.toLowerCase(),
+          ...query,
         };
         return owner.run(() => getRevisionScript(key, options.store, reader(options, owner)));
       },

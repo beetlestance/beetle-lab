@@ -11,13 +11,14 @@ const labels: Record<WorkspaceSection, string> = {
   suites: 'Suites',
   runs: 'Runs',
   inputs: 'Inputs',
+  environments: 'Environments',
   exports: 'Exports',
   settings: 'Settings',
   access: 'Access',
 };
 
 /**
- * The one workspace section bar: Overview, Suites, Runs, Inputs, Exports and Settings, plus Access for administrators.
+ * The one workspace section bar: Overview, Suites, Runs, Inputs, Environments, Exports and Settings, plus Access for administrators.
  * The current tab leads to its section's root; every other tab returns to the last
  * location visited inside its section in this workspace, else to its root.
  */

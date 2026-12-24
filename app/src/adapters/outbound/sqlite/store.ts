@@ -11,6 +11,7 @@ import { WorkspaceRetentionApplies } from './retention-apply/index.js';
 import { RetentionProgress } from './retention-progress/index.js';
 import { beginOutputDeletionWithReceipt } from './output-deletion-begin/index.js';
 import { readMutationReceipt, writeMutationReceipt } from './mutation-receipts.js';
+import { environmentRunRead, environmentStoreOperation, inputOperation } from './store-operations.js';
 import { BackendSettlements, settlementOperation, captureSettlementOperation } from './backend-settlement/index.js';
 import { assertSettlementConnection } from './backend-settlement-guard/index.js';
 import { HistorySummaries, historyOperation } from './run-history/index.js';
@@ -19,6 +20,7 @@ import { exportOperation } from './export-wire.js';
 import { ExportJobs, ExportClaims, ExportObservations, ExportOutputs } from './export-jobs/index.js';
 import type { ExportOperation, ExecutionOperation } from './export-jobs/index.js';
 import { CREDENTIAL_KINDS, LocalSessions, localSessionOperation } from './local-session/index.js';
+import { environmentOperation } from './environments/index.js';
 import { OutputDeletions, deletionOperation, captureDeletionOperation } from './output-deletion/index.js';
 import { clearSetAside, setAsideRefusals } from './set-aside-clearance/index.js';
 import type { OutputDeletionOperation } from '../../../ports/output-deletion-metadata.js';
@@ -195,7 +197,7 @@ export class Store {
       case 'getOrganizationOverview':
         return this.overviews.readOrganization(operation.query);
       default:
-        throw new StorageError('invalid_input');
+        return environmentRunRead(this.db, this.suites, this.runReads, operation);
     }
   }
   private suiteOperation(operation: Operation): Value {
@@ -213,28 +215,8 @@ export class Store {
         throw new StorageError('invalid_input');
     }
   }
-  private inputOperation(operation: Operation): Value {
-    switch (operation.kind) {
-      case 'input':
-        return this.mutation(operation);
-      case 'advanceInput':
-        return transaction(this.db, () => this.inputs.advance(operation.command));
-      case 'getInput':
-        return this.inputs.get(operation.key);
-      case 'listInputs':
-      case 'recoverInputs':
-        return this.inputReads.list(operation.query);
-      case 'inputStorage':
-        return this.inputs.storage();
-      case 'listInputUsage':
-        return this.inputReads.usage(operation.query);
-      case 'recordInputShape':
-        return transaction(this.db, () => this.inputs.recordShape(operation.shape));
-      default:
-        throw new StorageError('invalid_input');
-    }
-  }
   private installationOperation(operation: Operation): Value {
+    if (environmentOperation(operation)) return environmentStoreOperation(this.db, this.settings, operation);
     if (localSessionOperation(operation)) return this.localSessions.execute(operation) as Value;
     switch (operation.kind) {
       case 'getSettings':
@@ -358,6 +340,8 @@ export class Store {
         'cancelRun',
         'runNote',
         'getRun',
+        'getRunConfig',
+        'previewRun',
         'listRuns',
         'dispatchScan',
         'dispatchReadOffer',
@@ -369,7 +353,10 @@ export class Store {
     if (suiteOperation(operation)) return this.suiteOperation(operation);
     if (['getSettings', 'getSettingsIdentity', 'runtime', ...CREDENTIAL_KINDS].includes(operation.kind))
       return this.installationOperation(operation);
-    if (INPUT_OPERATION_KINDS.includes(operation.kind)) return this.inputOperation(operation);
+    if (INPUT_OPERATION_KINDS.includes(operation.kind))
+      return inputOperation(this.db, this.inputs, this.inputReads, operation, () =>
+        this.mutation(operation as Mutation),
+      );
     switch (operation.kind) {
       case 'namespace':
       case 'settings':

@@ -11,6 +11,7 @@ import {
 } from '../../../application/runs/index.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import type { Operation } from './protocol.js';
+import type { RunKey } from '../../../ports/runs.js';
 import { sha256 } from './input-values.js';
 import { statusOperation, checkStatusOperation } from './installation-status/wire.js';
 
@@ -29,7 +30,19 @@ function commandDigest(operation: RunCommandOperation): string {
   if (operation.kind === 'runNote') return prepareRunNoteCommand(operation.command, sha256).intentDigest;
   return prepareRunPinCommand(operation.command, sha256).intentDigest;
 }
+function checkedRunKey(key: RunKey): void {
+  requireRule(Object.keys(key).every((name) => ['scope', 'id'].includes(name)));
+  requireRule(validateApi('WorkspaceScope', key.scope).ok && validateApi('Uuid', key.id).ok);
+}
+/** The reads of one run, and of what a start would run. */
+function checkedResolvedRead(operation: Operation): boolean {
+  if (operation.kind === 'previewRun') requireRule(validateApi('PreviewRunRequest', operation.request).ok);
+  else if (operation.kind === 'getRun' || operation.kind === 'getRunConfig') checkedRunKey(operation.key);
+  else return false;
+  return true;
+}
 export function checkedRunOperation(operation: Operation): boolean {
+  if (checkedResolvedRead(operation)) return true;
   if (statusOperation(operation)) {
     checkStatusOperation(operation);
     return true;
@@ -47,10 +60,6 @@ export function checkedRunOperation(operation: Operation): boolean {
       return true;
     case 'clearRunSetAside':
       prepareClearSetAsideCommand(operation.command);
-      return true;
-    case 'getRun':
-      requireRule(Object.keys(operation.key).every((key) => ['scope', 'id'].includes(key)));
-      requireRule(validateApi('WorkspaceScope', operation.key.scope).ok && validateApi('Uuid', operation.key.id).ok);
       return true;
     case 'listRuns': {
       const { scope, ...page } = operation.query;

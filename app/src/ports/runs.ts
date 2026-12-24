@@ -12,6 +12,9 @@ import type {
   RunListQuery,
   RunEngine,
   WorkspaceScope,
+  PreviewRunRequest,
+  RunConfig,
+  RunPreview,
 } from '@beetle/contracts/api';
 import type { InstalledIdentity } from '@beetle/contracts';
 
@@ -129,6 +132,10 @@ export interface RunStore {
 export interface RunReader {
   getRun(key: RunKey): Promise<Run>;
   listRuns(query: RunList): Promise<RunPage>;
+  /** The resolved configuration a run was made with. */
+  getRunConfig(key: RunKey): Promise<RunConfig>;
+  /** What a start in an environment would run, and what stops it. */
+  previewRun(request: PreviewRunRequest): Promise<RunPreview>;
 }
 /** Every run metadata port the composition serves from one metadata worker. */
 export type RunMetadata = RunStore &

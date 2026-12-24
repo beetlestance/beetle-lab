@@ -1,3 +1,4 @@
+import { Banner } from '../../components/Banner.js';
 import { RawDraftContext } from '../suite-editor/raw-drafts.js';
 import { encodeJson } from '@beetle/contracts';
 import { normalizedMetadata } from '../suite-editor/metadata.js';
@@ -95,30 +96,54 @@ export function RevisionEditor({
             inputs={draft.catalog}
             view={view}
             setView={setView}
+            environments={draft.environments}
           />
         </div>
-        {!subeditor && (
-          <aside className="suite-editor-side">
-            <SavePanel
-              next={draft.next}
-              message={draft.message}
-              setMessage={draft.setMessage}
-              messageError={draft.messageError}
-              dirty={draft.dirty}
-              blocked={readOnly || draft.blocked}
-              problems={draft.problems}
-              config={draft.config}
-              write={draft.write}
-              saved={draft.saved}
-              save={draft.save}
-              discard={draft.discard}
-              jump={jumpFor(draft.text, setView)}
-            />
-          </aside>
-        )}
+        {!subeditor && <SaveSide draft={draft} readOnly={readOnly} jump={jumpFor(draft.text, setView)} />}
         {draft.conflict && <DraftConflict suite={suite} draft={draft} />}
       </section>
     </RawDraftContext.Provider>
+  );
+}
+
+/** The save panel, with what stops a save or would stop a run. */
+function SaveSide({
+  draft,
+  readOnly,
+  jump,
+}: {
+  draft: ReturnType<typeof useRevisionDraft>;
+  readOnly: boolean;
+  jump: (path: string) => void;
+}) {
+  return (
+    <aside className="suite-editor-side">
+      {draft.environmentProblem && <Banner tone="danger">{draft.environmentProblem}</Banner>}
+      {draft.saved !== null && draft.warnings.length > 0 && (
+        <Banner tone="warning" title="Saved, but not every environment can run it" live={false}>
+          <ul className="suite-environment-gaps">
+            {draft.warnings.map((item) => (
+              <li key={`${item.code} ${item.path} ${item.message}`}>{item.message}</li>
+            ))}
+          </ul>
+        </Banner>
+      )}
+      <SavePanel
+        next={draft.next}
+        message={draft.message}
+        setMessage={draft.setMessage}
+        messageError={draft.messageError}
+        dirty={draft.dirty}
+        blocked={readOnly || draft.blocked}
+        problems={draft.problems}
+        config={draft.config}
+        write={draft.write}
+        saved={draft.saved}
+        save={draft.save}
+        discard={draft.discard}
+        jump={jump}
+      />
+    </aside>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { ApiError } from '@beetle/contracts/api';
-import { StorageError } from '../adapters/outbound/sqlite/index.js';
+import { RunRefused, StorageError } from '../adapters/outbound/sqlite/index.js';
 import type { ErrorCode } from '../adapters/outbound/sqlite/index.js';
 
 const codes = {
@@ -40,6 +40,16 @@ const codes = {
   agent_limit: 'capacity_unavailable',
   personal_agent_limit: 'capacity_unavailable',
   personal_agent_total: 'capacity_unavailable',
+  environment_problems: 'invalid_value',
+  answer_too_large: 'invalid_value',
+  environment_changed: 'conflict',
+  environment_name_conflict: 'conflict',
+  environment_limit: 'capacity_unavailable',
+  environment_person_only: 'forbidden',
+  environment_run_person_only: 'forbidden',
+  environment_admins_only: 'forbidden',
+  environment_personal_agent: 'invalid_value',
+  environment_local_person: 'forbidden',
   // Decision 064: the Run's attempt was set aside; its outputs cannot be removed or released.
   attempt_set_aside: 'conflict',
 } as const satisfies Record<ErrorCode, ApiError['code']>;
@@ -91,9 +101,21 @@ const fieldIssues = [
   'suite_name_conflict',
   'organization_slug_conflict',
   'workspace_name_conflict',
+  'environment_changed',
+  'environment_name_conflict',
+  'environment_limit',
+  'environment_person_only',
+  'environment_run_person_only',
+  'environment_admins_only',
+  'environment_personal_agent',
+  'environment_local_person',
+  'answer_too_large',
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
 
+export function metadataRunProblems(error: unknown): unknown {
+  return error instanceof RunRefused ? error.problems : undefined;
+}
 export function metadataOutputRoom(error: unknown): unknown {
   return error instanceof StorageError ? error.room : undefined;
 }
@@ -105,4 +127,5 @@ export const metadataErrorOptions = Object.freeze({
   settingsFields: metadataSettingsFields,
   largestRun: metadataLargestRun,
   outputRoom: metadataOutputRoom,
+  runProblems: metadataRunProblems,
 });

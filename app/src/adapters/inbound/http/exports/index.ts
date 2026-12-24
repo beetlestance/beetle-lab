@@ -96,8 +96,8 @@ export function registerExportRoutes(server: FastifyInstance, options: Options):
     registerApiOperation(scoped, 'getExport', ({ params }) =>
       getExport({ scope: exportScope(params), id: params.exportId }, options.store),
     );
-    registerApiOperation(scoped, 'getLatestRevisionExport', ({ params }) =>
-      getLatestRevisionExport({ scope: exportScope(params), id: params.revisionId }, options.store),
+    registerApiOperation(scoped, 'getLatestRevisionExport', ({ params, query }) =>
+      getLatestRevisionExport({ scope: exportScope(params), id: params.revisionId, ...query }, options.store),
     );
     registerApiOperation(scoped, 'listExports', ({ params, query }) =>
       listExports({ scope: exportScope(params), ...query }, options.store),

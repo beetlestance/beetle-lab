@@ -1,4 +1,5 @@
 # Runs
+
 Public entries: `Runs({organizationId, workspaceId, runId?})` and
 `RunSavedRevision({revision})`. Only saved revisions launch runs; RunRequester shows captured labels, never current settings. RetryOf links a retry to its source (live and result context lines).
 Generated ApiClient validates requests/responses and scope. History requests exact contextual counts/ranges; uncounted pages stay unknown. Chips, pinned

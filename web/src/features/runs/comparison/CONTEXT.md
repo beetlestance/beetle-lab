@@ -1,4 +1,5 @@
 # Run comparison (Penpot Compare and Compare / Empty)
+
 Public entry: RunComparison({organizationId,workspaceId}), routed with one runs
 query parameter containing two through four distinct ordered UUIDs. First run is
 baseline. Same-page history contexts supply suite/revision labels only when

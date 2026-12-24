@@ -30,7 +30,7 @@ docker compose -f docker-compose.yml -f compose.agents.yml up -d
 you have installed:
 
 ```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.10.0/compose.agents.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.11.0/compose.agents.yml
 ```
 
 The port speaks TLS 1.3 only. Open it to your agent hosts and nothing else, with a firewall: the
@@ -57,7 +57,7 @@ workspace by claiming more capacity than it has.
 2. On the new host, download `compose.agent.yml` from the same release into an empty directory:
 
    ```sh
-   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.10.0/compose.agent.yml
+   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.11.0/compose.agent.yml
    ```
 
    Create `.env` beside it with the lines from the dialog.

@@ -43,6 +43,7 @@ export async function createRunExport(input: {
       id: operation.id,
       attemptId: operation.attemptId,
       requestedAt: operation.requestedAt,
+      ...(run.environment ? { runId: run.id } : {}),
       request: {
         scope: run.scope,
         requestId: operation.request.requestId,

@@ -12,7 +12,7 @@ import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { Run, SuiteRevision } from '@beetle/contracts/api';
+import type { Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
@@ -29,6 +29,11 @@ import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
 import { chooseAgent, demandOf } from './agents/demand.js';
 import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
+import { requireReadable } from './run-config.js';
+import { admitEnvironment, environmentDemand, retryEnvironment } from './run-admission.js';
+import { refused } from './run-environment.js';
+import { prodAddressProblems } from './run-prod.js';
+import type { RunValue } from '../../../domain/environments/index.js';
 import { readRetrySource, requireBudgetFits, requireSameRevision, retriedRun } from './run-retry.js';
 
 function queuedReply(run: Run, note: string | null): Run {
@@ -77,19 +82,20 @@ export class Runs {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
     const source = readRetrySource(this.db, scope, command.retryOf);
-    const revision = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
-    requireSameRevision(source, revision);
-    checkRevisionPins(this.db, revision);
+    const saved = this.suites.getRevision({ scope, id: source.revisionId }, 'omit');
+    requireSameRevision(source, saved);
+    checkRevisionPins(this.db, saved);
+    const { copied, revision } = this.retried(scope, source, saved, command.request.expectedDigest);
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     requireBudgetFits(source.budget, admitted);
     // The retry keeps the source's choice, and whoever retries must be allowed to make it.
     const suite = { workspaceId: scope.workspaceId, suiteId: source.suiteId };
-    const runOn = chooseAgent(this.db, suite, source.runOn);
-    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    const runOn = chooseAgent(this.db, suite, (copied ? copied.asked : source.runOn) ?? undefined, copied?.demand);
+    this.fit(source.budget, source.budget, demandOf(this.db, suite, runOn ?? null, actingUser(), copied?.demand));
     const profile = this.profile(source.engine.profileId, revision);
     checkExecutionQueue(this.db, this.config.pendingLimit);
-    const run = retriedRun(source, {
+    const retried = retriedRun(source, {
       id: command.id,
       attemptId: command.attemptId,
       requestedAt: command.requestedAt,
@@ -97,11 +103,31 @@ export class Runs {
       engine: profile.engine,
       runOn,
     });
+    const run = copied ? { ...retried, environment: copied.environment } : retried;
     requireRule(validateApi('Run', run).ok);
-    this.insert(run, makeRunOffer(run, revision, profile), profile);
+    this.insert(run, makeRunOffer(run, revision, profile), profile, copied?.values);
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
     recordAttribution(this.db, 'run', run.id);
     return attributedOne(this.db, 'run', queuedReply(run, null), 'requestedBy');
+  }
+  /** What a retry runs: the source's stored configuration, or the revision's own for a run without environment. */
+  private retried(
+    scope: WorkspaceScope,
+    source: ReturnType<typeof readRetrySource>,
+    saved: SuiteRevision,
+    expected: string | undefined,
+  ) {
+    if (!source.environment) {
+      this.requireNoProdAddress(scope, saved);
+      return { copied: null, revision: saved };
+    }
+    const copied = retryEnvironment(this.db, this.suites, source, saved, expected);
+    return { copied, revision: { ...saved, config: copied.config, inputManifest: copied.inputManifest } };
+  }
+  private requireNoProdAddress(scope: WorkspaceScope, revision: SuiteRevision): void {
+    const run = { revision, target: revision.config.target, type: null };
+    const problems = prodAddressProblems(this.db, this.suites, scope, run);
+    if (problems.length) throw refused(problems);
   }
   /** The trusted installed pin for a profile, bound to the revision's engine and config version. */
   private profile(profileId: string, revision: SuiteRevision): RunProfilePin {
@@ -118,27 +144,24 @@ export class Runs {
   create(command: RunCommand): Run {
     const scope = normalizedScope(command.request.scope);
     this.suites.workspace(scope);
-    const revision = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
-    checkRevisionPins(this.db, revision);
+    const saved = this.suites.getRevision({ scope, id: command.request.revisionId }, 'omit');
+    checkRevisionPins(this.db, saved);
+    const bound = admitEnvironment(this.db, this.suites, scope, saved, command.request);
+    // With an environment, everything below is made from the resolved configuration.
+    const revision = bound?.revision ?? saved;
     requireDatasetRows(this.db, scope, revision.config);
     // Decision 036, amended: CPU and memory in the request are reserved as asked (sizeRun); the
     // remaining limits (processes, time, output) are honoured within the ceilings.
-    const limits = requestLimits(command.request.budget);
-    const resolved = this.settings.resolveRun(scope, {
-      engineProfile: command.request.engineProfile,
-      ...(Object.keys(limits).length === 0 ? {} : { budget: limits }),
-    });
+    const resolved = this.admittedSettings(scope, command.request);
     const sizing = sizeRun({
       capacity: resolved.capacity,
       ceilings: resolved.ceilings,
       defaults: resolved.defaults.budget,
       requested: command.request.budget,
       policy: command.request.executionPolicy,
-      history: readSuiteUsage(this.db, scope, revision.suiteId),
+      history: readSuiteUsage(this.db, scope, revision.suiteId, bound?.run.id ?? null),
     });
-    const suite = { workspaceId: scope.workspaceId, suiteId: revision.suiteId };
-    const runOn = chooseAgent(this.db, suite, command.request.runOn);
-    const size = this.fit(sizing.budget, command.request.budget, demandOf(this.db, suite, runOn ?? null, actingUser()));
+    const { runOn, size } = this.placed(scope, revision.suiteId, bound, command.request, sizing.budget);
     requireSnapshotTarget(revision.config, command.request.recordings);
     const room = recordingRoom(
       resolved.defaults.budget.outputBytes,
@@ -169,31 +192,58 @@ export class Runs {
       executionPolicy: command.request.executionPolicy,
       settingsVersions: resolved.versions,
       ...(runOn ? { runOn } : {}),
+      ...(bound ? { environment: bound.run } : {}),
     };
     requireRule(validateApi('Run', run).ok);
     const offer = makeRunOffer(run, revision, profile);
-    this.insert(run, offer, profile);
+    this.insert(run, offer, profile, bound?.resolution.values);
     insertAttemptTarget(this.db, run.activeAttemptId, revision.config);
-    const note = normalizedRunNote(command.request.note ?? null);
-    if (note !== null)
-      this.db
-        .prepare(
-          'INSERT INTO run_notes(run_id,organization_id,workspace_id,version,note,updated_at) VALUES(?,?,?,1,?,?)',
-        )
-        .run(run.id, scope.organizationId, scope.workspaceId, note, command.requestedAt);
-    if (note !== null) writeNoteGrams(this.db, { ...scope, runId: run.id }, note, { kind: 'insert' });
+    const note = this.firstNote(run, command.request.note);
     recordAttribution(this.db, 'run', run.id);
     // The persisted snapshot stays pure intent; the response carries the fresh read annotations.
     return attributedOne(this.db, 'run', queuedReply(run, note), 'requestedBy');
   }
-  private insert(run: Run, offer: string, profile: RunProfilePin): void {
+  /** Where the run goes and what of the asked size an agent there can hold. */
+  private placed(
+    scope: WorkspaceScope,
+    suiteId: string,
+    bound: ReturnType<typeof admitEnvironment>,
+    request: RunCommand['request'],
+    budget: RunSize,
+  ) {
+    const suite = { workspaceId: scope.workspaceId, suiteId };
+    const demand = bound && environmentDemand(bound.environment);
+    const runOn = chooseAgent(this.db, suite, bound ? (bound.agent ?? undefined) : request.runOn, demand);
+    const agents = demandOf(this.db, suite, runOn ?? null, actingUser(), demand);
+    return { runOn, size: this.fit(budget, request.budget, agents) };
+  }
+  private admittedSettings(scope: WorkspaceScope, request: RunCommand['request']) {
+    const limits = requestLimits(request.budget);
+    return this.settings.resolveRun(scope, {
+      engineProfile: request.engineProfile,
+      ...(Object.keys(limits).length === 0 ? {} : { budget: limits }),
+    });
+  }
+  private firstNote(run: Run, sent: string | null | undefined): string | null {
+    const note = normalizedRunNote(sent ?? null);
+    if (note === null) return null;
+    const { organizationId, workspaceId } = run.scope;
+    this.db
+      .prepare('INSERT INTO run_notes(run_id,organization_id,workspace_id,version,note,updated_at) VALUES(?,?,?,1,?,?)')
+      .run(run.id, organizationId, workspaceId, note, run.requestedAt);
+    writeNoteGrams(this.db, { ...run.scope, runId: run.id }, note, { kind: 'insert' });
+    return note;
+  }
+  private insert(run: Run, offer: string, profile: RunProfilePin, values?: readonly RunValue[]): void {
     const parsedOffer = JSON.parse(offer) as Offer;
     const intentDigest = parsedOffer.intentDigest;
+    requireReadable(run, parsedOffer, values ?? []);
     this.db
       .prepare(
         `INSERT INTO runs(id,organization_id,workspace_id,suite_id,revision_id,active_attempt_id,
-      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json)
-      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?)`,
+      version,state,outcome,validation_status,cancellation_requested,reason,requested_at,snapshot_json,run_on_json,
+      environment_id,environment_version,environment_values_json)
+      VALUES(?,?,?,?,?,?,1,'queued','pending','pending',0,NULL,?,?,?,?,?,?)`,
       )
       .run(
         run.id,
@@ -205,6 +255,9 @@ export class Runs {
         run.requestedAt,
         encodeJson(run, 65536),
         run.runOn ? encodeJson(run.runOn, 512) : null,
+        run.environment?.id ?? null,
+        run.environment?.version ?? null,
+        values ? encodeJson(values, 1048576) : null,
       );
     this.db
       .prepare(

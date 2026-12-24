@@ -1,0 +1,41 @@
+.suite-environment {
+  display: grid;
+  gap: var(--s-16);
+}
+.suite-environment-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-4) var(--s-16);
+  margin: 0;
+}
+.suite-environment-facts dt {
+  color: var(--mute);
+}
+.suite-environment-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.suite-environment-gaps {
+  margin: 0;
+  padding-left: var(--s-16);
+}
+.suite-environment-requests {
+  display: grid;
+  gap: var(--s-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.suite-environment-requests legend {
+  padding: 0;
+  font-weight: 600;
+}
+.suite-environment-unchosen {
+  color: var(--status-warning);
+}
+
+/* Inside the form the sections already space themselves; the page's own tab margin would double it. */
+.suite-config .editor-sections > .tabs {
+  margin-bottom: 0;
+}

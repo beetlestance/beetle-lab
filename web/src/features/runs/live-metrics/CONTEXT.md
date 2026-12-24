@@ -1,4 +1,5 @@
 # Browser live metrics
+
 Public RunLiveMetrics is selected only for the requested active Run; finalizing/
 terminal detail uses sealed historical metrics. Scope/run/attempt/session changes
 retire display leases immediately. Document visibility pauses reads and values.

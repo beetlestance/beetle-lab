@@ -89,7 +89,7 @@ export function BudgetFacts({
       <dt>CPU and memory</dt>
       <dd>Sized by Beetle from this suite’s recent runs, within the organization’s capacity.</dd>
       <dt>Target</dt>
-      <dd className="number">{target ?? 'Unknown'}</dd>
+      <dd className="number">{target ?? (revision?.environments ? 'Set by the environment' : 'Unknown')}</dd>
     </dl>
   );
 }

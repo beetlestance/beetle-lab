@@ -68,6 +68,16 @@ function WorkspaceCrumb({ run }: { run: Run }) {
   );
 }
 
+/** The environment the run is in, for a suite that has them. */
+function Where({ run, separator }: { run: Run; separator: string }) {
+  if (!run.environment) return null;
+  return (
+    <>
+      {separator}
+      {run.environment.name}
+    </>
+  );
+}
 function ContextLine({
   run,
   suiteName,
@@ -100,12 +110,14 @@ function ContextLine({
       {early ? (
         <>
           {suiteName ?? 'Suite'}
+          <Where run={run} separator=" · " />
           {revision && <> · {revision}</>} · {started}
         </>
       ) : (
         <>
           {suiteName ?? 'Suite'} (k6 load test), run <span className="number">{shortId(run.id)}</span>
-          {revision && <>, {revision}</>}, {started}
+          {revision && <>, {revision}</>}
+          <Where run={run} separator=", in " />, {started}
         </>
       )}
       {' · '}
@@ -192,7 +204,8 @@ function CancelAlert({ run, cancel }: Pick<HeaderProps, 'run' | 'cancel'>) {
 
 /** Title block of the Live run boards: context line, headline, sentence and actions. */
 function scriptZipHref(run: Run, readOnly: boolean): string | undefined {
-  if (readOnly) return undefined;
+  // A script prepared from here would use the environment as it is now; the finished run exports its own.
+  if (readOnly || run.environment) return undefined;
   const { organizationId, workspaceId } = run.scope;
   return routes.suiteScriptZipFromRun(organizationId, workspaceId, run.suiteId, run.revisionId, run.id);
 }

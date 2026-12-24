@@ -1,4 +1,5 @@
 # Run result (Penpot "Run result" boards)
+
 Public entry: `RunResultView({run, scope, runId})`, chosen once by RunDetail for a
 terminal/restored record; owns RunReads admission. Restored unfinished state stays labelled at backup; no current-work owners mount,
 and run/artifact/metric/timeline polling stops. Stored state and outcome stay exact.
@@ -7,6 +8,7 @@ active-attempt result, own exact-ID history summary (listRuns, limit 1), suite, 
 The overview shares admission, never polls and retires cached figures after errors.
 ResultReadProblem explicitly retries result details; pending retry keeps its disabled control.
 Read-only/restored state comes from useSessionAccess, never a new session read.
+
 - headline.ts: variant (passed, failed, not judged, cancelled, out of memory,
   output full, incomplete, errored, pending) and the title and sentence. Sentence
   figures use a ready overview or indexed fallback, plus native SLOs/pinned limits.
@@ -32,9 +34,9 @@ Read-only/restored state comes from useSessionAccess, never a new session read.
   anchors target Report/Artifacts/Diagnostics. Phone panels defer first mount, then retain
   visited state; stable Notes survives resize. Phase mode keeps target/Back visible.
 - DeleteRun: RetentionControls dialog; a pinned run offers Unpin first. SetAsideNotice (dec. 064): banner for `run.setAside`; the owner's Check again and clear (useSetAsideClearance, confirm dialog, 409 reason shown).
-RecordedCharts reads history once; peak binds to summary. RecordedWhole replays the shared SeriesPicker over recorded totals (no endpoint/checks series). ResultTargetReport shares
-one verified report across four cards and lazy details; reload preserves expansion.
-Declared groups normalize; incomplete units remain raw. Source gaps/nulls/zero stay
-exact; only safe native chronology shares hover. ?target=phases shares that reader
-and shows HTTP landmarks separately; missing phase GC maxima stay unavailable.
-ResultCompare: 20 candidates/page, suite/all, verified names/ordinals, no row reads; chosen candidate is baseline.
+  RecordedCharts reads history once; peak binds to summary. RecordedWhole replays the shared SeriesPicker over recorded totals (no endpoint/checks series). ResultTargetReport shares
+  one verified report across four cards and lazy details; reload preserves expansion.
+  Declared groups normalize; incomplete units remain raw. Source gaps/nulls/zero stay
+  exact; only safe native chronology shares hover. ?target=phases shares that reader
+  and shows HTTP landmarks separately; missing phase GC maxima stay unavailable.
+  ResultCompare: 20 candidates/page, suite/all, verified names/ordinals, no row reads; chosen candidate is baseline.

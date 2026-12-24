@@ -79,6 +79,7 @@ export function retriedRun(
     executionPolicy: source.executionPolicy,
     settingsVersions: source.settingsVersions,
     retryOf: source.id,
+    ...(source.environment ? { environment: source.environment } : {}),
     ...(fresh.runOn ? { runOn: fresh.runOn } : {}),
   };
 }

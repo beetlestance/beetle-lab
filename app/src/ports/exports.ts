@@ -25,6 +25,8 @@ export interface ExportConfiguration {
 export interface ExportKey {
   readonly scope: WorkspaceScope;
   readonly id: string;
+  /** For the two revision reads of a suite with environments: whose script. */
+  readonly environmentId?: string;
 }
 export interface ExportList {
   readonly scope: WorkspaceScope;
@@ -37,6 +39,8 @@ export interface CreateExportOperation {
   readonly attemptId: string;
   readonly requestedAt: string;
   readonly request: CreateExportRequest;
+  /** Set only by a run export of an environment's run: the script is built from that run's configuration. */
+  readonly runId?: string;
 }
 export type CreateExportCommand = CreateExportOperation & { readonly intentDigest: string };
 export interface CancelExportOperation {

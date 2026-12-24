@@ -17,6 +17,7 @@ rereads the contract, corrects it and runs `npm run docs:stamp -- <file>`.
 | Installed engines, profiles, configuration schemas, preflight        | [Engines](engines.md)                                   |
 | Run states, intake, observation, cancellation, stop                  | [Run lifecycle](run-lifecycle.md)                       |
 | Retrying an ended run as a new Run with the same inputs              | [Run retry](run-retry.md)                               |
+| Environments: values, resolution, who may run them                   | [Environments](environments.md)                         |
 | Dispatch claims, delivery, event custody, scheduling                 | [Run delivery](run-delivery.md)                         |
 | Closing a blocked event log so its Run can end                       | [Event recovery](event-recovery.md)                     |
 | Producing, staging, transferring and downloading outputs             | [Outputs collection](outputs-collection.md)             |

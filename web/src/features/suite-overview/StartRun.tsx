@@ -1,7 +1,7 @@
 import './start-run.css';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Suite, SuiteRevisionSummary, WorkspaceSettings } from '@beetle/contracts/api';
+import type { Suite, SuiteRevision, SuiteRevisionSummary, WorkspaceSettings } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { Banner } from '../../components/Banner.js';
@@ -16,6 +16,9 @@ import { useSubmission } from '../runs/useSubmission.js';
 import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
 import { RecordingFields, useRecordings } from './RecordingChoice.js';
+import { EnvironmentChoice } from './EnvironmentChoice.js';
+import { useStartEnvironment } from './useStartEnvironment.js';
+import type { StartEnvironment } from './useStartEnvironment.js';
 import { BudgetFacts, BudgetFields, budgetErrors, Preview, RevisionSelect, useBudgetDraft } from './StartFields.js';
 
 type StartProps = {
@@ -94,24 +97,22 @@ function StartForm({
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const submit = useSubmission();
-  const runOn = useRunOn(suite);
   const locked = submit.pending || submit.unknown;
   const revision = useSuiteRevision(suite, revisionId);
-  const recordings = useRecordings(revision.data?.config);
+  const runOn = useRunOn(suite, !!revision.data?.environments);
+  const environment = useStartEnvironment(suite, revision.data, runOn.choice, submit.message);
+  const recordings = useRecordings(runConfig(revision.data, environment));
   const listed = revisions.some((item) => item.id === revisionId);
   const options = listed || !revision.data ? revisions : [revision.data, ...revisions];
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
   function send() {
-    if (locked || !revision.data || overBudget) return;
+    if (locked || !revision.data || overBudget || !environment.ready) return;
     try {
       const run = { ...values, budget: draft.budget };
-      const body = sizedByBeetle(
-        captureRequest({ revision: revision.data, settings, values: run, requestId: crypto.randomUUID() }),
-      );
-      if (note.trim()) body.note = note;
-      if (runOn.choice) body.runOn = runOn.choice;
+      const body = requestFor({ revision: revision.data, settings, values: run }, note, runOn.choice);
       runOn.remember();
       recordings.attach(body);
+      environment.attach(body);
       setError(null);
       void submit.send(body);
     } catch (failure) {
@@ -137,8 +138,9 @@ function StartForm({
           workspaceName={workspaceName}
           changing={changing}
           change={() => setChanging(true)}
-          target={revision.data ? targetOf(revision.data.config) : null}
+          target={targetFor(revision.data, environment)}
         />
+        <EnvironmentChoice scope={suite.scope} start={environment} agents={runOn.items} />
         <RunOptions settings={settings} values={values} setValues={setValues} />
         <RunOnSelect runOn={runOn} />
         <RecordingFields recordings={recordings} />
@@ -151,9 +153,34 @@ function StartForm({
           onChange={(event) => setNote(event.target.value)}
         />
       </fieldset>
-      <SubmitBar submit={submit} error={error} ready={Boolean(revision.data) && !overBudget} close={close} />
+      <SubmitBar
+        submit={submit}
+        error={error}
+        ready={Boolean(revision.data) && !overBudget && environment.ready}
+        close={close}
+      />
     </form>
   );
+}
+/** The request for this dialog's choices, with its own new request identifier. */
+function requestFor(
+  input: Omit<Parameters<typeof captureRequest>[0], 'requestId'>,
+  note: string,
+  runOn: ReturnType<typeof useRunOn>['choice'],
+) {
+  const body = sizedByBeetle(captureRequest({ ...input, requestId: crypto.randomUUID() }));
+  if (note.trim()) body.note = note;
+  if (runOn) body.runOn = runOn;
+  return body;
+}
+/** In an environment the requests go to its address, not to the shared target. */
+function targetFor(revision: SuiteRevision | undefined, environment: StartEnvironment): string | null {
+  if (environment.needed) return environment.address;
+  return revision ? targetOf(revision.config) : null;
+}
+function runConfig(revision: SuiteRevision | undefined, environment: StartEnvironment) {
+  if (!revision || !environment.needed) return revision?.config;
+  return { ...revision.config, target: environment.address ?? undefined };
 }
 function RunOptions({
   settings,

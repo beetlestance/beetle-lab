@@ -1,4 +1,5 @@
 # Target observation view
+
 Public RunTargetObservations receives one scoped published target-runtime descriptor.
 RunResultRead reuses resultView identity checks and rejects multiple target reports;
 there is no second metadata request/poll or engine-path selector.

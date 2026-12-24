@@ -297,3 +297,22 @@
 .recovered-coverage p + p {
   margin-top: var(--s-4);
 }
+.result-values {
+  display: grid;
+  gap: var(--s-8);
+  margin: 0;
+}
+.result-values div {
+  display: grid;
+}
+.result-values dt {
+  color: var(--mute);
+  font-family: var(--mono);
+}
+.result-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.result-values small {
+  color: var(--mute);
+}
