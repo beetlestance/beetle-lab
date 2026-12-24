@@ -30,6 +30,7 @@ previous release.
 - Reading a suite, its revisions, a run's result, configuration, events or files, or the list of exports no longer
   answers `503` at once while two other large reads are in progress. The request waits for its turn, for at most
   1.55 seconds.
+- A failure to index history summaries now reaches the backend's log.
 
 ## 3.13.0 — 2026-12-24
 

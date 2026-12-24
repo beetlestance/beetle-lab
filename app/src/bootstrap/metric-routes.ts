@@ -12,6 +12,7 @@ import { createRunLiveMetricsService } from '../application/run-live-metrics/ind
 import { registerRunLiveMetricRoutes } from '../adapters/inbound/http/run-live-metrics/index.js';
 import { createRunMetricsService } from '../application/run-metrics/index.js';
 import { registerRunMetricRoutes } from '../adapters/inbound/http/run-metrics/index.js';
+import { logRepeated } from '../application/backoff/index.js';
 
 const digest = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex');
 
@@ -40,7 +41,9 @@ export function metricRoutes(
     store,
     !historical && agent?.publishedBytes ? historyService : undefined,
     async (problem) => {
-      server.log.error({ code: 'history_summary_index_failure', problem }, 'History summary indexing failed');
+      // The server has no request logger, so `server.log` would drop this.
+      const line = { event: 'history_summary_index_failure', problem };
+      logRepeated(JSON.stringify([line.event, problem]), line);
     },
   );
   const history = registerRunMetricRoutes(server, {
