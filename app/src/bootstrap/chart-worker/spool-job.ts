@@ -84,11 +84,18 @@ function read<T>(outcome: WorkerResult): SpoolRead<T> {
 export function createSpoolJobs<T>(options: SpoolJobOptions): (input: SpoolInput) => Promise<SpoolRead<T>> {
   const kept = new Map<string, SpoolRead<T>>();
   const active = new Map<string, Promise<SpoolRead<T>>>();
+  /** One file is in memory at a time: an archive can take an eighth of the backend's memory. */
+  let loading: Promise<unknown> = Promise.resolve();
+  const submitInTurn = (directory: string, input: SpoolInput): Promise<void> => {
+    const submitted = loading.then(() => submit(options, directory, input));
+    loading = submitted.catch(() => undefined);
+    return submitted;
+  };
   const run = async (input: SpoolInput): Promise<SpoolRead<T>> => {
     const directory = join(options.spool, `${options.prefix}-${input.key}`);
     if (!heartbeatFresh(options.spool)) return { state: 'unavailable' };
     await sweep(options);
-    await submit(options, directory, input);
+    await submitInTurn(directory, input);
     const outcome = await result(directory);
     if (!outcome) return { state: 'pending' };
     await rm(directory, { recursive: true, force: true });

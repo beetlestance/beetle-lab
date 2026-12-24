@@ -4,6 +4,19 @@ previous release.
 
 ## Unreleased
 
+## 3.15.0 — 2026-12-25
+
+### Upgrading from 3.14.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change and there is no new setting. Coming from an older release, follow the steps for 3.14.0 too.
+- Update the server first, then remote agents. An agent that is not updated keeps working; its runs show the first six
+  requests live.
+
+What is new: one chart with a line for every endpoint, during a run and in its result.
+
 ### Added
 
 - One chart with a line for every endpoint, and a sortable table, on the live run page and in the result: p50, p95,
