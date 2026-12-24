@@ -4,7 +4,7 @@ previous release.
 
 ## Unreleased
 
-## 3.14.0 — 2026-12-24
+## 3.14.0 — 2026-12-25
 
 ### Upgrading from 3.13.0
 
