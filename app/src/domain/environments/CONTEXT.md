@@ -13,3 +13,6 @@ Pure rules behind environments ([decision 087](../../../../docs/decisions.md#087
 - `secrets.ts` gives each declared name one answer, or a problem: stored secrets (names only here), references and
   their conflicts, destinations, and no secret in a path or query (decision 088).
 - The schema check and the limits need a filled configuration and are applied by the caller.
+- `combine/` (`combineSuites`, decision 095) makes one suite with environments from copies, and returns it only when
+  `resolveEnvironment` gives every environment its copy back (`proof.ts`). A new configuration field or a new place a
+  variable may go must be handled there (`merge.ts`, `shared.ts`), or the proof refuses the copies.

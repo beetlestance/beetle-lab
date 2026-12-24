@@ -30,3 +30,12 @@ export type { ConfigRequest } from './select.js';
 export { limitProblems, planLoad } from './limits.js';
 export type { PlanLoad } from './limits.js';
 export { addressKeys, machineAddress, originOf, protectedAddress } from './address.js';
+export { combineSuites } from './combine/index.js';
+export type {
+  Combination,
+  CombineInput,
+  CombineProblem,
+  CombineSource,
+  Difference,
+  Proposal,
+} from './combine/index.js';
