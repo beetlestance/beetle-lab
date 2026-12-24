@@ -98,7 +98,7 @@ const readTools: readonly Tool[] = [
     needs: 'read',
     title: 'Propose one suite from copies',
     description:
-      'For suites copied once per environment: proposes one suite with environments that runs in each exactly what its copy runs. Changes nothing. The reply has proposal (config and environments), differences, problems (then proposal is null) and warnings. To save it, pass proposal.config and proposal.environments to create_revision of the first suite with expectedVersion = sources[0].suiteVersion, or to a new suite made with create_suite. The other suites and their runs stay; delete them only if the user asks.',
+      'For suites copied once per environment: proposes one suite with environments that runs in each exactly what its copy runs. Changes nothing. The reply has proposal (config and environments), differences, problems (then proposal is null) and warnings. To save it, pass proposal.config and proposal.environments to create_revision of the first suite with expectedVersion = sources[0].suiteVersion, or to a new suite made with create_suite. The other suites and their runs stay as they are; no tool deletes a suite.',
     inputSchema: input(
       {
         ...WORKSPACE,

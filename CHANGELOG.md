@@ -2,6 +2,20 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.18.0 — 2026-12-25
+
+### Upgrading from 3.17.0
+
+- Nothing to do beyond the usual: let every run and export finish, or cancel them, then use the new release's
+  `docker-compose.yml`. The metadata schema does not change and there is no new setting.
+
+### Added
+
+- Copies of a suite kept one per environment can be combined into one suite with environments. Tick them in the suite
+  list, or use `POST …/suites/combine` or the MCP `combine_suites` tool. It shows what becomes a variable or `only` and
+  what cannot be combined, and offers a result only when every environment resolves to its copy. The copies and their
+  runs stay. See [Combine copied suites](site/src/content/docs/guides/combine-suites.md).
+
 ## 3.17.0 — 2026-12-25
 
 ### Upgrading from 3.16.0
@@ -11,10 +25,6 @@ previous release.
 
 ### Added
 
-- Copies of a suite kept one per environment can be combined into one suite with environments. Tick them in the suite
-  list, or use `POST …/suites/combine` or the MCP `combine_suites` tool. It shows what becomes a variable or `only` and
-  what cannot be combined, and offers a result only when every environment resolves to its copy. The copies and their
-  runs stay. See [Combine copied suites](site/src/content/docs/guides/combine-suites.md).
 - A service account of your identity provider can run a protected environment from CI once an Owner or Admin allows it
   under **Settings > Service accounts > Protected runs**. Personal tokens and MCP sign-in connections still cannot. One
   run started by service accounts is unfinished per environment at a time, and each is written to the audit list. See

@@ -24,7 +24,8 @@ sends to that environment. The environment's limits on request rate and duration
 a machine. Without a limit there is none. An environment marked **admins only** still refuses a service account.
 
 Untick an environment, take the account's **Member** role away, or disable or delete the account, and its unfinished
-runs there are cancelled. Marking an environment **admins only** cancels its queued ones when they would start.
+runs there are cancelled. Marking an environment **admins only** cancels its queued ones when they would start, and a
+running one at the next change to the account.
 
 ## The pipeline script
 
