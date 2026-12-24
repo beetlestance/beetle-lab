@@ -213,6 +213,8 @@ When the engine exits on its own, the agent stops reading the live mailbox but k
 
 Retrying a Run creates a new Run from the original Run's immutable inputs:
 
+Amended 24 December 2026 (036): the retry copies the source's budget, except that time and output the source's request did not name are sized from the plan again and may only grow. A retry whose copied limit a since lowered ceiling no longer allows is refused with both figures.
+
 ## 051. Capacity names an unreachable artefact store
 
 A fourth reason. `GET /api/v2/capacity` answers `reason` `object_store_unreachable`, with `accepting` false, while the bound external artefact store does not answer. One source. It is projected from the same `getInstallationStatus` read as the rest of capacity: Nothing else changes. The refusal a new run meets stays the retryable 503 `storage_unavailable`;

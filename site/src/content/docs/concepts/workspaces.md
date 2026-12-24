@@ -133,10 +133,15 @@ keeps the values it started with.
 ### When settings apply
 
 A suite revision and a single run can also set their own processes, time limit
-and output, within the same ceilings. A run that names CPU and memory (through the API, or when
-re-running a saved revision) gets them as asked, within the organisation's cap; otherwise Beetle
-sizes them from the suite's recent runs, or uses the workspace default for a suite with no history. The final values are fixed when the run is accepted. Changing settings
-later never alters a run that is already queued or finished.
+and output, within the same ceilings. A limit you name is used as asked; CPU and memory stay
+within the organisation's cap.
+
+Otherwise Beetle sizes CPU, memory, time and output from the suite's recent runs and the load
+plan. A plan that cannot finish in the allowed time, or keep its chart history within the output
+ceiling, is refused before it starts, with what it needs. The run shows where each limit came
+from. The final values are fixed when the run is accepted, and changing settings later never
+alters a run that is already queued or finished. **Run again** copies them, raising time and
+output if the plan now needs more.
 
 ## Deleting
 
