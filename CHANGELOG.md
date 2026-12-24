@@ -14,6 +14,8 @@ previous release.
 
 - **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or
   through the API. Existing workspaces keep their setting.
+- The live run page no longer gives up on its recorded chart history when the server is busy for a moment, such as
+  with a second viewer or while the page's other large reads are running. It waits and asks again for a few seconds.
 
 ### Fixed
 

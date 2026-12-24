@@ -17,6 +17,22 @@ export interface HistoryReadPorts {
   digest(bytes: Uint8Array): Promise<string>;
   monotonic(): number;
 }
+/**
+ * The server reads one history at a time and keeps two places for large reads, so a second viewer or the page's
+ * other requests can make it answer 503. That refusal read nothing, so it is waited out before the chart gives up.
+ */
+const BUSY_WAITS_MS = [200, 400, 800, 1600, 3200];
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done);
+  });
+}
 const native: HistoryReadPorts = {
   fetch: (...args) => globalThis.fetch(...args),
   monotonic: () => performance.now(),
@@ -77,14 +93,7 @@ export class HistoryReads {
     let bodyOwned = false;
     try {
       this.check(signal, start);
-      response = await this.ports.fetch(path(input.params), {
-        method: 'GET',
-        credentials: 'same-origin',
-        redirect: 'error',
-        cache: 'no-store',
-        signal,
-      });
-      this.check(signal, start);
+      response = await this.request(input.params, signal, start);
       if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(response.headers.get('content-type') ?? ''))
         throw Error('Recorded history unavailable');
       bodyOwned = true;
@@ -95,6 +104,25 @@ export class HistoryReads {
       clearTimeout(timer);
       controller.abort();
       if (!bodyOwned && response?.body && !response.body.locked) await response.body.cancel();
+    }
+  }
+  private async request(params: RunAttemptParams, signal: AbortSignal, start: number): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.ports.fetch(path(params), {
+        method: 'GET',
+        credentials: 'same-origin',
+        redirect: 'error',
+        cache: 'no-store',
+        signal,
+      });
+      const wait = BUSY_WAITS_MS[attempt];
+      if (response.status !== 503 || wait === undefined || signal.aborted) {
+        this.check(signal, start);
+        return response;
+      }
+      await response.body?.cancel();
+      await pause(wait, signal);
+      this.check(signal, start);
     }
   }
   private async decode(
