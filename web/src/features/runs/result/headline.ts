@@ -3,6 +3,7 @@ import { noResponse, stopOffset } from './cause.js';
 import { thresholdSentence } from './threshold-sentence.js';
 import { terminal } from '../terminal.js';
 import type { EngineResult } from '@beetle/contracts';
+import { outputFilled } from '@beetle/contracts/run-plan';
 import type { Run, RunHistorySummary, RunMetricOverview } from '@beetle/contracts/api';
 import {
   formatLatency,
@@ -123,12 +124,9 @@ const headlines: Record<Variant, (context: Context) => Headline> = {
       'Thresholds were not judged on a partial run.',
     ),
   }),
-  'output-full': ({ run, name, covered }) => ({
+  'output-full': ({ run, name, covered, result }) => ({
     title: `${name} filled its output`,
-    sentence: join(
-      `The run was stopped after reaching an output limit. Its configured output budget was ${formatBytes(run.budget.outputBytes)}.`,
-      covered ? `The recorded test duration was ${covered}.` : null,
-    ),
+    sentence: join(outputStop(run, result), covered ? `The recorded test duration was ${covered}.` : null),
   }),
   incomplete: ({ name, held, result, recorded }) => ({
     title: `${name} results are incomplete`,
@@ -142,6 +140,18 @@ const headlines: Record<Variant, (context: Context) => Headline> = {
   }),
   pending: ({ name }) => ({ title: `${name} is being finalized`, sentence: 'The outcome is pending.' }),
 };
+
+/** Which part filled, where the result shows it, and what was expected to be needed. */
+function outputStop(run: Run, result: EngineResult | null): string | null {
+  const limit = formatBytes(run.budget.outputBytes);
+  const filled = outputFilled(run, result);
+  if (!filled) return `The run was stopped after reaching an output limit. Its configured output budget was ${limit}.`;
+  const need = run.sizing?.warnings.find((warning) => warning.startsWith('Chart history'));
+  return join(
+    `Per-second chart history filled its ${formatBytes(filled.shareBytes)} share of the ${limit} output limit, so the run was stopped.`,
+    need ? `Before the start: ${need}.` : 'Use a higher output limit or a shorter test.',
+  );
+}
 
 function incompleteSentence(held: readonly string[], result: EngineResult | null): string {
   const native = result?.nativeOverview;

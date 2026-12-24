@@ -33,6 +33,17 @@ export const HISTORY_LIMIT_BYTES = 12 * MiB;
 const OUTPUT_FIXED_BYTES = 5 * MiB;
 const TARGET_BYTES = 2 * MiB;
 
+/** The chart history a run with this output limit keeps, its recordings not counted. */
+export function historyShareBytes(outputBytes: number, targetSampled: boolean): number {
+  const control = Math.max(65_536, Math.floor(outputBytes / 32));
+  const live = Math.min(8 * MiB, Math.floor(outputBytes / 8));
+  // The numeric MiB, the result, one staging MiB and the reports; a sampled target keeps two more.
+  const others = 2 * MiB + 65_536 + 524_288 + (targetSampled ? TARGET_BYTES : 0);
+  const share = Math.floor((outputBytes - control - live - others) / 4);
+  // A run without a sampled target has one MiB more of its execute phase for history.
+  return Math.max(0, Math.min(HISTORY_LIMIT_BYTES + (targetSampled ? 0 : MiB), share));
+}
+
 export interface PlanEstimate {
   readonly cpuMillis: number | null;
   readonly memoryBytes: number;

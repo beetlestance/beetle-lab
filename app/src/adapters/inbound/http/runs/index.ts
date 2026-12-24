@@ -124,7 +124,7 @@ export function registerRunRoutes(server: FastifyInstance, options: Options): vo
       getRun({ scope: scope(params), id: params.runId }, options.reader),
     );
     registerApiOperation(scoped, 'getRunResult', ({ params }) =>
-      getResult({ scope: scope(params), id: params.runId }, options.resultReader),
+      getResult({ scope: scope(params), id: params.runId }, options.resultReader, options.reader),
     );
     registerApiOperation(scoped, 'listRunEvents', ({ params, query }) =>
       getEvents({ scope: scope(params), id: params.runId, ...query }, options.eventReader),
