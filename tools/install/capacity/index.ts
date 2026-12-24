@@ -8,6 +8,7 @@ import {
   applyColdMemoryChange,
   applyColdOutputPoolChange,
   applyColdShareChange,
+  applyColdRunTimeChange,
 } from '../../../app/src/adapters/outbound/sqlite/cold-inspection/index.js';
 import {
   RecoveryIO,
@@ -27,7 +28,7 @@ import type { SqlConnection } from '../../../app/src/adapters/outbound/sqlite/co
 import { configNames, configurations, generationRequest } from '../src/configuration.js';
 import { inspect } from '../src/inspection.js';
 import { validateCommittedGeneration } from '../src/authority.js';
-import { planMemoryChange, planOutputPoolChange, planShareChange } from './policy.js';
+import { planMemoryChange, planOutputPoolChange, planRunTimeChange, planShareChange } from './policy.js';
 import { machineShare } from './share.js';
 import { filesFor, readState, publishState } from './state.js';
 import type { State, PendingCapacityChange } from './state.js';
@@ -47,13 +48,24 @@ async function verifyBaseline(c: Captured, files: PrivateFiles, state: State, op
     requireInput(digest(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) === state.receipt.configDigests[name]);
   }
 }
-async function effectiveRequest(c: Captured, files: PrivateFiles, state: State): Promise<ProvisionRequest> {
+export async function effectiveRequest(c: Captured, files: PrivateFiles, state: State): Promise<ProvisionRequest> {
   if (!state.receipt.generation) return c.request;
   const decode = (value: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(value);
   return generationRequest(c, state.receipt, {
     agent: decode(await files.read(join(c.request.root, 'config/agent.json'))),
     installation: decode(await files.read(join(c.request.root, 'config/installation.json'))),
   });
+}
+function planFor(
+  old: ProvisionRequest,
+  expected: PendingCapacityChange['expectedSettings'],
+  increase: CapacityIncrease,
+  context: ProvisionContext,
+) {
+  if (increase.resource === 'share') return planShareChange(old, expected, increase.daemon, context);
+  if (increase.resource === 'runTime') return planRunTimeChange(old, expected, increase.milliseconds, context);
+  if (increase.resource === 'memory') return planMemoryChange(old, expected, increase.bytes, context);
+  return planOutputPoolChange(old, expected, increase.bytes, context);
 }
 async function planned(
   c: Captured,
@@ -64,12 +76,7 @@ async function planned(
 ): Promise<PendingCapacityChange> {
   const { increase, operationId } = change;
   const old = await effectiveRequest(c, files, state);
-  const plan =
-    increase.resource === 'share'
-      ? planShareChange(old, expected, increase.daemon, c.context)
-      : increase.resource === 'memory'
-        ? planMemoryChange(old, expected, increase.bytes, c.context)
-        : planOutputPoolChange(old, expected, increase.bytes, c.context);
+  const plan = planFor(old, expected, increase, c.context);
   const target = capture(plan.request, c.context);
   const facts = await inspect(target);
   const values = configurations(target, state.receipt.installationId, facts);
@@ -139,7 +146,8 @@ async function applyPlanned(
     perRun: { ...effective.installationValues.perRunCeilings },
     supportedProfiles: effective.installationValues.supportedProfiles,
   };
-  applyCold(db, { expected, operationId: input.operationId, ceilings }, input.increase, effective);
+  const next = planFor(effective, expected, input.increase, c.context).request.installationValues.perRunCeilings;
+  applyCold(db, { expected, operationId: input.operationId, ceilings }, input.increase, { effective, next });
   check(c.context);
   return { state, pending };
 }
@@ -183,10 +191,14 @@ function applyCold(
   db: Parameters<typeof applyColdMemoryChange>[0],
   base: { expected: PendingCapacityChange['expectedSettings']; operationId: string; ceilings: ColdCeilings },
   increase: CapacityIncrease,
-  effective: ProvisionRequest,
+  plan: { effective: ProvisionRequest; next: ProvisionRequest['installationValues']['perRunCeilings'] },
 ): void {
   const { ceilings } = base;
-  if (increase.resource === 'share') {
+  const { effective, next } = plan;
+  if (increase.resource === 'runTime') {
+    Object.assign(ceilings.perRun, { timeoutMs: next.timeoutMs, outputBytes: next.outputBytes });
+    applyColdRunTimeChange(db, { ...base, next });
+  } else if (increase.resource === 'share') {
     const share = machineShare(increase.daemon, effective.agentPolicy);
     requireInput(share !== null);
     Object.assign(ceilings.pool, share);
@@ -200,6 +212,17 @@ function applyCold(
     applyColdOutputPoolChange(db, { ...base, outputBytes: increase.bytes });
   }
 }
+/** A repeated operation ID must ask for what it changed the first time. */
+async function confirmCompleted(c: Captured, files: PrivateFiles, state: State, increase: CapacityIncrease) {
+  const current = await effectiveRequest(c, files, state);
+  const recorded = state.receipt.generation!.increase;
+  if (recorded) requireInput(canonical(recorded) === canonical(increase));
+  else requireInput(increase.resource === 'memory');
+  if (increase.resource !== 'memory' && increase.resource !== 'outputPool') return;
+  const { perRunCeilings, pool } = current.installationValues;
+  const amount = increase.resource === 'memory' ? perRunCeilings.memoryBytes : pool.outputBytes;
+  requireInput(amount === increase.bytes);
+}
 async function perform(c: Captured, owners: Owners, input: CapacityChangeInput): Promise<CapacityChangeResult> {
   const files = (owners.files = await filesFor(c));
   const state = await readState(c, files);
@@ -208,17 +231,7 @@ async function perform(c: Captured, owners: Owners, input: CapacityChangeInput):
   check(c.context);
   if (state.receipt.generation) await validateCommittedGeneration(c, state.receipt.installationId, state.receipt);
   if (completed(state, input)) {
-    const current = await effectiveRequest(c, files, state);
-    const recorded = state.receipt.generation!.increase;
-    if (recorded) requireInput(canonical(recorded) === canonical(input.increase));
-    else requireInput(input.increase.resource === 'memory');
-    if (input.increase.resource !== 'share') {
-      const amount =
-        input.increase.resource === 'memory'
-          ? current.installationValues.perRunCeilings.memoryBytes
-          : current.installationValues.pool.outputBytes;
-      requireInput(amount === input.increase.bytes);
-    }
+    await confirmCompleted(c, files, state, input.increase);
     return { installationId: state.receipt.installationId, operationId: input.operationId, status: 'unchanged' };
   }
   if (state.pending)

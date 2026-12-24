@@ -219,6 +219,8 @@ services:
       BEETLE_COMPOSE_HOST_HOME: /beetle/host-home
       # Names a rolled-back upgrade to try again on start; setup prints the value (upgrade guide).
       BEETLE_RETRY_UPGRADE:
+      # Decision 090: e.g. 30m raises an existing installation's longest run; setup applies it once on start.
+      BEETLE_MAX_RUN_TIME:
       <<: [*external, *engine-provider]
     volumes:
       - *socket
@@ -256,6 +258,8 @@ services:
     depends_on: {setup: {condition: service_completed_successfully}}
     environment:
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME:-${PWD}/.beetle}/data/config/agent.json
+      # Unused here: a change recreates the service, so Compose stops it before setup applies the value.
+      BEETLE_MAX_RUN_TIME:
       <<: [*otel, *agent-aws]
     volumes:
       - *config
@@ -296,6 +300,7 @@ services:
       BEETLE_CONFIG_FILE: ${BEETLE_HOME:-${PWD}/.beetle}/data/config/installation.json
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME:-${PWD}/.beetle}/data/config/backend-agent.json
       BEETLE_DATA_DIR: ${BEETLE_HOME:-${PWD}/.beetle}/data/backend
+      BEETLE_MAX_RUN_TIME:
       BEETLE_LOCAL_ACCESS: automatic
       BEETLE_EXTERNAL_ORIGIN: ${BEETLE_ORIGIN:-http://127.0.0.1:${BEETLE_PORT:-4567}}
       BEETLE_MCP_ORIGIN:

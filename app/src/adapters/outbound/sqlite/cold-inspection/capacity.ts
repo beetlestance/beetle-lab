@@ -64,6 +64,22 @@ export function applyColdShareChange(
   Object.assign(values.perRunCeilings, input.share);
   return applyChange(db, { ...input, values, patch: { pool: values.pool, perRunCeilings: values.perRunCeilings } });
 }
+/** Decision 090: the per-run time and output ceilings, only upwards. Run defaults stay. */
+export function applyColdRunTimeChange(
+  db: SqlConnection,
+  input: {
+    expected: InstallationRecord;
+    ceilings: RuntimeCeilings;
+    next: InstallationRecord['values']['perRunCeilings'];
+    operationId: string;
+  },
+): 'changed' | 'unchanged' {
+  const values = structuredClone(input.expected.values);
+  const { timeoutMs, outputBytes } = input.next;
+  valid(timeoutMs >= values.perRunCeilings.timeoutMs && outputBytes >= values.perRunCeilings.outputBytes);
+  Object.assign(values.perRunCeilings, { timeoutMs, outputBytes });
+  return applyChange(db, { ...input, values, patch: { perRunCeilings: values.perRunCeilings } });
+}
 type Values = InstallationRecord['values'];
 interface PreparedChange {
   expected: InstallationRecord;
@@ -71,7 +87,10 @@ interface PreparedChange {
   ceilings: RuntimeCeilings;
   values: Values;
   patch:
-    Pick<Values, 'pool'> | Pick<Values, 'perRunCeilings' | 'runDefaults'> | Pick<Values, 'pool' | 'perRunCeilings'>;
+    | Pick<Values, 'pool'>
+    | Pick<Values, 'perRunCeilings'>
+    | Pick<Values, 'perRunCeilings' | 'runDefaults'>
+    | Pick<Values, 'pool' | 'perRunCeilings'>;
 }
 function applyChange(db: SqlConnection, input: PreparedChange): 'changed' | 'unchanged' {
   valid(validatePrimitive('uuid', input.operationId).ok);

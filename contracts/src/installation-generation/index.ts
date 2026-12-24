@@ -12,9 +12,10 @@ export type { SensorName, SensorPolicySelector } from './sensor-policy.js';
 export const INSTALLATION_RECEIPT_BYTES = 131072;
 export const configurationNames = ['installation.json', 'backend-agent.json', 'agent.json'] as const;
 export type ConfigurationName = (typeof configurationNames)[number];
-/** A byte increase, or decision 036's machine share measured from these daemon totals. */
+/** A byte increase, decision 036's machine share measured from these daemon totals, or decision 090's run time. */
 export type CapacityIncrease =
   | { readonly resource: 'memory' | 'outputPool'; readonly bytes: number }
+  | { readonly resource: 'runTime'; readonly milliseconds: number }
   | { readonly resource: 'share'; readonly daemon: { readonly cpuMillis: number; readonly memoryBytes: number } };
 export interface ConfigurationGeneration {
   readonly version: 1;
@@ -104,6 +105,11 @@ export function captureCapacityIncrease(value: unknown): CapacityIncrease {
     const { cpuMillis, memoryBytes } = value.daemon;
     valid(positive(cpuMillis) && positive(memoryBytes));
     return Object.freeze({ resource: 'share', daemon: Object.freeze({ cpuMillis, memoryBytes }) });
+  }
+  if (value.resource === 'runTime') {
+    fields(value, ['resource', 'milliseconds']);
+    valid(positive(value.milliseconds));
+    return Object.freeze({ resource: 'runTime', milliseconds: value.milliseconds });
   }
   fields(value, ['resource', 'bytes']);
   valid(value.resource === 'memory' || value.resource === 'outputPool');

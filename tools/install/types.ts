@@ -126,6 +126,16 @@ export class ProvisionError extends Error {
     this.name = 'ProvisionError';
   }
 }
+/** Decision 090: `BEETLE_MAX_RUN_TIME` could not be applied; `hint` says what to do. */
+export class RunTimeRefusedError extends ProvisionError {
+  constructor(
+    code: 'invalid_input' | 'upgrade_blocked',
+    readonly hint: string,
+  ) {
+    super(code);
+    this.name = 'RunTimeRefusedError';
+  }
+}
 /** A refused capacity change that would have had no effect; `hint` is printed after the code. */
 export class BelowPoolError extends ProvisionError {
   readonly hint =

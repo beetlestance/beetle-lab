@@ -14,6 +14,10 @@ previous release.
 
 - **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or
   through the API. Existing workspaces keep their setting.
+- Runs may take up to 30 minutes. A run that names no time gets 5, or longer when its load plan needs it. An existing installation keeps its limits
+  until you set `BEETLE_MAX_RUN_TIME=30m` and start it again; update remote agents so that they take longer runs.
+- A sampled target of a long run is read less often, when the plan would fill its 256 samples early, so that they
+  cover the whole run.
 - The live run page no longer gives up on its recorded chart history when the server is busy for a moment, such as
   with a second viewer or while the page's other large reads are running. It waits and asks again for a few seconds.
 
