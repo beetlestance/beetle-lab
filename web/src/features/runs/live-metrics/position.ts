@@ -52,7 +52,8 @@ export class LivePosition {
     const f = value.frame;
     if (f.publishedSequence === old.revision) {
       if (value.fingerprint !== old.fingerprint) throw new Error('Repeated live frame changed');
-      return Math.min(old.expires, value.expiresAtMono);
+      // After the load ends the agent repeats its last frame, each answer with a new budget.
+      return f.loadEnded ? value.expiresAtMono : Math.min(old.expires, value.expiresAtMono);
     }
     if (
       f.sourceSequence <= old.source ||

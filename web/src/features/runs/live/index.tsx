@@ -180,7 +180,7 @@ function RunHeader(props: {
       revisionOrdinal={props.revision?.ordinal ?? null}
       {...headerText(props, suiteName)}
       stream={
-        stream.streaming && !stream.finished && stream.latest
+        stream.streaming && !stream.finished && !stream.cooling && stream.latest
           ? { paused: stream.paused, toggle: stream.togglePause }
           : null
       }
@@ -236,13 +236,19 @@ function reconnectHeader(stream: LiveStream, at: Positions, plan: RunPlan) {
 function collectingHeader(stream: LiveStream, plan: RunPlan) {
   if (stream.phase !== 'running' || !stream.collecting) return null;
   const cooldown = plan.cooldownMs
-    ? `The target is sampled for another ${Math.round(plan.cooldownMs / 1000)} s, then the results are sealed.`
+    ? `The target is sampled for ${Math.round(plan.cooldownMs / 1000)} s after the load, then the results are sealed.`
     : 'The results are sealed once the agent finishes collecting.';
   if (stream.finished)
     return {
       headline: 'Run finished: collecting results',
       sentence: `k6 has exited. The figures below are its last live window. ${cooldown}`,
       status: { label: 'Collecting', tone: 'running' as const },
+    };
+  if (stream.cooling)
+    return {
+      headline: plan.cooldownMs ? 'Load finished: cooling down' : 'Load finished: collecting results',
+      sentence: `k6 sends no more load. The figures below are its last live window. ${cooldown}`,
+      status: { label: plan.cooldownMs ? 'Cooling down' : 'Collecting', tone: 'running' as const },
     };
   const planned = loadEndMs(plan);
   if (planned === null) return null;
