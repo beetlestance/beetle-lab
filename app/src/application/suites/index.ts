@@ -1,16 +1,33 @@
 import { checkedSuiteValue, suiteSnapshot } from './query.js';
 export { getSuite, getRevision, listSuites, listRevisions } from './query.js';
-import { encodeJson } from '@beetle/contracts';
+import { encodeJson, jsonNodeCount } from '@beetle/contracts';
 import type { Suite, SuiteRevision } from '@beetle/contracts/api';
-import { validateApi } from '@beetle/contracts/api';
+import { SUITE_MAXIMUM_CONFIG_BYTES, SUITE_MAXIMUM_CONFIG_VALUES, validateApi } from '@beetle/contracts/api';
 import { digestMutationIntent } from '../namespaces/index.js';
 import type { IntentDigest } from '../namespaces/index.js';
-import { immutableSnapshot, requireRule, sameScope, sameUuid } from '../../domain/namespaces/index.js';
+import { immutableSnapshot, requireRule, sameScope, sameUuid, SemanticError } from '../../domain/namespaces/index.js';
 import type { SuiteCommand, SuiteOperation, SuiteStore } from '../../ports/suites.js';
+
+const tooLarge = (): SemanticError => new SemanticError('invalid_value', 'suite_too_large');
+
+/** Anything over a size bound, the configuration's own or the whole save's, is refused by name. */
+function sized(operation: SuiteOperation): SuiteOperation {
+  try {
+    if (operation.kind === 'createSuiteRevision') {
+      const { config } = operation.request;
+      encodeJson(config, SUITE_MAXIMUM_CONFIG_BYTES);
+      if (jsonNodeCount(config) > SUITE_MAXIMUM_CONFIG_VALUES) throw tooLarge();
+    }
+    return JSON.parse(encodeJson(operation, 2097152)) as SuiteOperation;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'request_limit') throw tooLarge();
+    throw error;
+  }
+}
 
 /** Bound before traversing or hashing; CREATE allocation IDs are not logical intent. */
 export function prepareSuiteCommand(operation: SuiteOperation, digest: IntentDigest): SuiteCommand {
-  const copy = JSON.parse(encodeJson(operation, 2097152)) as SuiteOperation;
+  const copy = sized(operation);
   if (copy.kind !== 'createSuiteRevision') encodeJson(copy, 65536);
   const names = {
     createSuite: 'CreateSuiteRequest',

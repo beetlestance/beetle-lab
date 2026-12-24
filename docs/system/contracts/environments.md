@@ -38,8 +38,9 @@ references must be well-formed Unicode. A preview whose reply would not fit its 
 `config_invalid`: what a caller wrote never ends the storage worker.
 
 A run is only accepted when its stored configuration (the plan, its inputs and every value used) can be returned again:
-65,536 JSON values and 2 MiB. A suite within a few hundred values of that bound is refused at the start with
-`invalid_value`, and nothing is stored. An arrival-rate scenario with a time unit of zero is `rate_unbounded`, and the
+65,536 JSON values and 2 MiB. A saved configuration holds at most 64,000 values (`SUITE_MAXIMUM_CONFIG_VALUES`),
+which leaves room for all of that; a larger save is `invalid_value`. A suite saved before this limit that is within a
+few hundred values of 65,536 is refused at the start with `invalid_value`, and nothing is stored. An arrival-rate scenario with a time unit of zero is `rate_unbounded`, and the
 message says so.
 
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,

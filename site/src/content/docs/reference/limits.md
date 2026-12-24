@@ -18,11 +18,12 @@ settings, inherited from installation to organisation to workspace; see
 
 ## Suites
 
-| Limit                                | Value |
-| ------------------------------------ | ----- |
-| Suite configuration                  | 1 MiB |
-| Named requests per suite             | 64    |
-| Scenarios shown in the suite summary | 8     |
+| Limit                                | Value                                      |
+| ------------------------------------ | ------------------------------------------ |
+| Suite configuration                  | 1 MiB                                      |
+| JSON values in a suite configuration | 64,000; 4,096 items in one list; 64 levels |
+| Named requests per suite             | 64                                         |
+| Scenarios shown in the suite summary | 8                                          |
 
 ## Inputs
 

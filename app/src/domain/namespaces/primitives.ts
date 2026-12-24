@@ -16,7 +16,7 @@ export class SemanticError extends Error {
   readonly code: ErrorCode;
   constructor(
     code: ErrorCode,
-    readonly detail?: 'folder_depth',
+    readonly detail?: 'folder_depth' | 'suite_too_large',
     readonly fields: readonly SemanticField[] = [],
   ) {
     super(messages[code]);
