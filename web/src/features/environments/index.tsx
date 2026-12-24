@@ -9,10 +9,11 @@ import { QueryState } from '../../components/QueryState.js';
 import { EmptyState } from '../../components/States.js';
 import { EnvironmentTable } from './EnvironmentTable.js';
 import { LocalValuesDialog } from './LocalValuesDialog.js';
+import { SecretsDialog } from './SecretsDialog.js';
 import { useWorkspaceEnvironments } from './useEnvironments.js';
 import { WorkspaceValuesDialog } from './WorkspaceValuesDialog.js';
 
-type Open = { kind: 'values' | 'mine'; item: WorkspaceEnvironment };
+type Open = { kind: 'values' | 'mine' | 'secrets'; item: WorkspaceEnvironment };
 
 function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly WorkspaceEnvironment[] }) {
   const locked = useAdminLocked();
@@ -28,6 +29,9 @@ function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly Work
       <Button variant="text" size="sm" disabled={locked} onClick={() => setOpen({ kind: 'values', item })}>
         Workspace values
       </Button>
+      <Button variant="text" size="sm" onClick={() => setOpen({ kind: 'secrets', item })}>
+        Secrets
+      </Button>
     </>
   );
   return (
@@ -40,6 +44,9 @@ function Listing({ scope, items }: { scope: WorkspaceScope; items: readonly Work
         actions={(line) => actions(items.find((item) => item.environment.id === line.environment.id)!)}
       />
       {open?.kind === 'values' && <WorkspaceValuesDialog scope={scope} item={open.item} close={close} />}
+      {open?.kind === 'secrets' && (
+        <SecretsDialog environment={open.item.environment} workspace={scope} close={close} />
+      )}
       {open?.kind === 'mine' && (
         <LocalValuesDialog environment={open.item.environment} workspace={scope} close={close} />
       )}

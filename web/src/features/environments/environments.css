@@ -177,3 +177,23 @@ textarea.environment-text {
     flex-basis: 100%;
   }
 }
+.secret-list {
+  display: grid;
+  gap: var(--s-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.secret-line {
+  display: grid;
+  gap: var(--s-4);
+  overflow-wrap: anywhere;
+}
+.secret-line small {
+  color: var(--mute);
+}
+.secret-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-8);
+}
