@@ -5,6 +5,8 @@ import { AttemptError } from './types.js';
 import type { StagedHeaders } from '../input/index.js';
 import type { ExecutionLimits } from '../execution/index.js';
 const MiB = 1_048_576;
+/** A reader accepts 32 MiB of chart history; this leaves it room whatever a run's output limit is. */
+const HISTORY_MAXIMUM_BYTES = 31 * MiB;
 function enabledBytes(enabled: boolean, bytes: number): number {
   return enabled ? bytes : 0;
 }
@@ -111,14 +113,12 @@ export function reserveOutput(
   });
 }
 
-/** Admission ceilings cover phase-produced files; the shared journal has its own reservation. */
+/** The prepare and collect limits cover their own files; the shared journal has its own reservation. */
 export function phaseReservation(reserved: OutputReservation, manifest: StagedHeaders['manifest']): OutputReservation {
   const prepare = manifest.phases.find((phase) => phase.phase === 'prepare')!.outputBytes;
   const collect = manifest.phases.find((phase) => phase.phase === 'collect')!.outputBytes;
-  const execute = manifest.phases.find((phase) => phase.phase === 'execute')!.outputBytes;
-  const live = Math.min(reserved.live, Math.floor(execute / 8));
-  // Recordings are written after the phases and are no part of one, so they take nothing from it.
-  const history = Math.min(reserved.history, execute - MiB - live - reserved.targetHistory);
+  // Execute has no share of its own: the run's output limit, carved above, is the only bound.
+  const history = Math.min(reserved.history, HISTORY_MAXIMUM_BYTES - reserved.targetHistory);
   const historyCollect =
     collect -
     MiB -
@@ -132,7 +132,6 @@ export function phaseReservation(reserved: OutputReservation, manifest: StagedHe
   const build = Math.min(reserved.build, prepare);
   return Object.freeze({
     ...reserved,
-    live,
     build,
     history,
     historyCollect,

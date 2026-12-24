@@ -46,7 +46,9 @@ export class Phases {
     this.active = phase;
     const budget = this.manifest.phases.find((item) => item.phase === phase);
     if (!budget) throw new AttemptError('profile');
-    if (phase !== 'validate') this.fence.phase(budget.timeoutMs);
+    // A load test runs as long as its run allows; the other phases keep their own short limits.
+    if (phase === 'execute') this.fence.untilDeadline(budget.timeoutMs);
+    else if (phase !== 'validate') this.fence.phase(budget.timeoutMs);
     await this.append(
       this.draft({ kind: 'phase.started', payload: { budget: { ...budget, workUnits: 1 } } }, observedAt),
     );
@@ -97,7 +99,9 @@ export class Phases {
     this.pause();
     await this.heartbeat;
     this.open();
-    if (outputBytes > this.manifest.phases.find((item) => item.phase === this.active)!.outputBytes) {
+    // Execute writes within the shares carved from the run's output limit, which the manifest does not repeat.
+    const limit = this.manifest.phases.find((item) => item.phase === this.active)!.outputBytes;
+    if (this.active !== 'execute' && outputBytes > limit) {
       this.fence.stop('output_limit');
       throw new AttemptError('output_limit');
     }

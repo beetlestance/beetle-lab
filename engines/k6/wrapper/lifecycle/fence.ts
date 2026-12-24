@@ -112,6 +112,10 @@ export class AttemptFence {
     this.phaseEnd = Math.min(this.globalEnd, sample.mono + timeout);
     this.check();
   }
+  /** The attempt's own deadline, from the run's time limit; `fallback` only if none was staged, never unlimited. */
+  untilDeadline(fallback: number): void {
+    this.phase(Number.isFinite(this.globalEnd) ? Number.MAX_SAFE_INTEGER : fallback);
+  }
   lifetimeRemaining(): number {
     const sample = this.check();
     return Math.max(
