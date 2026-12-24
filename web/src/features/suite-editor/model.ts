@@ -148,8 +148,3 @@ export function inputReferences(config: Config): { id: string; path: string }[] 
 export function formatCount(value: number) {
   return value.toLocaleString('en-US');
 }
-export function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${formatCount(bytes)} B`;
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1048576).toFixed(1)} MB`;
-}

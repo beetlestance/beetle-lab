@@ -13,6 +13,8 @@ previous release.
 
 - A change whose audit record cannot be written now leaves an `audit_write_failed` line in the backend log, with the
   operation and an error code. Repeats are counted, not written one by one.
+- Sizes in the app use the same units as your limits and the server's messages: 512,000,000 bytes reads 512 MB, not
+  488.3 MB, and a binary limit reads 512 MiB.
 
 ## 3.13.0 — 2026-12-24
 
