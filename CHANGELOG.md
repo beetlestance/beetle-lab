@@ -4,28 +4,58 @@ previous release.
 
 ## Unreleased
 
-This release changes the metadata schema to 72.
+## 3.11.0 — 2026-12-24
 
-- **Environments.** Define `local`, `stage` and `prod` once for an organisation and run one suite in each, with
-  [variables filled from their values](https://www.beetlestance.com/lab/docs/guides/environments/). Production
-  addresses are refused outside a prod environment, and only a signed-in person can run it. Suites without
-  environments behave as before. Access tokens cannot run protected environments yet.
+### Upgrading from 3.10.0
+
+What you must do:
+
+- Upgrade soon if people you do not fully trust can edit suites: this release fixes ways a very large suite could make
+  storage unavailable until a restart.
+- Let every run and export finish, or cancel them, queued runs included: the upgrade refuses while one is left. A run
+  stuck in `finalizing` because of a damaged result file is the exception; it ends after the upgrade.
+- Use the new release's `docker-compose.yml` and follow
+  [Upgrade an installation](https://www.beetlestance.com/lab/docs/guides/upgrade/). Carry your own edits into the new
+  file. The metadata schema changes to 72.
+- Update every remote agent to 3.11.0 with the new `compose.agent.yml`. An older one keeps a run whose file is gone or
+  resized in `finalizing`, which also blocks later upgrades.
+
+What is new: environments, recordings from Go services, and runs that end instead of waiting for ever on a damaged file.
+
+### Environments
+
+- Define `local`, `stage` and `prod` once for an organisation and run one suite in each, with
+  [variables filled from their values](https://www.beetlestance.com/lab/docs/guides/environments/). A workspace or a
+  suite can override a value, and each person can have their own for local environments.
+- Starting a run shows every value and where it came from. A prod run is always confirmed by a signed-in person and never
+  uses a personal agent. Known production addresses are refused outside a prod environment.
+- Suites without environments behave as before, apart from that address check. Access tokens cannot run protected
+  environments yet.
+
+### Recordings
+
 - CPU and memory recordings work with a Go service too: the same
   [start and stop routes](https://www.beetlestance.com/lab/docs/guides/go-profiles/) return pprof files, which Beetle Lab
   recognises by itself. Totals agree with `go tool pprof`; a Go memory profile counts all the heap in use when the
-  recording ends. Update remote agents with the release, as usual. Heap snapshots remain Node.js only.
+  recording ends. Heap snapshots remain Node.js only.
 - The guide gives measured [heap snapshot costs](https://www.beetlestance.com/lab/docs/guides/heap-snapshots/): taking one
   can pause a service for many seconds and need many times its heap in extra memory.
 
 ### Fixed
 
+- A request whose answer would be too large is refused by itself, as `answer_too_large`, and no longer affects storage.
 - A run whose copied result file does not match its checksum no longer stays `finalizing` for ever. The file is copied
   again, three times in all; if it still does not match, the run ends `errored` as incomplete, the other files are
-  published and the damaged one is named on the run's page.
-- The same now ends a run whose file is gone or has another size on the agent. Update every remote agent for this: an
-  older one keeps such a run `finalizing`.
+  published and the damaged one is named on the run's page. The same ends a run whose file is gone or has another size on
+  the agent.
 - A slow download of a run's `metric-windows` file no longer makes that run's charts fail until the download ends
   (up to 10 minutes for a large file), or holds up other runs' charts behind it.
+
+### Known limits
+
+- A very large suite, of about 20,000 values or more, can run but its script export fails.
+- `setup` cannot give an agent a secret's value yet, so a run that uses a secret reference does not work on an
+  installation it made. This is not new. Do not put a secret in an ordinary value: those are shown.
 
 ## 3.10.0 — 2026-12-23
 
