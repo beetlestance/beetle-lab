@@ -12,8 +12,9 @@ const refused: Readonly<Record<number, string>> = {
   404: 'The workspace or saved revision is unavailable.',
   409: 'The request conflicts with an existing intent. Check run history.',
 };
-/** A refusal that says what to change: the size asked for, the recordings or the agent chosen. */
+/** A refusal that says what to change: the plan, the size asked for, the recordings or the agent chosen. */
 const explained = (failure: ApiClientFailure) =>
+  Boolean(failure.protocol?.problems?.length) ||
   Boolean(failure.protocol?.largestRun) ||
   Boolean(failure.protocol?.outputRoom) ||
   failure.protocol?.fields.some((field) => ['/runOn', '/recordings/heapSnapshot'].includes(field.path)) === true;
