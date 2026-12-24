@@ -15,6 +15,11 @@ import type { AgentHttpOptions } from './types.js';
 const path = '/runner/v1/attempts/:attemptId/live-metrics';
 /** A backend that reads the endpoint part says so. One that does not would refuse the whole frame. */
 const endpointsHeader = 'x-beetle-live-endpoints';
+/**
+ * The same for the mark that the load has ended. Without it a held frame is not sent: unmarked, an older
+ * backend would show old figures as current.
+ */
+const loadEndedHeader = 'x-beetle-live-load-ended';
 export function liveRoute(request: FastifyRequest): boolean {
   return request.routeOptions.url === path;
 }
@@ -44,7 +49,9 @@ export function registerLiveMetrics(
             'transport',
           );
         if (!Number.isFinite(value.freshUntilMonotonicMs)) throw new AgentHttpError(503, 'execution_lost', 'transport');
-        const wanted = request.headers[endpointsHeader] === '1';
+        const marks = request.headers[loadEndedHeader] === '1';
+        if (value.held && !marks) throw new AgentHttpError(503, 'execution_lost', 'transport');
+        const wanted = { endpoints: request.headers[endpointsHeader] === '1', loadEnded: marks };
         return { bytes: encodeReply(value.frame, scope, wanted), freshUntilMonotonicMs: value.freshUntilMonotonicMs };
       });
       const freshForMs = Math.floor(response.freshUntilMonotonicMs - performance.now());
@@ -57,13 +64,24 @@ export function registerLiveMetrics(
   );
 }
 
-function encodeReply(frame: unknown, scope: LiveMetricScope, wanted: boolean): Uint8Array {
+function encodeReply(
+  frame: unknown,
+  scope: LiveMetricScope,
+  wanted: { endpoints: boolean; loadEnded: boolean },
+): Uint8Array {
   try {
     const hash = (text: string) => createHash('sha256').update(text).digest('hex');
     const captured = captureLiveMetricSnapshot(frame, hash);
     if (!liveMetricScopeMatches(captured.scope, scope)) throw new Error('scope');
-    const { endpoints, ...rest } = captured;
-    return encodeLiveMetricSnapshot(wanted && endpoints ? captured : rest, hash);
+    const { endpoints, loadEnded, ...rest } = captured;
+    return encodeLiveMetricSnapshot(
+      {
+        ...rest,
+        ...(wanted.endpoints && endpoints ? { endpoints } : {}),
+        ...(wanted.loadEnded && loadEnded ? { loadEnded } : {}),
+      },
+      hash,
+    );
   } catch {
     throw new AgentHttpError(503, 'execution_lost', 'transport');
   }

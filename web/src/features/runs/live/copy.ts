@@ -1,7 +1,7 @@
 import type { Run } from '@beetle/contracts/api';
 import type { StatusTone } from '../../../components/Badge.js';
 import type { RuleReading } from './model.js';
-import type { PlanStage, RunPlan } from './plan.js';
+import { loadEndMs, type PlanStage, type RunPlan } from './plan.js';
 import { clock, ms } from './format.js';
 
 export type Phase = 'waiting' | 'starting' | 'running' | 'cancelling' | 'finalizing' | 'ended';
@@ -124,4 +124,30 @@ export function reconnectSentence(lastUpdate: string, cooldownMs: number | undef
   const stalled = `The figures below are from ${lastUpdate} and may be out of date. The run continues on the agent while this page reconnects.`;
   if (!cooldownMs) return stalled;
   return `${stalled} This also happens once the load has ended, while the target is sampled for another ${Math.round(cooldownMs / 1000)} s.`;
+}
+
+/** A quiet or ended feed after the load: what is over and what happens next. */
+export function collectingHeader(feed: { finished: boolean; cooling: boolean }, plan: RunPlan) {
+  const cooldown = plan.cooldownMs
+    ? `The target is sampled for ${Math.round(plan.cooldownMs / 1000)} s after the load, then the results are sealed.`
+    : 'The results are sealed once the agent finishes collecting.';
+  if (feed.finished)
+    return {
+      headline: 'Run finished: collecting results',
+      sentence: `k6 has exited. The figures below are its last live window. ${cooldown}`,
+      status: { label: 'Collecting', tone: 'running' as const },
+    };
+  if (feed.cooling)
+    return {
+      headline: plan.cooldownMs ? 'Load finished: cooling down' : 'Load finished: collecting results',
+      sentence: `k6 sends no more load. The figures below are its last live window. ${cooldown}`,
+      status: { label: plan.cooldownMs ? 'Cooling down' : 'Collecting', tone: 'running' as const },
+    };
+  const planned = loadEndMs(plan);
+  if (planned === null) return null;
+  return {
+    headline: 'Load plan finished',
+    sentence: `The planned ${clock(planned)} of load has elapsed, so k6 has stopped sending live figures. ${cooldown}`,
+    status: { label: 'Collecting', tone: 'running' as const },
+  };
 }

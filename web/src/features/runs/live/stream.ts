@@ -55,6 +55,11 @@ export interface LiveStream {
    * collecting its output. Implies `collecting`; the figures are the last live window.
    */
   readonly finished: boolean;
+  /**
+   * The agent says k6 sends no more load and is wrapping up, such as sampling a target cooldown.
+   * Implies `collecting`, also after the feed goes quiet; the figures are the last live window.
+   */
+  readonly cooling: boolean;
   readonly now: number;
 }
 
@@ -115,7 +120,7 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
 
   const figures = useMemo(() => (latest ? liveFigures(latest.frame, plan) : null), [latest, plan]);
   const readings = figures ? plan.rules.map((rule) => readRule(rule, figures)) : [];
-  const flags = feedFlags({ streaming, paused, hasFrame: latest !== null, feed, final }, run, plan, now);
+  const flags = feedFlags({ streaming, paused, latest, feed, final }, run, plan, now);
   const feedEnabled = streaming && !paused && planReady;
   return {
     historyEnabled: feedEnabled && feed !== 'paused',
@@ -138,21 +143,25 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
   };
 }
 
-/** Quiet-feed flags, plus `finished` once the agent has sent the engine's final frame. */
+/** The latest frame is kept when the feed goes quiet, so what it said still holds. */
+const loadHasEnded = (latest: Latest | null) => latest?.frame.loadEnded === true;
+
+/** Quiet-feed flags, plus `cooling` and `finished` once the agent has said the load or the engine ended. */
 function feedFlags(
-  input: { streaming: boolean; paused: boolean; hasFrame: boolean; feed: FeedState['status']; final: boolean },
+  input: { streaming: boolean; paused: boolean; latest: Latest | null; feed: FeedState['status']; final: boolean },
   run: Run,
   plan: RunPlan,
   now: number,
 ) {
+  const finished = input.streaming && input.final;
+  const cooling = !finished && input.streaming && loadHasEnded(input.latest);
   const { stalled, collecting } = silence(
-    input.streaming && !input.paused && input.hasFrame && quiet(input.feed),
+    input.streaming && !input.paused && input.latest !== null && !cooling && quiet(input.feed),
     run,
     plan,
     now,
   );
-  const finished = input.streaming && input.final;
-  return { stalled, collecting: collecting || finished, finished };
+  return { stalled, collecting: collecting || cooling || finished, finished, cooling };
 }
 
 /** A quiet feed is collecting once the wall clock since the start passes the plan's load, else stalled. */

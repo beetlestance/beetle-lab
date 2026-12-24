@@ -29,7 +29,8 @@ original slots. Resource cadence is 1 s reads/5 s publication; live reads cap 5 
 Installed bootstrap requires resource capability and drains before Journal close.
 readLiveMetrics uses an existing actor only, never creates or launches. Policy approves once
 after Offer/reservation validation; rejection is advisory. Close/retire keep mailbox originals;
-cancel fences replies; own exit ends mailbox IO, serving the last verified frame as `final` until close (decision 048).
+cancel fences replies; own exit ends mailbox IO, serving the last verified frame as `final` until close (decision 048). Once the engine says the load ended, live
+answers are marked `loadEnded` and a missing fresh frame is replaced by the last verified one.
 
 Tests: vitest run agent/test/supervisor; live reader: agent/test/live-metrics.
 

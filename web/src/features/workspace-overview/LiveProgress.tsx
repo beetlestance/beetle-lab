@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Run } from '@beetle/contracts/api';
+import type { LiveMetricSnapshot, Run } from '@beetle/contracts/api';
 import { Button } from '../../components/Button.js';
 import { useRevision } from '../runs/live/data.js';
 import { EngineStopNotice } from '../runs/live/EngineStopNotice.js';
@@ -8,6 +8,12 @@ import { readPlan } from '../runs/live/plan.js';
 import { Progress } from '../runs/live/Progress.js';
 import { useLiveMetrics } from '../runs/live-metrics/useLiveMetrics.js';
 import '../runs/live/live.css';
+
+/** What the card says once the agent has said the engine or its load ended. */
+function endedText(frame: LiveMetricSnapshot): string | null {
+  if (frame.final) return 'Run finished: collecting results.';
+  return frame.loadEnded ? 'Load finished: wrapping up.' : null;
+}
 
 /** Reuses live-view validation and arithmetic while retaining only one window. */
 export function LiveProgress({ run, now }: { run: Run; now: number }) {
@@ -67,7 +73,7 @@ function LatestProgress({
   const origin = typeof run.startedAt === 'string' ? Date.parse(run.startedAt) : null;
   const elapsedMs = origin === null ? null : Math.max(0, now - origin);
   const missing = source.status === 'unavailable' || source.status === 'stale';
-  const finished = source.status === 'ready' && source.value.frame.final === true;
+  const ended = source.status === 'ready' ? endedText(source.value.frame) : null;
   return (
     <>
       <Progress
@@ -79,9 +85,9 @@ function LatestProgress({
         p95Limit={null}
         failedLimit={null}
       />
-      {finished && (
+      {ended && (
         <p className="overview-live-unavailable" role="status">
-          Run finished: collecting results. Figures are from the last live window.
+          {ended} Figures are from the last live window.
         </p>
       )}
       {missing && (

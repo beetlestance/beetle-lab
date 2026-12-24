@@ -1,6 +1,7 @@
 import { request } from 'node:http';
 import { request as secureRequest } from 'node:https';
 import type { ClientRequest, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
+import { ENGINE_LINK_LOAD_ENDED_PATH } from '@beetle/contracts/engine-link';
 import type {
   EngineLinkCompletion,
   EngineLinkDownload,
@@ -227,6 +228,15 @@ export class AgentLink {
       body: Buffer.from(frame),
       headers: { 'content-type': 'application/octet-stream' },
       policy: LIVE,
+      accepted: 204,
+    });
+  }
+  async loadEnded(): Promise<void> {
+    await this.call({
+      method: 'POST',
+      path: ENGINE_LINK_LOAD_ENDED_PATH,
+      body: undefined,
+      policy: RENEW,
       accepted: 204,
     });
   }

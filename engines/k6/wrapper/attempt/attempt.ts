@@ -189,6 +189,7 @@ class Attempt {
       },
       collectStarted: async (receipt) => {
         if (this.collecting) fail('execution');
+        this.live.loadEnded();
         await this.live.closeCheckpoint();
         await this.target.finish();
         this.fence.check();

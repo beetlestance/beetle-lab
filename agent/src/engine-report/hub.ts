@@ -77,8 +77,10 @@ export class EngineReportHub {
     return true;
   }
   readLive(name: string): LiveReadReply {
-    const frame = this.sessions.get(name)?.frame;
-    return frame ? { ok: true, status: 200, image: frame } : { ok: true, status: 404, image: null };
+    const session = this.sessions.get(name);
+    const ended = session?.loadEnded ? ({ loadEnded: true } as const) : {};
+    const frame = session?.frame;
+    return frame ? { ok: true, status: 200, image: frame, ...ended } : { ok: true, status: 404, image: null, ...ended };
   }
   /** The upload set is whole: in order, each as sent, ending with the sealed result. */
   complete(session: Session, value: EngineLinkCompletion): boolean {

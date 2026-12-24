@@ -55,9 +55,12 @@ export async function runCore(
     hard: new AbortController(),
     openMailbox: () =>
       Promise.resolve(
-        streamMailbox((frame) => {
-          if (io.output.writableLength < MAX_LIVE_BACKLOG) io.output.write(encodeFrame('L', frame));
-        }),
+        streamMailbox(
+          (frame) => {
+            if (io.output.writableLength < MAX_LIVE_BACKLOG) io.output.write(encodeFrame('L', frame));
+          },
+          () => io.output.write(encodeFrame('E')),
+        ),
       ),
   };
   await receiveInputs(frames);

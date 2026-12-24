@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import {
+  ENGINE_LINK_LOAD_ENDED_PATH,
   ENGINE_LINK_MAX_FILES,
   ENGINE_LINK_MAX_LIVE_BYTES,
   ENGINE_LINK_NAME,
@@ -163,6 +164,14 @@ const routes: readonly { method: string; path: RegExp; handle(call: Call): Promi
     path: /^\/engine\/v1\/live$/u,
     handle: async (c) =>
       reply(c.response, c.hub.storeFrame(c.session, await readBody(c.request, ENGINE_LINK_MAX_LIVE_BYTES)) ? 204 : 400),
+  },
+  {
+    method: 'POST',
+    path: new RegExp(`^${ENGINE_LINK_LOAD_ENDED_PATH}$`, 'u'),
+    handle: (c) => {
+      c.session.loadEnded = true;
+      reply(c.response, 204);
+    },
   },
   {
     method: 'PUT',

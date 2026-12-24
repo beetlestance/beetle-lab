@@ -19,12 +19,17 @@ export class LiveMetricReader {
   private previous: Position | undefined;
   private lastWall = -1;
   private lastMono = -1;
+  private ended = false;
   constructor(options: LiveMetricReaderOptions) {
     this.approval = approvalSnapshot(options.approval);
     this.readPort = options.read.bind(options);
     this.clock = options.clock
       ? { wall: options.clock.wall.bind(options.clock), monotonic: options.clock.monotonic.bind(options.clock) }
       : { wall: Date.now, monotonic: () => performance.now() };
+  }
+  /** Whether a read has heard from the engine that k6 sends no more load. */
+  get loadEnded(): boolean {
+    return this.ended;
   }
   get pending(): boolean {
     return this.original !== undefined;
@@ -109,6 +114,7 @@ export class LiveMetricReader {
       const before = this.boundary(budget);
       if (before) return failed(before);
       const reply = await this.readPort(budget);
+      if (reply.ok && reply.loadEnded) this.ended = true;
       const after = this.boundary(budget);
       if (after) return failed(after);
       if (!reply.ok || reply.status !== 200 || !reply.image) return failed('unavailable');

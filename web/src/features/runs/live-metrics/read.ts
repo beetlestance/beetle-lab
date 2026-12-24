@@ -115,7 +115,7 @@ export class LiveMetricReads {
       if (text !== subset) throw new Error('Subset changed');
       return digest;
     });
-    // The agent's final mark (decision 048) is not part of the measurement: a final repeat of
+    // The agent's marks (decision 048, load ended) are not part of the measurement: a marked repeat of
     // the last window keeps its fingerprint, so position checks still see an unaltered repeat.
     const fingerprint = await this.ports.digest(new TextEncoder().encode(encodeCanonicalJson(measured(frame), 65536)));
     this.check(signal, start);
@@ -137,9 +137,10 @@ export class LiveMetricReads {
       throw new Error('Live metric read retired or expired');
   }
 }
-function measured(frame: LiveMetricSnapshot): Omit<LiveMetricSnapshot, 'final'> {
+function measured(frame: LiveMetricSnapshot): Omit<LiveMetricSnapshot, 'final' | 'loadEnded'> {
   const copy = { ...frame };
   delete copy.final;
+  delete copy.loadEnded;
   return copy;
 }
 function path(params: RunAttemptParams): string {

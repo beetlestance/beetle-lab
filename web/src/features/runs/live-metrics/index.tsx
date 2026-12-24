@@ -39,6 +39,9 @@ export function RunLiveMetrics({
       {state.status === 'ready' && state.value.frame.final && (
         <p role="status">Run finished: collecting results. These are the engine&rsquo;s last live figures.</p>
       )}
+      {state.status === 'ready' && state.value.frame.loadEnded && (
+        <p role="status">Load finished: wrapping up. These are the engine&rsquo;s last live figures.</p>
+      )}
       {state.status === 'ready' && <Latest frame={state.value.frame} k6={run.engine.id === 'k6'} />}
     </section>
   );

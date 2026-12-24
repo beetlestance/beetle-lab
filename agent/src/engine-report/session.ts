@@ -10,6 +10,8 @@ export class Session implements UploadBudget {
   lastContact = 0;
   uploading = false;
   frame: Uint8Array | undefined;
+  /** The engine said k6 sends no more load. */
+  loadEnded = false;
   readonly uploads: EngineLinkUpload[] = [];
   completion: { exitCode: number } | undefined;
   private charged = 0;
