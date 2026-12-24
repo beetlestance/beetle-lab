@@ -6,6 +6,8 @@ previous release.
 
 - The live page no longer shows a run as reconnecting when its load ends early in the drain and the target is cooling
   down. Where the page cannot tell that the load has ended, it now says that the quiet may be the cooldown.
+- Settings calls the run time of each level **Default run time**, not **Longest run allowed**, and says what the longest
+  run is.
 
 ## 3.14.0 — 2026-12-25
 

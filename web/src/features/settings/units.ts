@@ -26,8 +26,8 @@ export interface NumericCopy {
 /** Per-run budget rows, in the board's order. */
 export const budgetCopy: Record<keyof Budget, NumericCopy> = {
   timeoutMs: {
-    label: 'Longest run allowed',
-    help: 'Runs stop at this limit even if their plan is longer.',
+    label: 'Default run time',
+    help: 'What a run gets when it names no time. A longer load plan gets the time it needs.',
     unit: units.minutes,
   },
   memoryBytes: {

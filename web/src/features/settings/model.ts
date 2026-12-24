@@ -91,7 +91,13 @@ function numeric(id: string, copy: NumericCopy, leaf: NumericLeaf, data: Setting
 export const limitOrder = budgetOrder.filter((key) => key !== 'cpuMillis' && key !== 'memoryBytes');
 export function budgetRows(data: SettingsData): RowFacts[] {
   const leaves = data.effective.runDefaults.budget;
-  return limitOrder.map((key) => numeric(`budget.${key}`, budgetCopy[key], leaves[key], data));
+  return limitOrder.map((key) => {
+    const row = numeric(`budget.${key}`, budgetCopy[key], leaves[key], data);
+    if (key !== 'timeoutMs') return row;
+    // This row is a default, so say what the longest run is: the installation’s ceiling, its allowed maximum.
+    const longest = quantity(leaves[key].allowedRange.maximum, units.minutes);
+    return { ...row, help: `${row.help} No run here may take more than ${longest}.` };
+  });
 }
 
 /** The organization's CPU and memory cap; it defaults to the installation's shared pool. */

@@ -77,7 +77,7 @@ export function refusedRowText(row: RefusedRow): string {
     : 'Beetle did not accept this value. Nothing was saved.';
 }
 
-/** "Couldn’t save: Longest run allowed is outside the allowed range. Nothing was changed." */
+/** "Couldn’t save: Default run time is outside the allowed range. Nothing was changed." */
 export function refusalSummary(refused: readonly RefusedRow[], rows: ReadonlyMap<string, RowFacts>): string {
   const labels = refused.map((row) => rows.get(row.id)?.label ?? row.id);
   const subject = labels.join(' and ');
