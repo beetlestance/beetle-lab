@@ -4,6 +4,13 @@ previous release.
 
 ## Unreleased
 
+### Fixed
+
+- A suite page no longer gets an occasional `503 Storage unavailable` for the suite's required agent label while other
+  large reads are in progress; the request waits for its turn.
+- The backend log writes `agent_item_refused` once for an item and reason, then at most every 10 minutes, with
+  `repeats` counting the lines left out. A new reason is written at once.
+
 ## 3.11.0 — 2026-12-24
 
 ### Upgrading from 3.10.0

@@ -32,10 +32,34 @@ export class Backoff {
   }
 }
 
-/** A refusal in the log: the lane, what it concerned and a closed code, never a peer's text. */
+/** A refusal that goes on is written again only this often. */
+const REPEAT_MS = 10 * 60_000;
+const logged = new Map<string, { at: number; repeats: number }>();
+
+/** How many lines were left out since the last one for this refusal, or null to leave this one out too. */
+function leftOut(key: string): number | null {
+  const last = logged.get(key);
+  const now = performance.now();
+  if (last && now - last.at < REPEAT_MS) {
+    last.repeats += 1;
+    return null;
+  }
+  logged.delete(key);
+  logged.set(key, { at: now, repeats: 0 });
+  if (logged.size > LIMIT) logged.delete(logged.keys().next().value!);
+  return last?.repeats ?? 0;
+}
+
+/**
+ * A refusal in the log: the lane, what it concerned and a closed code, never a peer's text. The first
+ * one for a lane, subject and code is written at once; its repeats are counted into a later line.
+ */
 export function logRefusal(lane: string, subject: Record<string, string>, error: unknown, retryMs: number): void {
   const code = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
   const line = { component: 'backend', event: 'agent_item_refused', lane, ...subject };
   const known = typeof code === 'string' ? code.slice(0, 64) : 'invalid_reply';
-  process.stderr.write(`${JSON.stringify({ ...line, code: known, retryMs })}\n`);
+  const repeats = leftOut(JSON.stringify([lane, subject, known]));
+  if (repeats === null) return;
+  const counted = repeats > 0 ? { repeats } : {};
+  process.stderr.write(`${JSON.stringify({ ...line, code: known, retryMs, ...counted })}\n`);
 }
