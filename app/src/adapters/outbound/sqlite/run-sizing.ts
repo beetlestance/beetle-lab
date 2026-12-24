@@ -71,20 +71,16 @@ export function sizeNewRun(input: {
 
 /** A retry copies the earlier run's limits, so say which one a since lowered ceiling no longer allows. */
 function requireStillAllowed(source: Run, allowed: Allowed): void {
-  const over = (name: string, had: number, limit: number, path: string): RunProblem[] =>
-    had > limit
-      ? [
-          {
-            code: path === '/budget/timeoutMs' ? 'duration_limit' : 'output_limit',
-            path,
-            message: `The earlier run reserved ${had} ${name}; a run here may now have ${limit}`,
-          },
-        ]
-      : [];
-  const problems = [
-    ...over('ms of time', source.budget.timeoutMs, allowed.ceilings.timeoutMs, '/budget/timeoutMs'),
-    ...over('bytes of output', source.budget.outputBytes, allowed.outputBytes, '/budget/outputBytes'),
-  ];
+  const problems: RunProblem[] = [];
+  const over = (code: 'duration_limit' | 'output_limit', path: string, had: string, now: string) =>
+    problems.push({ code, path, message: `The earlier run reserved ${had}; a run here may now have ${now}` });
+  const seconds = (ms: number) => `${Math.ceil(ms / 1000)} s of time`;
+  const mib = (bytes: number) => `${Math.ceil(bytes / 1_048_576)} MiB of output`;
+  const { timeoutMs, outputBytes } = source.budget;
+  const time = allowed.ceilings.timeoutMs;
+  if (timeoutMs > time) over('duration_limit', '/budget/timeoutMs', seconds(timeoutMs), seconds(time));
+  if (outputBytes > allowed.outputBytes)
+    over('output_limit', '/budget/outputBytes', mib(outputBytes), mib(allowed.outputBytes));
   if (problems.length) throw new RunRefused(problems);
 }
 
