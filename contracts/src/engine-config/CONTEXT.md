@@ -10,6 +10,7 @@ collisions, provider/path incompatibility and unknown fields. Bound 128 KiB befo
 traversal accommodates maximum escaped versions. Snapshot/freeze prevents mutation;
 no secret lookup, resolved value, digest of secret content or filesystem/network I/O.
 k6-inputs.ts counts the input bytes one run loads; the store and the suite editor share its limit.
+The editor's part validators (k6-draft) are compiled ahead for the browser, whose CSP forbids compiling.
 Application Offer construction and the staged engine wrapper share this translator.
 Checks: contracts/src/engine-config and engines/k6/test/secret-bindings.test.ts.
 

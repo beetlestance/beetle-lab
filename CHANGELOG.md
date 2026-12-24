@@ -4,6 +4,21 @@ previous release.
 
 ## Unreleased
 
+## 3.12.1 — 2026-12-24
+
+### Upgrading from 3.12.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change. Coming from an older release, follow the steps for 3.12.0 too.
+- Remote agents of 3.12.0 keep working; update them when convenient.
+
+### Fixed
+
+- The suite editor can save suites with secrets or datasets. The page's security policy stopped the editor's own check
+  from running, so it said that each secret or dataset was not valid. Saving through the API was not affected.
+
 ## 3.12.0 — 2026-12-24
 
 ### Upgrading from 3.11.0
