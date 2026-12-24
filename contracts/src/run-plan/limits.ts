@@ -1,7 +1,14 @@
-import type { Run } from '@beetle/contracts/api';
-import { HISTORY_LIMIT_BYTES, megabytesDown, megabytesUp } from '@beetle/contracts/run-plan';
-import type { PlanEstimate } from '@beetle/contracts/run-plan';
-import type { RunProblem } from '../environments/index.js';
+/** Decision 036, amended: the time and output a run reserves, and why a start is refused for its size. */
+import type { Run, RunProblem } from '../api/index.js';
+import { recordingBytes } from '../recordings/index.js';
+import type { RecordingChoice, RecordingPaths } from '../recordings/index.js';
+import { estimatePlan, HISTORY_LIMIT_BYTES } from './estimate.js';
+import type { PlanEstimate } from './estimate.js';
+import { planNeeds } from './needs.js';
+import { megabytesDown, megabytesUp } from './units.js';
+
+/** How a refusal for a run's size opens, at the start and before it. */
+export const CANNOT_START_AS_PLANNED = 'The run cannot start as planned';
 
 type Source = NonNullable<Run['sizing']>['timeoutMs'];
 export interface SizedLimit {
@@ -76,4 +83,29 @@ export function sizeOutput(
     ? historyWarning()
     : `If the plan runs its full length, its chart history may not fit ${megabytesDown(allowed)} of output and the run stops early`;
   return { value, source, warning };
+}
+
+export interface TimeAndOutput {
+  readonly timeoutMs: number;
+  readonly outputBytes: number;
+}
+
+/**
+ * Both limits of one start, from the plan in `config`. `defaults` are the settings' run defaults and `allowed` the
+ * most a run here may have. The server's start, its preview and the start dialog all judge with this.
+ */
+export function sizeLimits(input: {
+  config: Readonly<Record<string, unknown>>;
+  choice: RecordingChoice | undefined;
+  requested: Partial<TimeAndOutput> | undefined;
+  defaults: TimeAndOutput;
+  allowed: TimeAndOutput;
+}) {
+  const { config, requested, defaults, allowed } = input;
+  const plan = estimatePlan(planNeeds(config), config.targetSampling !== undefined);
+  const time = sizeTimeout(plan, requested?.timeoutMs, defaults.timeoutMs, allowed.timeoutMs);
+  const recordings = recordingBytes(config.recordings as RecordingPaths | undefined, input.choice);
+  const output = sizeOutput(plan, requested?.outputBytes, defaults.outputBytes, allowed.outputBytes, recordings);
+  const problems = [time, output].flatMap((limit) => (limit.problem ? [limit.problem] : []));
+  return { plan, time, output, problems };
 }

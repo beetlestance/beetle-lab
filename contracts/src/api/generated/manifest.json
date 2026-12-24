@@ -53,7 +53,7 @@
     "api/v2/settings-overrides.schema.json": "29312dfd966ae066436e862f3eb0173039d437cd5fbb8ba35a53d1a2e2b6b806",
     "api/v2/settings-values.schema.json": "8667e85b8eee09e3dfc930902805aa4225a721fe8c022a39d372d7fc6f8cdd13",
     "api/v2/settings.schema.json": "aaf9c415020b25b04bce515956e2077bb74f15614a04c137d6211a345c1ec2f8",
-    "api/v2/suite-environments.schema.json": "dc6c51d3ee9913fb05b599a53a820145184eb9fed2fc03f2182bb36c4a6b1d51",
+    "api/v2/suite-environments.schema.json": "2d53550da607aba1df99fda31dec7a0129f40f74ac0ccab0db5675302d5029ac",
     "api/v2/suite-listing.schema.json": "2aba95e18b1ab3d205d5e2a7590ad0d73fa0c3c59cf111845e08b5585117199b",
     "api/v2/suite-requests.schema.json": "0b189fd55b3562beae194eeffe0745018510482d8dc2a7bf3f3c25b2974d5193",
     "api/v2/suite.schema.json": "a973b1ee20c7be249759ed471a2784a2c203f8509864b2bf3f418861c5fee895",

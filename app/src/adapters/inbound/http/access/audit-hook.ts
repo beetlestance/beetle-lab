@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { AccessStore, Actor } from '../../../../ports/access.js';
+import { logRepeated } from '../../../../application/backoff/index.js';
 import { auditDetailOf, principalOf } from './context.js';
 import { enforceBody } from './enforce.js';
 import { AUDITED_SESSION, routeNeed, SELF_AUDITED } from '@beetle/contracts/api';
@@ -62,6 +63,13 @@ function workspaceOf(params: Record<string, unknown> | undefined): string | null
   const id = typeof params?.workspaceId === 'string' ? params.workspaceId.toLowerCase() : '';
   return UUID.test(id) ? id : null;
 }
+/** The server has no request logger, so this writes the line itself: the operation and a closed code only. */
+function logUnwritten(operation: string, error: unknown, requestId: string): void {
+  const own: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
+  const code = typeof own === 'string' && /^[a-z_]{1,64}$/.test(own) ? own : 'unknown';
+  const line = { component: 'backend', event: 'audit_write_failed', operation, code, requestId };
+  logRepeated(JSON.stringify([line.event, operation, code]), line);
+}
 function recordChange(store: AccessStore) {
   return async (request: FastifyRequest, reply: FastifyReply, payload: unknown): Promise<unknown> => {
     const found = auditable(request, reply);
@@ -87,11 +95,11 @@ function recordChange(store: AccessStore) {
         },
         new Date().toISOString(),
       );
-    } catch {
+    } catch (error) {
       // Fail closed: the caller must not take an unaudited change for a normal success. The change itself is already
       // committed (the store has no shared transaction with the route), so the answer says the record is missing.
       const requestId = randomUUID();
-      request.log.error({ code: 'audit_write_failed', requestId }, 'Audit row not written');
+      logUnwritten(found.name, error, requestId);
       reply.code(503);
       return JSON.stringify({
         code: 'storage_unavailable',

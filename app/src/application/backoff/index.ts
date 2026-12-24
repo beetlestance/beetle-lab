@@ -51,6 +51,17 @@ function leftOut(key: string): number | null {
 }
 
 /**
+ * A backend log line for a fault that can recur. The first one for a key is written at once; its
+ * repeats are counted into a later line. The line holds fixed names and closed codes only.
+ */
+export function logRepeated(key: string, line: Record<string, unknown>): void {
+  const repeats = leftOut(key);
+  if (repeats === null) return;
+  const counted = repeats > 0 ? { repeats } : {};
+  process.stderr.write(`${JSON.stringify({ ...line, ...counted })}\n`);
+}
+
+/**
  * A refusal in the log: the lane, what it concerned and a closed code, never a peer's text. The first
  * one for a lane, subject and code is written at once; its repeats are counted into a later line.
  */
@@ -58,8 +69,5 @@ export function logRefusal(lane: string, subject: Record<string, string>, error:
   const code = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
   const line = { component: 'backend', event: 'agent_item_refused', lane, ...subject };
   const known = typeof code === 'string' ? code.slice(0, 64) : 'invalid_reply';
-  const repeats = leftOut(JSON.stringify([lane, subject, known]));
-  if (repeats === null) return;
-  const counted = repeats > 0 ? { repeats } : {};
-  process.stderr.write(`${JSON.stringify({ ...line, code: known, retryMs, ...counted })}\n`);
+  logRepeated(JSON.stringify([lane, subject, known]), { ...line, code: known, retryMs });
 }

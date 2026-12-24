@@ -39,10 +39,10 @@ function memoryKilled(run: Pick<Run, 'reason'>, exit: Timeline['exit']): boolean
   return exit?.oomKilled === true || exit?.reason === 'memory_limit' || run.reason === 'memory_limit';
 }
 
-/** "peak 511.4 MB of 512 MB", or the budget alone when no sample was recorded. */
+/** "peak 511.4 MB of its 512 MB budget", or the budget alone when no sample was recorded. */
 export function memoryFigures(stop: Extract<EngineStop, { kind: 'memory' }>): string {
   const budget = formatBytes(stop.budgetBytes) ?? `${stop.budgetBytes} bytes`;
-  const peak = formatBytes(stop.peakBytes);
+  const peak = formatBytes(stop.peakBytes, stop.budgetBytes);
   return peak ? `peak ${peak} of its ${budget} budget` : `${budget} budget`;
 }
 

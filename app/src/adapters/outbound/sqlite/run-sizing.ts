@@ -1,11 +1,18 @@
-import { recordingBytes } from '@beetle/contracts/recordings';
-import type { RecordingChoice, RecordingPaths } from '@beetle/contracts/recordings';
+import type { RecordingChoice } from '@beetle/contracts/recordings';
 import type { Budget, Run } from '@beetle/contracts/api';
 import type { RunProblem } from '../../../domain/environments/index.js';
-import { estimatePlan, megabytesDown, megabytesUp, planNeeds } from '@beetle/contracts/run-plan';
-import type { PlanEstimate } from '@beetle/contracts/run-plan';
-import { sizeOutput, sizeRun, sizeTimeout } from '../../../domain/settings/index.js';
-import type { RunUsage, SizedLimit } from '../../../domain/settings/index.js';
+import {
+  estimatePlan,
+  megabytesDown,
+  megabytesUp,
+  planNeeds,
+  sizeLimits,
+  sizeOutput,
+  sizeTimeout,
+} from '@beetle/contracts/run-plan';
+import type { PlanEstimate, SizedLimit } from '@beetle/contracts/run-plan';
+import { sizeRun } from '../../../domain/settings/index.js';
+import type { RunUsage } from '../../../domain/settings/index.js';
 import { RunRefused } from './protocol.js';
 
 type Config = Record<string, unknown>;
@@ -15,6 +22,36 @@ export interface Allowed {
   readonly ceilings: Budget;
   readonly defaults: Budget;
   readonly outputBytes: number;
+}
+
+/** The most a run here may have: the per-run ceilings, and for output the shared pool too. */
+export function allowedLimits(
+  resolved: { readonly ceilings: Budget; readonly defaults: { readonly budget: Budget } },
+  pool: { readonly outputBytes: number },
+): Allowed {
+  return {
+    ceilings: resolved.ceilings,
+    defaults: resolved.defaults.budget,
+    outputBytes: Math.min(resolved.ceilings.outputBytes, pool.outputBytes),
+  };
+}
+function limitsFor(
+  config: Config,
+  choice: RecordingChoice | undefined,
+  requested: Partial<Budget> | undefined,
+  allowed: Allowed,
+) {
+  return sizeLimits({
+    config,
+    choice,
+    requested,
+    defaults: allowed.defaults,
+    allowed: { timeoutMs: allowed.ceilings.timeoutMs, outputBytes: allowed.outputBytes },
+  });
+}
+/** What a start with these choices would be refused for, on size. */
+export function sizeProblems(...input: Parameters<typeof limitsFor>): RunProblem[] {
+  return limitsFor(...input).problems;
 }
 
 function estimate(config: Config): PlanEstimate {
@@ -39,7 +76,7 @@ export function sizeNewRun(input: {
   revisionId: string;
 }) {
   const { requested, allowed, config } = input;
-  const plan = estimate(config);
+  const { plan, time, output } = limitsFor(config, input.choice, requested, allowed);
   const capacity = sizeRun({
     capacity: input.capacity,
     ceilings: allowed.ceilings,
@@ -50,15 +87,6 @@ export function sizeNewRun(input: {
     estimate: plan,
     comparable: input.history[0]?.revisionId === input.revisionId,
   });
-  const time = sizeTimeout(plan, requested?.timeoutMs, allowed.defaults.timeoutMs, allowed.ceilings.timeoutMs);
-  const recordings = recordingBytes(config.recordings as RecordingPaths | undefined, input.choice);
-  const output = sizeOutput(
-    plan,
-    requested?.outputBytes,
-    allowed.defaults.outputBytes,
-    allowed.outputBytes,
-    recordings,
-  );
   accept(time, output);
   const sizing: Sizing = {
     ...capacity.sources,

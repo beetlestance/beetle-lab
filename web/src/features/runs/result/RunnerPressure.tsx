@@ -15,7 +15,7 @@ function usePressure(run: Run): RunnerPressure | null {
 }
 
 function memoryLine(p: RunnerPressure): string {
-  return `${formatBytes(p.peakMemoryBytes)} of its ${formatBytes(p.memoryBudgetBytes)} memory budget`;
+  return `${formatBytes(p.peakMemoryBytes, p.memoryBudgetBytes)} of its ${formatBytes(p.memoryBudgetBytes)} memory budget`;
 }
 
 /**

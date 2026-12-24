@@ -29,5 +29,3 @@ export { resolveCapacity, sizeRun, requestLimits, capacityKeys, HISTORY_RUNS } f
 export type { OrganizationCapacity, ResolvedCapacity, RunUsage, RunSizing, PlanDemand } from './capacity.js';
 export { runUsage } from './usage.js';
 export type { ResourceSample } from './usage.js';
-export { sizeOutput, sizeTimeout } from './plan-size.js';
-export type { SizedLimit } from './plan-size.js';

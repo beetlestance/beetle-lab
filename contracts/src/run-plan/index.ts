@@ -7,3 +7,5 @@ export type { PlanEstimate } from './estimate.js';
 export { outputFilled } from './filled.js';
 export type { OutputFilled } from './filled.js';
 export { megabytesDown, megabytesUp } from './units.js';
+export { CANNOT_START_AS_PLANNED, sizeLimits, sizeOutput, sizeTimeout } from './limits.js';
+export type { SizedLimit, TimeAndOutput } from './limits.js';

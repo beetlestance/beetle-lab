@@ -52,16 +52,25 @@ export function formatPercent(ratio: number | null | undefined): string | null {
   return `${decimal.format(ratio * 100)}%`;
 }
 
-const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
-export function formatBytes(bytes: number | null | undefined): string | null {
+const decimalUnits = { step: 1000, names: ['B', 'KB', 'MB', 'GB', 'TB'] };
+const binaryUnits = { step: 1024, names: ['B', 'KiB', 'MiB', 'GiB', 'TiB'] };
+/** A limit set in binary units: whole mebibytes and not whole decimal megabytes. */
+const isBinary = (bytes: number) => bytes > 0 && bytes % 1_048_576 === 0 && bytes % 1_000_000 !== 0;
+
+/**
+ * Decimal units, as limits are typed and the server words them. A size that is whole in binary
+ * units reads as Settings shows it, "512 MiB"; `limit` puts a measured figure in its limit's units.
+ */
+export function formatBytes(bytes: number | null | undefined, limit?: number): string | null {
   if (bytes === null || bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return null;
+  const { step, names } = isBinary(limit ?? bytes) ? binaryUnits : decimalUnits;
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
+  while (value >= step && unit < names.length - 1) {
+    value /= step;
     unit++;
   }
-  return `${unit === 0 ? integer.format(value) : decimal.format(Math.round(value * 10) / 10)} ${units[unit]}`;
+  return `${unit === 0 ? integer.format(value) : decimal.format(value)} ${names[unit]}`;
 }
 
 /** "2.65 CPU and 7.8 GB": the CPU and memory of a run, or the most an agent holds for one. */

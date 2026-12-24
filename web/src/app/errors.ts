@@ -1,4 +1,5 @@
-import { formatBytes, runSize } from '../features/run-results/format.js';
+import { megabytesDown, megabytesUp } from '@beetle/contracts/run-plan';
+import { runSize } from '../features/run-results/format.js';
 import type { ApiClientFailure, ApiClientResult } from '@beetle/contracts/api';
 
 export class ApiFailure extends Error {
@@ -38,7 +39,7 @@ const paused: Partial<Record<string, string>> = {
 function protocolText(protocol: NonNullable<ApiClientFailure['protocol']>): string {
   const { message, outputRoom: room, largestRun: largest, problems } = protocol;
   if (room)
-    return `${message}. This run needs ${formatBytes(room.neededBytes)} of output space and ${formatBytes(room.allowedBytes)} is allowed. Record less, or raise the output limit.`;
+    return `${message}. This run needs ${megabytesUp(room.neededBytes)} of output space and ${megabytesDown(room.allowedBytes)} is allowed. Record less, or raise the output limit.`;
   if (largest)
     return `${message}. The largest has ${runSize(largest)}. Start a new run from the suite, which is sized to fit, or connect or relabel a larger agent.`;
   return problems?.length ? problemText(message, problems) : message;
