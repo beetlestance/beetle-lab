@@ -17,6 +17,14 @@ export type RunSnapshotProps = { run: Run; scope: Run['scope']; runId: string };
  * The pre-redesign run body shared by the live and result views. Wave 1 packages
  * D (live/) and E (result/) replace their use of it with their own layouts.
  */
+const sizeSources = {
+  requested: 'as asked',
+  isolated: 'isolated run',
+  history: 'from recent runs',
+  estimated: 'from the load plan',
+  default: 'default',
+};
+
 export function RunSnapshot({ run, scope, runId }: RunSnapshotProps) {
   return (
     <RunReads key={`${scope.organizationId}/${scope.workspaceId}/${runId}/${run.activeAttemptId}`}>
@@ -128,9 +136,20 @@ function RunExecutionFacts({ run }: { run: Run }) {
       {budgetFields.map(([key, label]) => (
         <div key={key}>
           <dt>{label}</dt>
-          <dd>{run.budget[key]}</dd>
+          <dd>
+            {run.budget[key]}
+            {key !== 'pids' && run.sizing ? ` (${sizeSources[run.sizing[key]]})` : null}
+          </dd>
         </div>
       ))}
+      {run.sizing?.warnings.length ? (
+        <div>
+          <dt>Sizing warnings</dt>
+          {run.sizing.warnings.map((warning) => (
+            <dd key={warning}>{warning}</dd>
+          ))}
+        </div>
+      ) : null}
       <div>
         <dt>Settings versions</dt>
         <dd>

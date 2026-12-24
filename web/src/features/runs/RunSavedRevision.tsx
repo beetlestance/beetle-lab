@@ -7,7 +7,7 @@ import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
 import { QueryState } from '../../components/QueryState.js';
-import { budgetFields, captureRequest, initialValues } from '../execution-request/index.js';
+import { budgetFields, captureRequest, initialValues, namedLimits } from '../execution-request/index.js';
 import { useSubmission } from './useSubmission.js';
 import './runs.css';
 
@@ -88,7 +88,7 @@ function SubmissionForm({
     try {
       const body = captureRequest({ revision, settings, values, requestId: crypto.randomUUID() });
       setError(null);
-      void submit.send(body);
+      void submit.send(namedLimits(body, settings));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Check the entered values.');
     }
@@ -98,6 +98,7 @@ function SubmissionForm({
       <h2 id={`${id}-title`}>Submit saved revision {revision.ordinal}</h2>
       <p className="number">{revision.id}</p>
       <p>The saved revision is immutable. Engine validation remains pending after queueing.</p>
+      <p>Beetle sizes the limits you leave as they are for this suite's load plan.</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();

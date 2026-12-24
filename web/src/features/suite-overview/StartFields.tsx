@@ -4,11 +4,12 @@ import { Button } from '../../components/Button.js';
 import { Select, TextInput } from '../../components/Fields.js';
 import type { RunValues } from '../execution-request/index.js';
 import { LoadShape } from './LoadShape.js';
+import type { PlannedLimits } from './planned.js';
 import { clock, planSummary } from './plan.js';
 import type { FriendlyKey } from './budget.js';
 import {
   budgetError,
-  budgetSentence,
+  bytes,
   defaultBudget,
   friendly,
   friendlyValues,
@@ -58,7 +59,7 @@ export function BudgetFacts({
   change,
   target,
   revision,
-  limitMs,
+  limits,
 }: {
   settings: WorkspaceSettings;
   workspaceName: string;
@@ -66,20 +67,21 @@ export function BudgetFacts({
   change: () => void;
   target: string | null;
   revision: SuiteRevision | undefined;
-  limitMs: number;
+  limits: PlannedLimits;
 }) {
   const total = useMemo(() => (revision ? planSummary(revision.config).totalMs : null), [revision]);
   return (
     <dl className="start-run-facts">
       <dt>Length</dt>
-      <dd>{lengthText(total, limitMs)}</dd>
+      <dd>{lengthText(total, limits.timeoutMs.value)}</dd>
       <dt>Limits</dt>
       <dd>
+        {outputText(limits.outputBytes)}; {timeText(limits.timeoutMs)}.{' '}
         {changing ? (
-          'Set for this run only. Settings stay as they are.'
+          'What you type is for this run only. Settings stay as they are.'
         ) : (
           <>
-            {budgetSentence(defaultBudget(settings))}, {sourceText(settings, workspaceName)}.{' '}
+            {defaultBudget(settings).pids.toLocaleString('en-US')} processes, {sourceText(settings, workspaceName)}.{' '}
             <Button variant="text" size="sm" onClick={change}>
               Change for this run
             </Button>
@@ -87,7 +89,7 @@ export function BudgetFacts({
         )}
       </dd>
       <dt>CPU and memory</dt>
-      <dd>Sized by Beetle from this suite’s recent runs, within the organization’s capacity.</dd>
+      <dd>Sized by Beetle from this suite’s recent runs and load plan, within the organization’s capacity.</dd>
       <dt>Target</dt>
       <dd className="number">{target ?? (revision?.environments ? 'Set by the environment' : 'Unknown')}</dd>
     </dl>
@@ -132,6 +134,9 @@ export function budgetErrors(
     result[field.key] = budgetError(field.key, text[field.key], ranges[field.key].allowedRange);
   return result;
 }
+const origin = { you: 'set by you', plan: 'sized for this plan', settings: 'the default' };
+const outputText = (limit: PlannedLimits['outputBytes']) => `${bytes(limit.value)} output, ${origin[limit.from]}`;
+const timeText = (limit: PlannedLimits['timeoutMs']) => `${limitText(limit.value)} time limit, ${origin[limit.from]}`;
 function lengthText(totalMs: number | null, limitMs: number): string {
   const limit = Number.isSafeInteger(limitMs) && limitMs > 0 ? limitText(limitMs) : null;
   if (totalMs === null) return `Depends on the target.${limit ? ` The run stops at the ${limit} limit.` : ''}`;

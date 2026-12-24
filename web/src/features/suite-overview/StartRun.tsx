@@ -10,12 +10,13 @@ import { Dialog } from '../../components/Dialog.js';
 import { Checkbox, Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import type { RunValues } from '../execution-request/index.js';
-import { captureRequest, initialValues, sizedByBeetle } from '../execution-request/index.js';
+import { captureRequest, initialValues, namedLimits } from '../execution-request/index.js';
 import { useWriteLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
 import { RecordingFields, useRecordings } from './RecordingChoice.js';
+import { plannedLimits } from './planned.js';
 import { EnvironmentChoice } from './EnvironmentChoice.js';
 import { useStartEnvironment } from './useStartEnvironment.js';
 import type { StartEnvironment } from './useStartEnvironment.js';
@@ -134,7 +135,7 @@ function StartForm({
         <BudgetFacts
           settings={settings}
           revision={revision.data}
-          limitMs={Number(draft.budget.timeoutMs)}
+          limits={plannedLimits(revision.data, settings, draft.budget)}
           workspaceName={workspaceName}
           changing={changing}
           change={() => setChanging(true)}
@@ -168,7 +169,7 @@ function requestFor(
   note: string,
   runOn: ReturnType<typeof useRunOn>['choice'],
 ) {
-  const body = sizedByBeetle(captureRequest({ ...input, requestId: crypto.randomUUID() }));
+  const body = namedLimits(captureRequest({ ...input, requestId: crypto.randomUUID() }), input.settings);
   if (note.trim()) body.note = note;
   if (runOn) body.runOn = runOn;
   return body;

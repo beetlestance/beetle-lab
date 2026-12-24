@@ -66,6 +66,9 @@ What is new: secrets for environments, exports of large suites, and storage that
 
 ### Added
 
+- Run limits are sized from the load plan when the request names none: CPU, memory, time and chart-history space. A
+  plan that cannot finish, or keep its history, within the ceilings is refused before it starts, and the run says where
+  each limit came from.
 - The agent logs why a run is waiting for admission each time the reason changes.
 
 ## 3.11.0 — 2026-12-24

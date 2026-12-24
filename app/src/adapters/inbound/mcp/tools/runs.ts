@@ -29,7 +29,7 @@ export const runTools: readonly Tool[] = [
     needs: 'run',
     title: 'Start a run',
     description:
-      "Starts a load test of a saved revision: it sends real traffic to the target in that revision, or for a revision with environments to the chosen environment's address (see preview_run). Only test a target the user has named. Protected environments refuse tokens. Uses the workspace default engine profile and a parallel run unless told otherwise. A local address such as host.docker.internal means the machine of the agent that runs it: to test the user's own machine, name their agent in runOn (list_run_agents).",
+      "Starts a load test of a saved revision: it sends real traffic to the target in that revision, or for a revision with environments to the chosen environment's address (see preview_run). Only test a target the user has named. Protected environments refuse tokens. Uses the workspace default engine profile and a parallel run unless told otherwise. Leave budget out: limits are sized from the plan and the suite's runs, and the reply's sizing says where each came from and warns of anything that may fall short. A local address such as host.docker.internal means the machine of the agent that runs it: to test the user's own machine, name their agent in runOn (list_run_agents).",
     inputSchema: input(
       {
         ...WORKSPACE,
