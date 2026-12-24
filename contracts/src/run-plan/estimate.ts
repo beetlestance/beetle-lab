@@ -30,8 +30,8 @@ export const PLAN_COSTS = Object.freeze({
   leastOverheadMs: 2000,
 });
 
-/** The most chart history the engine keeps: its execute phase's 16 MiB less its other shares. */
-export const HISTORY_LIMIT_BYTES = 12 * MiB;
+/** The most chart history the engine keeps of a run with a sampled target (engines/k6/wrapper/attempt/reservation.ts). */
+export const HISTORY_LIMIT_BYTES = 30 * MiB;
 /** Shares the engine takes before history (engines/k6/wrapper/attempt/reservation.ts). */
 const OUTPUT_FIXED_BYTES = 5 * MiB;
 const TARGET_BYTES = 2 * MiB;

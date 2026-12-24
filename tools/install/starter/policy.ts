@@ -3,6 +3,7 @@ import type { ProvisionRequest } from '../types.js';
 import { digest } from '../src/capture.js';
 import { machineShare, SHARE_STEP } from '../capacity/share.js';
 import type { DaemonTotals } from '../capacity/share.js';
+import { DEFAULT_RUN_TIMEOUT_MS, LONG_RUN } from './long-runs.js';
 
 const MiB = 1_048_576;
 const reserve = { cpuMillis: 250, memoryBytes: 128 * MiB, pids: 16, outputBytes: 0, stagingBytes: 0 };
@@ -10,10 +11,10 @@ const controlReserve = { cpuMillis: 3100, memoryBytes: 832 * MiB, pids: 192, out
 const starterShare = { cpuMillis: 2000, memoryBytes: 1024 * MiB };
 /**
  * What one run reserves by default. Measured on local Docker, a k6 run peaked at 43 PIDs and wrote
- * about 1 MiB in 3 minutes (5.7 KiB/s, about 1.7 MiB over the 5-minute limit), so these leave
- * headroom and the pool fits several runs. The per-run ceilings below stay at 128 PIDs and 64 MiB.
+ * about 1 MiB in 3 minutes (5.7 KiB/s, about 1.7 MiB in 5 minutes), so these leave
+ * headroom and the pool fits several runs. The per-run ceilings below are higher, for long runs.
  */
-const runReservation = { pids: 64, outputBytes: 16 * MiB };
+const runReservation = { pids: 64, outputBytes: 16 * MiB, timeoutMs: DEFAULT_RUN_TIMEOUT_MS };
 
 /**
  * Shipped editable policy. With measured Docker totals (decision 036) the CPU and memory
@@ -31,7 +32,7 @@ export function starterPolicy(
   const ceiling = {
     cpuMillis: Math.min(1000, share.cpuMillis),
     memoryBytes: Math.min(512 * MiB, share.memoryBytes),
-    ...{ pids: 128, timeoutMs: 300_000, outputBytes: 64 * MiB },
+    ...{ pids: 128, timeoutMs: LONG_RUN.timeoutMs, outputBytes: LONG_RUN.runOutputBytes },
   };
   const budget = { ...ceiling, ...runReservation };
   const ceilings = measured ? { ...ceiling, ...share } : { ...ceiling };
@@ -56,13 +57,13 @@ export function starterPolicy(
         cpuMillis: ceilings.cpuMillis,
         memoryBytes: ceilings.memoryBytes,
         pids: 128,
-        outputBytes: 64 * MiB,
+        outputBytes: LONG_RUN.runOutputBytes,
         stagingBytes: 64 * MiB,
       },
       controlReserve: { ...controlReserve },
       headroom: { ...reserve },
       maxConcurrent: 64, // no count limit of its own; the resource queues decide (decision 063)
-      maxTimeoutMs: 300_000,
+      maxTimeoutMs: LONG_RUN.timeoutMs,
       observationTtlMs: 1000,
       requiredSensors: [],
     },
@@ -93,6 +94,7 @@ export function starterPolicy(
           phase,
           timeoutMs: phase === 'execute' || phase === 'prepare' ? budget.timeoutMs : 5000,
           workUnits: 100,
+          // An engine lets execute follow the run's own time and output; only engines before that read these.
           outputBytes: phase === 'execute' ? budget.outputBytes : 4 * MiB,
         })),
         entrypoint: { executable: 'node', arguments: ['/beetle/bootstrap/main.js'] },

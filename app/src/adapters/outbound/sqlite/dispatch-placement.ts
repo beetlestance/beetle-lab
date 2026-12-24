@@ -166,7 +166,11 @@ export class Placement {
   }
   /** A fitting reason from a connected agent says more than another agent being offline. */
   private explain(row: DispatchFact, reasons: readonly DispatchBlockReason[]): DispatchBlockReason {
-    const found = reasons.find((reason) => reason !== 'capacity_unknown') ?? reasons[0];
+    // An agent whose limits are below the run's says nothing about why it waits for one that allows it.
+    const found =
+      reasons.find((reason) => reason !== 'capacity_unknown' && reason !== 'per_run_ceiling') ??
+      reasons.find((reason) => reason !== 'capacity_unknown') ??
+      reasons[0];
     if (found === undefined) return absent(this.db, this.demand(row.run_id));
     return found === 'capacity_unknown' && this.demand(row.run_id).choice?.kind === 'agent'
       ? 'chosen_agent_offline'

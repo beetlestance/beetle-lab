@@ -53,7 +53,8 @@ const capacityReasons: Record<NonNullable<RunQueueStatus['capacityBlockReason']>
   capacity_unknown:
     'Waiting for a current capacity reading from the agent. An agent on another release than Beetle Lab never sends a usable one: update it (Agents shows its release).',
   profile_unavailable: 'The requested engine profile is not currently available.',
-  per_run_ceiling: 'This run exceeds the current per-run resource limit. Review installation capacity and settings.',
+  per_run_ceiling:
+    'This run needs more time, output or resources than the agent allows. Update that agent, or review installation capacity and settings.',
   budget_unavailable: 'Waiting for enough capacity in the execution pool.',
   staging_unavailable: 'Waiting for enough engine staging space.',
   storage_unavailable: 'Waiting for enough storage capacity.',
