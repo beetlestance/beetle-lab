@@ -1,7 +1,7 @@
 import { encodeJson } from '@beetle/contracts';
 import type { Environment } from '@beetle/contracts/api';
 import { foldedName, nextVersion, requireRule } from '../../../../domain/namespaces/index.js';
-import { canonicalSettings, isProtected, valueIssues } from '../../../../domain/environments/index.js';
+import { canonicalSettings, clip, isProtected, valueIssues } from '../../../../domain/environments/index.js';
 import type { EnvironmentSettings } from '../../../../domain/environments/index.js';
 import { actingCaller, actingPerson } from '../access/attribution.js';
 import type { SqlConnection } from '../connection.js';
@@ -27,7 +27,7 @@ function savedBy({ db, administrator }: ChangeContext): string {
       ? 'SELECT coalesce(name,email) who FROM access_users WHERE id=?'
       : 'SELECT name who FROM access_service_accounts WHERE id=?';
   const who = db.prepare(query).get(caller.id)?.who;
-  return (typeof who === 'string' ? who : caller.id).replace(/\p{Cc}/gu, ' ').slice(0, 128);
+  return clip((typeof who === 'string' ? who : caller.id).replace(/\p{Cc}/gu, ' '), 128);
 }
 /** Only a person changes a protected environment, or turns protection on or off. */
 export function requirePerson(...settings: readonly { type: EnvironmentSettings['type']; confirm: boolean }[]): void {

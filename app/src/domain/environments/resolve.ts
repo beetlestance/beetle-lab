@@ -16,6 +16,8 @@ export interface ResolveInput {
   /** Everything but the suite's own values, which come from the part. */
   readonly levels: Omit<LevelValues, 'suite'>;
   readonly secrets: { organization: readonly SecretReference[]; workspace: readonly SecretReference[] };
+  /** What is wrong with the shared setup's shape, values aside; a save that has checked it leaves this out. */
+  readonly shape?: (config: Config) => RunProblem[];
 }
 export interface Resolution {
   /** The configuration an agent runs: an ordinary k6 configuration. Meaningful only without problems. */
@@ -27,6 +29,18 @@ export interface Resolution {
   readonly files: SuiteFile[];
   /** How much filling it took, as JSON bytes; a save counts these across its environments. */
   readonly bytes: number;
+}
+/** What a preview shows and a run keeps of the values it used. */
+const VALUES_USED = 256;
+const VALUES_BYTES = 262_144;
+function heldValues(used: readonly RunValue[]): { values: RunValue[]; problems: RunProblem[] } {
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  const fit = used.findIndex((value) => (bytes += encoder.encode(JSON.stringify(value)).length) > VALUES_BYTES);
+  const values = used.slice(0, Math.min(VALUES_USED, fit < 0 ? used.length : fit));
+  if (values.length === used.length) return { values, problems: [] };
+  const message = `A configuration may use at most ${VALUES_USED} values, adding up to ${VALUES_BYTES / 1024} KiB`;
+  return { values, problems: [problem('config_invalid', '/config', message)] };
 }
 /** Every reference comes from the organization or the workspace; the shared setup only declares the names. */
 function environmentSecrets(config: Config, input: ResolveInput) {
@@ -41,8 +55,9 @@ function environmentSecrets(config: Config, input: ResolveInput) {
   });
   return { secrets, problems };
 }
-const nothing = (input: ResolveInput, problems: RunProblem[]): Resolution => ({
-  config: input.config,
+/** No part of a configuration that cannot be resolved is passed on. */
+const nothing = (problems: RunProblem[]): Resolution => ({
+  config: {},
   inputManifest: [],
   problems,
   values: [],
@@ -65,11 +80,11 @@ export function resolveEnvironment(input: ResolveInput): Resolution {
   const id = input.environment.id.toLowerCase();
   const entry = input.part.environments.find((item) => item.environmentId.toLowerCase() === id);
   if (!entry)
-    return nothing(input, [
-      problem('not_listed', '/environmentId', `This suite does not support ${input.environment.name}`),
-    ]);
+    return nothing([problem('not_listed', '/environmentId', `This suite does not support ${input.environment.name}`)]);
+  const broken = input.shape?.(input.config) ?? [];
+  if (broken.length) return nothing(broken);
   if (!usableShape(input.config))
-    return nothing(input, [problem('config_invalid', '/config', 'The configuration is not a k6 suite')]);
+    return nothing([problem('config_invalid', '/config', 'The configuration is not a k6 suite')]);
   const selected = selectFor(input.config, input.part.only, id);
   const needed = withoutUnused(selected.config);
   const values = mergeValues({ ...input.levels, suite: entry.values });
@@ -78,12 +93,13 @@ export function resolveEnvironment(input: ResolveInput): Resolution {
   const secrets = environmentSecrets(filled.config, input);
   const config = { ...filled.config, secrets: secrets.secrets.map(asReference) };
   const writes = input.environment.type === 'prod' ? unchosenWrites(config, input.part.only) : [];
-  const problems = [...selected.problems, ...writes, ...filled.problems, ...secrets.problems];
+  const used = heldValues(filled.used);
+  const problems = [...selected.problems, ...writes, ...filled.problems, ...used.problems, ...secrets.problems];
   return {
     config,
     inputManifest: problems.length ? [] : inputManifest(config),
     problems,
-    values: filled.used,
+    values: used.values,
     secrets: secrets.secrets,
     files: filled.files,
     bytes: filled.bytes,

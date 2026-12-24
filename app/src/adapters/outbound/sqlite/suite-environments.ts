@@ -16,7 +16,7 @@ import { requireRule } from '../../../domain/namespaces/index.js';
 import type { SqlConnection } from './connection.js';
 import { listEnvironments, readEnvironment, readWorkspaceValues } from './environments/records.js';
 import { lower } from './input-values.js';
-import { filledProblems, refused } from './run-environment.js';
+import { filledProblems, refused, shapeProblems } from './run-environment.js';
 import { prodAddressProblems } from './run-prod.js';
 import type { SuiteSource } from './run-prod.js';
 
@@ -89,12 +89,15 @@ function checkOne(
   // With a value or file still to come, the configuration cannot be checked whole.
   const complete = !resolution.problems.some((item) => ['value_missing', 'file_missing'].includes(item.code));
   const blocked = resolution.problems.some((item) => BLOCKING.has(item.code));
-  const filled = complete && !blocked ? filledProblems(db, scope, resolution.config, environment.limits).problems : [];
-  const problems = [...resolution.problems, ...filled].map((item) => ({
-    ...item,
-    path: `/environments/${environment.name}${item.path}`.slice(0, 256),
-    message: `${environment.name}: ${item.message}`.slice(0, 300),
-  }));
+  // Without them, what was filled and what was left is still held to the shape.
+  const filled = blocked
+    ? []
+    : complete
+      ? filledProblems(db, scope, resolution.config, environment.limits).problems
+      : shapeProblems(resolution.config);
+  const problems = [...resolution.problems, ...filled].map((item) =>
+    problem(item.code, `/environments/${environment.name}${item.path}`, `${environment.name}: ${item.message}`),
+  );
   return { problems, bytes: resolution.bytes };
 }
 /** One save fills the suite once for each environment; this much of it at most. */
@@ -154,6 +157,8 @@ export function revisionPart(db: SqlConnection, request: PartRequest): CheckedPa
   const { scope, config, previous } = request;
   const sent = sentPart(config, request.sent, previous);
   if (!sent) return undefined;
+  const broken = shapeProblems(config);
+  if (broken.length) throw refused(broken);
   requireRule(usableShape(config));
   const environments = supported(db, scope, sent, previous);
   const names = new Set(environments.flatMap((item) => fileNames(config, item)));

@@ -1,13 +1,13 @@
 import { validateApi } from '@beetle/contracts/api';
 import type { PreviewRunRequest, RunPreview, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
-import { machineAddress } from '../../../domain/environments/index.js';
+import { machineAddress, problem } from '../../../domain/environments/index.js';
 import type { Config, ConfigRequest } from '../../../domain/environments/index.js';
 import type { SqlConnection } from './connection.js';
-import { StorageError } from './protocol.js';
 import {
   agentProblems,
   chosenAgent,
   protectionRefusal,
+  refused,
   requireChoice,
   resolveRunEnvironment,
 } from './run-environment.js';
@@ -95,6 +95,10 @@ export function previewRun(db: SqlConnection, suites: Suites, request: PreviewRu
     digest: problems.length ? null : resolved.digest,
   };
   const parsed = validateApi('RunPreview', value);
-  if (!parsed.ok) throw new StorageError('unavailable');
+  // What a suite holds is the caller's: a reply it cannot fill refuses this request, and never stops storage.
+  if (!parsed.ok)
+    throw refused([
+      problem('config_invalid', '/config', 'This suite cannot be previewed; change it and save it again'),
+    ]);
   return parsed.value;
 }

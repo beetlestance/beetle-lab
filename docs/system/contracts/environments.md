@@ -30,6 +30,13 @@ Saving resolves the suite in every supported environment. `config_invalid`, `no_
 refuse the run. One save fills at most 8 MiB across its environments. Deleting an organisation that has no workspace
 deletes its environments with it.
 
+The shared setup is checked with its values still unfilled, on save and on every resolution: the k6 schema, accepting a
+variable wherever a value goes, and keeping identifiers, fields and list sizes. With values still missing, what was
+filled is held to the same check. A stored configuration that fails it is answered as `config_invalid`, with none of its
+requests. A configuration names at most 64 secrets, and the values it uses add up to 256 KiB at most. Names, values and
+references must be well-formed Unicode. A preview whose reply would not fit its contract is refused as
+`config_invalid`: what a caller wrote never ends the storage worker.
+
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
 problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
 `expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.

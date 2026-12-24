@@ -1,5 +1,6 @@
 import { parseValues } from './env-text.js';
 import type { ConfigRequest, ConfigScenario } from './select.js';
+import { hasLoneSurrogate } from './types.js';
 import type { Config, Pin, SuiteEnvironments, SuiteFile } from './types.js';
 
 export type PartIssue = { path: string; code: 'format' | 'conflict' };
@@ -22,7 +23,8 @@ function environmentIssues(part: SuiteEnvironments): PartIssue[] {
       path: `${at}/values/${line}`,
       code: 'format' as const,
     }));
-    return [...repeated, ...lines];
+    const broken = hasLoneSurrogate(entry.values) ? [{ path: `${at}/values`, code: 'format' as const }] : [];
+    return [...repeated, ...lines, ...broken];
   });
 }
 /** Every environment `only` names must be one the suite supports, and every id one the configuration has. */

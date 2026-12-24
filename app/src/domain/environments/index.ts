@@ -2,7 +2,7 @@ export { resolveEnvironment } from './resolve.js';
 export type { Resolution, ResolveInput } from './resolve.js';
 export { canonicalReferences, canonicalSettings, valueIssues } from './settings.js';
 export { filePins, literalFiles, partIssues, prunedPart } from './part.js';
-export { isProtected, keepsPersonalAgentsOut, problem } from './types.js';
+export { clip, isProtected, keepsPersonalAgentsOut, problem } from './types.js';
 export type {
   Config,
   EnvironmentSettings,

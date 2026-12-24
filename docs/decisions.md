@@ -629,6 +629,8 @@ and production needed copies of a suite that drifted apart, and nothing stopped 
   environments included. A URL protects its scheme, host and port; a value `host:port` that host and port; a bare IPv4
   address, or a dotted name whose last label is letters, that host on every port. Read from the organisation's values,
   the run's own workspace's and its own suite's, never from another workspace's.
+- A value still to come does not excuse the rest: identifiers, fields, list sizes and lengths are checked on save and
+  on every resolution, and a stored suite that fails is answered as invalid, never as a storage fault.
 - A filled configuration is held to the 1 MiB of a saved one, counted while it is filled, and one save fills at most
   8 MiB across its environments.
 - `prod`, and `stage` with confirmation, are protected: only a signed-in person runs or changes them, with the digest of

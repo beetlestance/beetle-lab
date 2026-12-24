@@ -42,7 +42,8 @@ export function originOf(value: string): string | null {
 }
 const IPV4 = /^([0-9]{1,3}\.){3}[0-9]{1,3}$/;
 const DOTTED_NAME = /^([\p{L}\p{N}_-]+\.)+(\p{L}+|xn--[a-z0-9-]+)$/iu;
-const HOST_PORT = /^([^\s/?#@\\]+):([0-9]{1,5})$/;
+// Only a bracketed IPv6 address takes a port: a bare one has colons of its own.
+const HOST_PORT = /^(\[[^\]\s/?#@\\]+\]|[^\s/?#@\\:[\]]+):([0-9]{1,5})$/;
 /** The host as an address would hold it: lower case, without trailing dots. */
 function hostName(host: string): string | null {
   const name = parsed(`http://${host}`)?.hostname.replace(/\.+$/, '');

@@ -35,7 +35,7 @@ export function readRunConfig(db: SqlConnection, reads: RunReads, key: RunKey): 
     inputManifest: offer.inputs,
     digest: configDigest(run.revisionDigest, environment, offer.config, offer.inputs),
     environment,
-    values: storedRunValues(db, run.id),
+    values: storedRunValues(db, run.id).slice(0, 256),
   };
   const parsed = validateApi('RunConfig', value);
   if (!parsed.ok) throw new StorageError('unavailable');

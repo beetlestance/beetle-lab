@@ -12,7 +12,7 @@ import { limitProblems, planLoad, problem, resolveEnvironment } from '../../../d
 import type { Config, PlanLoad, Resolution, RunProblem } from '../../../domain/environments/index.js';
 import { isAdmin } from '../../../domain/access/index.js';
 import { isProtected } from '../../../domain/environments/index.js';
-import { k6ConfigSchema } from '../execution-profiles/index.js';
+import { k6ConfigSchema, k6DraftSchema } from '../execution-profiles/index.js';
 import { actingCaller, actingPerson } from './access/attribution.js';
 import { loadPrincipal } from './access/common.js';
 import type { SqlConnection } from './connection.js';
@@ -78,6 +78,25 @@ function rowProblems(db: SqlConnection, scope: Scope, config: Config): RunProble
     return [problem('config_invalid', '/datasets', 'A dataset has too many rows or columns')];
   }
 }
+/** The configuration against a schema, each fault named by its field. */
+function schemaProblems(
+  schema: Pick<typeof k6ConfigSchema, 'validate' | 'issues'>,
+  config: Config,
+  fault: string,
+): RunProblem[] {
+  if (schema.validate(config)) return [];
+  const issues = schema.issues(config).slice(0, 8);
+  const found = issues.length ? issues : [{ path: '' }];
+  return found.map(({ path }) => problem('config_invalid', `/config${path}`, `${path || '/'} ${fault}`));
+}
+/** The most secrets one configuration names; organisation and workspace together may hold more references. */
+const SECRET_NAMES = 64;
+/** What can be judged of a shared setup before any value is known. */
+export function shapeProblems(config: Config): RunProblem[] {
+  if (Array.isArray(config.secrets) && config.secrets.length > SECRET_NAMES)
+    return [problem('config_invalid', '/config/secrets', `A suite may name at most ${SECRET_NAMES} secrets`)];
+  return schemaProblems(k6DraftSchema, config, 'is not valid in a suite');
+}
 /** What the engine itself would refuse, and the environment's limits, on a configuration with every value filled. */
 export function filledProblems(
   db: SqlConnection,
@@ -85,13 +104,8 @@ export function filledProblems(
   config: Config,
   limits: Environment['limits'],
 ): { problems: RunProblem[]; load: PlanLoad | null } {
-  if (!k6ConfigSchema.validate(config)) {
-    const issues = k6ConfigSchema.issues(config).slice(0, 8);
-    const named = issues.map(({ path }) =>
-      problem('config_invalid', `/config${path}`, `${path || '/'} is not valid once the values are filled in`),
-    );
-    return { problems: named, load: null };
-  }
+  const invalid = schemaProblems(k6ConfigSchema, config, 'is not valid once the values are filled in');
+  if (invalid.length) return { problems: invalid, load: null };
   if (k6InputBytes(config) > K6_INPUT_TOTAL_BYTES) {
     const message = 'Input files of one run may add up to 32 MiB at most';
     return { problems: [problem('config_invalid', '/datasets', message)], load: null };
@@ -116,6 +130,7 @@ export function resolveRunEnvironment(
     environment,
     levels: { organization: environment.values, workspace: workspace.values, person: person?.values ?? '' },
     secrets: { organization: environment.secrets, workspace: workspace.secrets },
+    shape: shapeProblems,
   });
   const archived = environment.archived
     ? [problem('archived', '/environmentId', `${environment.name} is archived`)]

@@ -33,10 +33,16 @@ values**. The narrower one wins, so a suite's values override the organisation's
 The start dialog shows where each came from. **Values are not secret.** For a secret, save a reference to it: its
 value is never shown, while the reference (name, provider and locator) is.
 
+A run stores the values it used, your own local ones included, so anyone who can read the run can see them.
+
 ## Write the suite
 
 Use `${NAME}` wherever a value goes: the target, a rate, a duration, a path, a header, a pass rule. In the editor, add
 each environment on its tab and set the suite's own values there.
+
+A suite can be saved before every value is set: it is saved with warnings. The rest of it is still checked, so a bad
+identifier, an unknown field or too long a list refuses the save. A suite may name at most 64 secrets, and the values
+one configuration uses may add up to 256 KiB.
 
 Tick which requests run where. In a suite that runs in `prod`, a request that is not a `GET` runs nowhere until you
 choose.
@@ -61,6 +67,7 @@ An address is read from a prod environment's values as follows:
 | `api.example.com:8443`                  | That host and port         |
 | `api.example.com` or `10.0.0.5`         | That host, on every port   |
 | A single word, or a path without a host | Nothing                    |
+| A bare IPv6 address, such as `fd00::5`  | Nothing                    |
 
 The target a suite composes for `prod`, such as `https://${API_HOST}`, is refused too. Only the organisation's values,
 the values of the workspace the run is in and those of the suite being run are read: a prod address set by another

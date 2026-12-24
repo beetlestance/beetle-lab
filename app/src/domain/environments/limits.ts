@@ -32,6 +32,8 @@ function window(scenario: Scenario): { start: number; end: number } {
 /** Requests a second for an arrival-rate executor: one request an iteration. */
 function arrivalRate(scenario: Scenario): number | null {
   const unit = milliseconds(scenario.timeUnit);
+  // A time unit of nothing gives a rate no bound.
+  if (!unit) return null;
   const per = (rate: number) => (rate * 1000) / unit;
   if (scenario.executor === 'constant-arrival-rate') return per(Number(scenario.rate));
   if (scenario.executor === 'ramp-until') return per(Number(scenario.maxRate));

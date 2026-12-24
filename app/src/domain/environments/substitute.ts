@@ -89,15 +89,25 @@ function text(context: Context, value: string, path: string, parent: unknown): u
     report(context, problem('config_invalid', `/${path}`, `/${path} is not a usable path once filled in`));
   return result;
 }
+/**
+ * Past this a path names no field the filling treats specially, and it stays as it is: a path as long as a key,
+ * copied for every value under it, costs the square of the configuration.
+ */
+const PATH_CHARACTERS = 256;
+function below(path: string, key: string | number): string {
+  if (path.length >= PATH_CHARACTERS) return path;
+  const next = path ? `${path}/${key}` : String(key);
+  return next.length < PATH_CHARACTERS ? next : `${next.slice(0, PATH_CHARACTERS - 1)}\u2026`;
+}
 function walk(context: Context, value: unknown, path: string, parent: unknown): unknown {
   if (typeof value === 'string') return text(context, value, path, parent);
-  if (Array.isArray(value)) return value.map((item, index) => walk(context, item, `${path}/${index}`, value));
+  if (Array.isArray(value)) return value.map((item, index) => walk(context, item, below(path, index), value));
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => {
-      const at = path ? `${path}/${key}` : key;
-      return [key, IDENTITY_KEYS.includes(key) ? item : walk(context, item, at, value)];
-    }),
+    Object.entries(value).map(([key, item]) => [
+      key,
+      IDENTITY_KEYS.includes(key) ? item : walk(context, item, below(path, key), value),
+    ]),
   );
 }
 function targetProblem(config: Config, context: Context): void {

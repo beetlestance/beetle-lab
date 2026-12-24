@@ -370,7 +370,7 @@ function payloadReplyLimit(operation: Operation): number {
   if (outputOperation(operation)) return outputReplyLimit(operation);
   if (eventOperation(operation)) return eventReplyLimit(operation);
   if (dispatchOperation(operation)) return dispatchReplyLimit(operation);
-  return ['getRevision', 'getRunConfig'].includes(operation.kind)
+  return ['getRevision', 'getRunConfig', 'previewRun'].includes(operation.kind)
     ? 2_097_152
     : Math.max(1_048_576, operationMessageLimit(operation));
 }

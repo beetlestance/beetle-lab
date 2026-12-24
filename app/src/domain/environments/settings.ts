@@ -1,5 +1,6 @@
-import { normalizedName } from '../namespaces/index.js';
+import { normalizedName, requireRule } from '../namespaces/index.js';
 import { parseValues } from './env-text.js';
+import { hasLoneSurrogate } from './types.js';
 import type { EnvironmentSettings, SecretReference } from './types.js';
 
 export type SettingIssue = { path: string; code: 'format' | 'conflict' };
@@ -17,8 +18,10 @@ const references = (secrets: readonly SecretReference[]): SecretReference[] =>
  */
 export function canonicalSettings(input: EnvironmentSettings): EnvironmentSettings {
   const { type } = input;
+  const name = normalizedName(input.name);
+  requireRule(!hasLoneSurrogate(name));
   return {
-    name: normalizedName(input.name),
+    name,
     type,
     agent: input.agent,
     limits: { maxRequestsPerSecond: input.limits.maxRequestsPerSecond, maxDurationMs: input.limits.maxDurationMs },
@@ -36,6 +39,11 @@ export function valueIssues(values: string, secrets: readonly SecretReference[] 
   const repeated = names.flatMap((name, index) =>
     names.indexOf(name) === index ? [] : [{ path: `/secrets/${index}/name`, code: 'conflict' as const }],
   );
-  return [...lines, ...repeated];
+  const texts = [
+    values,
+    ...secrets.flatMap(({ name, provider, locator, version }) => [name, provider, locator, version]),
+  ];
+  const broken = texts.some((text) => text !== undefined && hasLoneSurrogate(text));
+  return [...lines, ...repeated, ...(broken ? [{ path: '/values', code: 'format' as const }] : [])];
 }
 export const canonicalReferences = references;
