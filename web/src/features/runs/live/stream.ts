@@ -143,6 +143,9 @@ export function useLiveStream(run: Run, cancelAccepted: boolean, plan: RunPlan, 
   };
 }
 
+/** The latest frame is kept when the feed goes quiet, so what it said still holds. */
+const loadHasEnded = (latest: Latest | null) => latest?.frame.loadEnded === true;
+
 /** Quiet-feed flags, plus `cooling` and `finished` once the agent has said the load or the engine ended. */
 function feedFlags(
   input: { streaming: boolean; paused: boolean; latest: Latest | null; feed: FeedState['status']; final: boolean },
@@ -151,8 +154,7 @@ function feedFlags(
   now: number,
 ) {
   const finished = input.streaming && input.final;
-  // The latest frame is kept when the feed goes quiet, so what it said still holds.
-  const cooling = input.streaming && !finished && input.latest?.frame.loadEnded === true;
+  const cooling = !finished && input.streaming && loadHasEnded(input.latest);
   const { stalled, collecting } = silence(
     input.streaming && !input.paused && input.latest !== null && !cooling && quiet(input.feed),
     run,

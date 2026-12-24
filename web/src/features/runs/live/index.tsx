@@ -10,7 +10,15 @@ import type { RunSnapshotProps } from '../RunSnapshot.js';
 import { RunReads } from '../RunReads.js';
 import { EndedBanner } from './Banners.js';
 import { WholeRun, MetricsGrid, TargetRuntime, chartDomain } from './Charts.js';
-import { headlineOf, sentenceOf, statusOf, isEarlyPhase, isStoppingPhase, reconnectSentence } from './copy.js';
+import {
+  headlineOf,
+  sentenceOf,
+  statusOf,
+  isEarlyPhase,
+  isStoppingPhase,
+  reconnectSentence,
+  collectingHeader,
+} from './copy.js';
 import type { Phase } from './copy.js';
 import { useSessionAccess } from '../../../app/session.js';
 import { useRevision, useSuite, usePhaseReads } from './data.js';
@@ -24,7 +32,7 @@ import type { Cancellation } from './Header.js';
 import type { LiveHistory } from './history.js';
 import type { LiveFigures, RuleReading } from './model.js';
 import { Starting, Waiting, queueSentence } from './Phases.js';
-import { loadEndMs, readPlan, stageAt, type RunPlan } from './plan.js';
+import { readPlan, stageAt, type RunPlan } from './plan.js';
 import { Progress } from './Progress.js';
 import { Finalizing } from './Finalizing.js';
 import { positions, useLiveStream } from './stream.js';
@@ -198,7 +206,7 @@ function headerText(props: Parameters<typeof RunHeader>[0], suiteName: string | 
   if (stopped) return stopped;
   const reconnect = reconnectHeader(stream, at, plan);
   if (reconnect) return reconnect;
-  const collecting = collectingHeader(stream, plan);
+  const collecting = stream.phase === 'running' && stream.collecting ? collectingHeader(stream, plan) : null;
   if (collecting) return collecting;
   const elapsed = stream.paused ? at.stoppedAtMs : at.elapsedMs;
   const stage = elapsed === null ? null : stageAt(plan, elapsed);
@@ -229,33 +237,6 @@ function reconnectHeader(stream: LiveStream, at: Positions, plan: RunPlan) {
     sentence: reconnectSentence(lastUpdate, plan.cooldownMs),
     status: { label: 'Reconnecting', tone: 'warn' as const },
     retryStream: stream.retry,
-  };
-}
-
-/** After the planned length, a quiet feed means k6 finished sending; say what happens next. */
-function collectingHeader(stream: LiveStream, plan: RunPlan) {
-  if (stream.phase !== 'running' || !stream.collecting) return null;
-  const cooldown = plan.cooldownMs
-    ? `The target is sampled for ${Math.round(plan.cooldownMs / 1000)} s after the load, then the results are sealed.`
-    : 'The results are sealed once the agent finishes collecting.';
-  if (stream.finished)
-    return {
-      headline: 'Run finished: collecting results',
-      sentence: `k6 has exited. The figures below are its last live window. ${cooldown}`,
-      status: { label: 'Collecting', tone: 'running' as const },
-    };
-  if (stream.cooling)
-    return {
-      headline: plan.cooldownMs ? 'Load finished: cooling down' : 'Load finished: collecting results',
-      sentence: `k6 sends no more load. The figures below are its last live window. ${cooldown}`,
-      status: { label: plan.cooldownMs ? 'Cooling down' : 'Collecting', tone: 'running' as const },
-    };
-  const planned = loadEndMs(plan);
-  if (planned === null) return null;
-  return {
-    headline: 'Load plan finished',
-    sentence: `The planned ${clock(planned)} of load has elapsed, so k6 has stopped sending live figures. ${cooldown}`,
-    status: { label: 'Collecting', tone: 'running' as const },
   };
 }
 
