@@ -29,11 +29,11 @@ function window(scenario: Scenario): { start: number; end: number } {
   const down = scenario.executor === 'ramping-vus' ? milliseconds(scenario.gracefulRampDown) : 0;
   return { start, end: start + activeMs(scenario) + stop + down };
 }
+/** A time unit of nothing gives a rate no bound, and is not a wait that is missing. */
+const zeroTimeUnit = (scenario: Scenario) => scenario.timeUnit !== undefined && !milliseconds(scenario.timeUnit);
 /** Requests a second for an arrival-rate executor: one request an iteration. */
 function arrivalRate(scenario: Scenario): number | null {
   const unit = milliseconds(scenario.timeUnit);
-  // A time unit of nothing gives a rate no bound.
-  if (!unit) return null;
   const per = (rate: number) => (rate * 1000) / unit;
   if (scenario.executor === 'constant-arrival-rate') return per(Number(scenario.rate));
   if (scenario.executor === 'ramp-until') return per(Number(scenario.maxRate));
@@ -46,6 +46,7 @@ function peakVus(scenario: Scenario): number {
 }
 /** A VU executor sends as fast as its shortest wait lets it; a request without a wait has no bound. */
 function rate(scenario: Scenario, entries: readonly Entry[]): number | null {
+  if (zeroTimeUnit(scenario)) return null;
   const arrival = arrivalRate(scenario);
   if (arrival !== null) return arrival;
   const shortest = Math.min(...entries.map((entry) => entry.wait.durationMs));
@@ -58,6 +59,8 @@ export interface PlanLoad {
   readonly durationMs: number;
   /** Scenarios that have no bound. */
   readonly unbounded: readonly string[];
+  /** Those of them whose time unit is zero, which is not a wait that is missing. */
+  readonly zeroTimeUnit: readonly string[];
 }
 export function planLoad(config: Config): PlanLoad {
   const scenarios = (config.loadPlan as { scenarios: Scenario[] }).scenarios;
@@ -76,7 +79,15 @@ export function planLoad(config: Config): PlanLoad {
     peakRequestsPerSecond: unbounded.length ? null : Math.round(peak * 1000) / 1000,
     durationMs: Math.max(0, ...loads.map((load) => load.end)),
     unbounded,
+    zeroTimeUnit: scenarios.filter(zeroTimeUnit).map((scenario) => scenario.name),
   };
+}
+function unboundedMessage(load: PlanLoad, allowed: number): string {
+  const [zero] = load.zeroTimeUnit;
+  const why = zero
+    ? `Scenario ${load.zeroTimeUnit.join(', ')} has a time unit of zero, so its rate cannot be counted; give it a time unit such as 1s`
+    : `Scenario ${load.unbounded.join(', ')} has a request without a wait, so its rate has no bound`;
+  return `${why}; this environment allows ${allowed} a second`;
 }
 /** Checked before the run; nothing throttles during it. */
 export function limitProblems(load: PlanLoad, limits: EnvironmentSettings['limits']): RunProblem[] {
@@ -85,8 +96,7 @@ export function limitProblems(load: PlanLoad, limits: EnvironmentSettings['limit
   const rateField = '/limits/maxRequestsPerSecond';
   const peak = load.peakRequestsPerSecond;
   if (allowed !== null && peak === null) {
-    const message = `Scenario ${load.unbounded.join(', ')} has a request without a wait, so its rate has no bound; this environment allows ${allowed} a second`;
-    problems.push(problem('rate_unbounded', rateField, message));
+    problems.push(problem('rate_unbounded', rateField, unboundedMessage(load, allowed)));
   } else if (allowed !== null && peak !== null && peak > allowed) {
     const message = `Peak load is ${peak} requests a second; this environment allows ${allowed}`;
     problems.push(problem('rate_limit', rateField, message));

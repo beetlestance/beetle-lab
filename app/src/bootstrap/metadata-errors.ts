@@ -41,6 +41,7 @@ const codes = {
   personal_agent_limit: 'capacity_unavailable',
   personal_agent_total: 'capacity_unavailable',
   environment_problems: 'invalid_value',
+  answer_too_large: 'invalid_value',
   environment_changed: 'conflict',
   environment_name_conflict: 'conflict',
   environment_limit: 'capacity_unavailable',
@@ -108,6 +109,7 @@ const fieldIssues = [
   'environment_admins_only',
   'environment_personal_agent',
   'environment_local_person',
+  'answer_too_large',
 ] as const;
 type FieldIssue = (typeof fieldIssues)[number];
 

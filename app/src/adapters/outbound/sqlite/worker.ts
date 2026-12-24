@@ -1,21 +1,9 @@
 import { withActing } from './access/attribution.js';
 import { captureHistoricalIdentity } from './historical-native.js';
 import { validateHistoricalMode } from './historical.js';
-import { captureNamespaceDeletionReply } from './namespace-deletion/index.js';
-import { retentionOperation, captureRetentionReply } from './retention-wire/index.js';
-import { settlementOperation, captureSettlementValue } from './backend-settlement/index.js';
-import { exportOperation, captureExportReply } from './export-wire.js';
-import { localSessionOperation, captureLocalSessionReply } from './local-session/index.js';
-import { deletionOperation, captureDeletionReply } from './output-deletion/index.js';
-import { executionOperation, captureExecutionReply } from './execution-binding/index.js';
-import { absenceOperation, captureAbsenceReply } from './output-absence/index.js';
-import { finalizationOperation, captureFinalizationReply } from './output-finalization/index.js';
-import { resultOperation, captureResultReply } from './run-results/index.js';
-import { outputOperation, captureOutputReply } from './output-custody/index.js';
-import { eventOperation, captureEventReply } from './event-custody/index.js';
 import { parentPort, workerData } from 'node:worker_threads';
-import { checkedBootstrap, checkedOperation, boundedCopy, operationReplyLimit } from './input.js';
-import { dispatchOperation, captureDispatchReply } from './dispatch-wire.js';
+import { checkedBootstrap, checkedOperation } from './input.js';
+import { captureReply } from './reply-capture.js';
 import { initialize, initializeHistorical, registerConnection } from './schema.js';
 import { openPostgresMetadata } from '../postgres/worker.js';
 import type { PostgresMetadataLocation } from '../postgres/worker.js';
@@ -23,7 +11,7 @@ import type { SqlConnection } from './connection.js';
 import { Store, largestRun, outputRoom, safeCode, settingsFields } from './store.js';
 import { operationCode } from './safe-code.js';
 import { RunRefused, StorageError } from './protocol.js';
-import type { Bootstrap, Command, Reply, Operation, Value } from './protocol.js';
+import type { Bootstrap, Command, Reply } from './protocol.js';
 
 const port = parentPort;
 if (!port) throw new Error('Storage worker required');
@@ -38,31 +26,6 @@ function reportRefusal(message: unknown, error: unknown): void {
   const kind = message !== null && typeof message === 'object' && 'kind' in message ? String(message.kind) : 'unknown';
   const name = error instanceof Error ? error.name : 'unknown';
   process.stderr.write(`${JSON.stringify({ component: 'metadata', event: 'operation_refused', kind, name })}\n`);
-}
-function captureReply(operation: Operation, original: Value): Value {
-  if (operation.kind === 'deleteNamespace') return captureNamespaceDeletionReply(operation.command, original);
-  if (retentionOperation(operation)) return captureRetentionReply(operation, original);
-  if (settlementOperation(operation)) return captureSettlementValue(operation, original);
-  if (exportOperation(operation)) return captureExportReply(operation, original);
-  if (localSessionOperation(operation)) return captureLocalSessionReply(operation, original) as Value;
-  if (deletionOperation(operation)) return captureDeletionReply(operation, original);
-  if (executionOperation(operation)) return captureExecutionReply(operation.key, original);
-  return captureCustodyReply(operation, original);
-}
-function captureCustodyReply(operation: Operation, original: Value): Value {
-  return absenceOperation(operation)
-    ? captureAbsenceReply(operation, original)
-    : finalizationOperation(operation)
-      ? captureFinalizationReply(operation, original)
-      : resultOperation(operation)
-        ? captureResultReply(operation.key, original)
-        : outputOperation(operation)
-          ? captureOutputReply(operation, original)
-          : eventOperation(operation)
-            ? captureEventReply(operation, original)
-            : dispatchOperation(operation)
-              ? captureDispatchReply(operation, original)
-              : boundedCopy(original, operationReplyLimit(operation));
 }
 interface WorkerData {
   path: string;

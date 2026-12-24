@@ -1,8 +1,11 @@
+import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
 import { validateApi } from '@beetle/contracts/api';
-import type { RunConfig } from '@beetle/contracts/api';
+import type { Run, RunConfig } from '@beetle/contracts/api';
 import type { RunKey } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
+import type { RunValue } from '../../../domain/environments/index.js';
+import { operationReplyLimit } from './input.js';
 import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 import { storedRunValues } from './run-admission.js';
@@ -25,8 +28,13 @@ export function readRunConfig(db: SqlConnection, reads: RunReads, key: RunKey): 
   requireRule(row !== undefined, 'not_found');
   if (typeof row.offer_json !== 'string') throw new StorageError('unavailable');
   const offer = storedJson(row.offer_json) as Offer;
+  const parsed = validateApi('RunConfig', runConfigOf(run, offer, storedRunValues(db, run.id)));
+  if (!parsed.ok) throw new StorageError('unavailable');
+  return parsed.value;
+}
+function runConfigOf(run: Run, offer: Offer, values: readonly RunValue[]) {
   const environment = run.environment ?? null;
-  const value = {
+  return {
     runId: run.id,
     scope: run.scope,
     revisionId: run.revisionId,
@@ -35,9 +43,18 @@ export function readRunConfig(db: SqlConnection, reads: RunReads, key: RunKey): 
     inputManifest: offer.inputs,
     digest: configDigest(run.revisionDigest, environment, offer.config, offer.inputs),
     environment,
-    values: storedRunValues(db, run.id).slice(0, 256),
+    values: values.slice(0, 256),
   };
-  const parsed = validateApi('RunConfig', value);
-  if (!parsed.ok) throw new StorageError('unavailable');
-  return parsed.value;
+}
+/**
+ * A run is only accepted when its configuration can be returned again: a copy of the plan, its inputs and every
+ * value used is a little larger than what an agent is given, which is bounded on its own.
+ */
+export function requireReadable(run: Run, offer: Offer, values: readonly RunValue[]): void {
+  const limit = operationReplyLimit({ kind: 'getRunConfig', key: { id: run.id, scope: run.scope } });
+  try {
+    encodeJson(runConfigOf(run, offer, values), limit);
+  } catch {
+    throw new StorageError('answer_too_large');
+  }
 }

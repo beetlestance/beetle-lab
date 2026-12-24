@@ -25,9 +25,17 @@ export function readMutationReceipt(
   if (typeof receipt.result_json !== 'string') throw new StorageError('unavailable');
   return { kind: 'stored', value: storedJson(receipt.result_json) };
 }
+/** The reply of a change is bounded before it commits: one that could not be returned is not made at all. */
+function storable(value: unknown, maximum: number): unknown {
+  try {
+    return boundedCopy(value, maximum);
+  } catch {
+    throw new StorageError('answer_too_large');
+  }
+}
 export function writeMutationReceipt(db: SqlConnection, intent: Intent, value: unknown, maximum: number): unknown {
   if (!db.isTransaction) throw new StorageError('conflict');
-  const copy = boundedCopy(value, maximum);
+  const copy = storable(value, maximum);
   db.prepare('INSERT INTO receipts(scope_key,request_id,digest,result_json) VALUES(?,?,?,?)').run(
     scopeKey(intent.request.scope),
     lower(intent.request.requestId),

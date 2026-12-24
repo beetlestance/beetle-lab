@@ -170,6 +170,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'environment_admins_only',
   'environment_personal_agent',
   'environment_local_person',
+  'answer_too_large',
 ] as const);
 export type ErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 export class StorageError extends Error {

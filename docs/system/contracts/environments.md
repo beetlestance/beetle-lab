@@ -37,6 +37,11 @@ requests. A configuration names at most 64 secrets, and the values it uses add u
 references must be well-formed Unicode. A preview whose reply would not fit its contract is refused as
 `config_invalid`: what a caller wrote never ends the storage worker.
 
+A run is only accepted when its stored configuration (the plan, its inputs and every value used) can be returned again:
+65,536 JSON values and 2 MiB. A suite within a few hundred values of that bound is refused at the start with
+`invalid_value`, and nothing is stored. An arrival-rate scenario with a time unit of zero is `rate_unbounded`, and the
+message says so.
+
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
 problems, `refusal` (why this caller may not start it) and `digest`. `createRun` takes `environmentId` and
 `expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.

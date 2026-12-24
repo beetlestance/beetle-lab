@@ -29,6 +29,7 @@ import type { RunSize } from '../../../domain/settings/index.js';
 import { agentSizes } from './agents/sizes.js';
 import { chooseAgent, demandOf } from './agents/demand.js';
 import type { AgentDemand } from '../../../domain/runs/agent-choice.js';
+import { requireReadable } from './run-config.js';
 import { admitEnvironment, environmentDemand, retryEnvironment } from './run-admission.js';
 import { refused } from './run-environment.js';
 import { prodAddressProblems } from './run-prod.js';
@@ -236,6 +237,7 @@ export class Runs {
   private insert(run: Run, offer: string, profile: RunProfilePin, values?: readonly RunValue[]): void {
     const parsedOffer = JSON.parse(offer) as Offer;
     const intentDigest = parsedOffer.intentDigest;
+    requireReadable(run, parsedOffer, values ?? []);
     this.db
       .prepare(
         `INSERT INTO runs(id,organization_id,workspace_id,suite_id,revision_id,active_attempt_id,

@@ -59,6 +59,10 @@ export const fieldIssues = {
     message: 'This environment cannot run on a personal agent',
   },
   environment_local_person: { code: 'forbidden', message: 'Only a signed-in person has local values' },
+  answer_too_large: {
+    code: 'invalid_value',
+    message: 'This is too large for Beetle Lab to handle; make the suite smaller',
+  },
   agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
   personal_agent_limit: {
     code: 'capacity_unavailable',
