@@ -1,0 +1,45 @@
+.combine-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-10);
+  margin-top: var(--s-12);
+}
+.combine-tick {
+  display: inline-flex;
+  margin-right: var(--s-8);
+  vertical-align: middle;
+}
+.combine-dialog.dialog {
+  max-width: 760px;
+}
+.combine-dialog.dialog > * {
+  min-width: 0;
+}
+.combine-sources {
+  display: grid;
+  gap: var(--s-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.combine-list {
+  margin: 0;
+  padding-left: var(--s-16);
+}
+.combine-differences {
+  overflow-wrap: anywhere;
+}
+.combine-save,
+.combine-new {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-10);
+}
+.combine-new {
+  width: 100%;
+}
+.combine-new .field {
+  width: 100%;
+}
