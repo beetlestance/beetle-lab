@@ -43,7 +43,11 @@ function checkForbidden(): void {
  * Changes of the caller's own settings and of nothing else, which a token of that list may make although the route
  * asks only for membership of the organisation. Each is named: a token list reaches no other such change.
  */
-const OWN: Readonly<Record<string, string>> = { putLocalValues: 'run' };
+const OWN: Readonly<Record<string, string>> = {
+  putLocalValues: 'run',
+  setLocalSecret: 'run',
+  deleteLocalSecret: 'run',
+};
 const excepted = (name: string, access: string) => access === 'never' || name === 'getAccessMe' || OWN[name] === access;
 function checkTokenLists(): void {
   const lists = Object.entries(tokenOperationLists) as [keyof typeof tokenOperationLists, readonly string[]][];

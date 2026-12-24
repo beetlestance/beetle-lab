@@ -34,6 +34,8 @@ const READ_OPERATIONS: ReadonlySet<string> = new Set([
   'getEnvironment',
   'listWorkspaceEnvironments',
   'getLocalValues',
+  'listEnvironmentSecrets',
+  'listWorkspaceSecrets',
   'getOidcSignIn',
   'getInstallationCapacity',
   'getInstallationStatus',
@@ -92,6 +94,8 @@ const RUN_OPERATIONS: ReadonlySet<string> = new Set([
   'createExport',
   'createRunExport',
   'putLocalValues',
+  'setLocalSecret',
+  'deleteLocalSecret',
 ]);
 
 const EDIT_OPERATIONS: ReadonlySet<string> = new Set([
@@ -118,6 +122,10 @@ const SETTINGS_OPERATIONS: ReadonlySet<string> = new Set([
   'updateEnvironment',
   'archiveEnvironment',
   'putWorkspaceValues',
+  'setEnvironmentSecret',
+  'deleteEnvironmentSecret',
+  'setWorkspaceSecret',
+  'deleteWorkspaceSecret',
 ]);
 
 /** Adding an agent answers with its one-time join token, so this is a permission of its own. */

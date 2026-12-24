@@ -144,6 +144,14 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | PUT | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-values | implemented | EnvironmentParams | none | PutLocalValuesRequest | 200 | LocalValues |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/preview | implemented | WorkspaceParams | none | PreviewRunRequest | 200 | RunPreview |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/runs/{runId}/config | implemented | RunParams | none | none | 200 | RunConfig |
+| GET | /api/v2/organizations/{organizationId}/environments/{environmentId}/secrets | implemented | EnvironmentParams | none | none | 200 | SecretList |
+| PUT | /api/v2/organizations/{organizationId}/environments/{environmentId}/secrets/{secretName} | implemented | SecretParams | none | SetSecretRequest | 200 | SecretSummary |
+| DELETE | /api/v2/organizations/{organizationId}/environments/{environmentId}/secrets/{secretName} | implemented | SecretParams | none | DeleteSecretRequest | 200 | SecretSummary |
+| GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets | implemented | WorkspaceEnvironmentParams | none | none | 200 | SecretList |
+| PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets/{secretName} | implemented | WorkspaceSecretParams | none | SetSecretRequest | 200 | SecretSummary |
+| DELETE | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/environments/{environmentId}/secrets/{secretName} | implemented | WorkspaceSecretParams | none | DeleteSecretRequest | 200 | SecretSummary |
+| PUT | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-secrets/{secretName} | implemented | SecretParams | none | SetSecretRequest | 200 | SecretSummary |
+| DELETE | /api/v2/organizations/{organizationId}/environments/{environmentId}/local-secrets/{secretName} | implemented | SecretParams | none | DeleteSecretRequest | 200 | SecretSummary |
 
 All errors use ApiError. UUID path parameters are validated before URL encoding.
 List queries require an integer limit 1–100 and optional opaque string cursor; HTTP query parsing belongs to the transport adapter.
