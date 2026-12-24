@@ -7,8 +7,7 @@ sidebar:
 
 ## A run stays queued
 
-The agent admits a run only when its whole budget fits. The run page shows the
-current reason. Common ones:
+The agent admits a run only when its whole budget fits. The run page shows the current reason. Common ones:
 
 - **Not enough capacity.** Another run, or an export job, holds the CPU, memory,
   processes or output space. Runs keep their reservation until their output is
@@ -28,17 +27,15 @@ If starting a run is refused outright, the queue limit was reached. Wait for que
 
 ## A page says "Capacity unavailable"
 
-The backend could not take the request right now: too many large reads at once,
-or no fresh capacity reading from the agent. Pages retry by themselves first;
-**Retry loading** asks once more. If it keeps coming back, read
-`docker compose logs backend agent`. A backend that lost
-its agent connection logs `agent_runtime_failed` and restarts by itself.
+The backend could not take the request right now: too many large reads at once, or no fresh capacity reading from the
+agent. Pages retry by themselves first; **Retry loading** asks once more. If it keeps coming back, read
+`docker compose logs backend agent`. A backend that lost its agent connection logs `agent_runtime_failed` and restarts
+by itself.
 
 ## A run errored with `invalid_config`
 
-Saving checks only the structure of a suite. The engine validates the full
-configuration when it admits the run. Open the run's diagnostics for the reason,
-fix the suite, which creates a new revision, and start a new run.
+Saving checks only the structure of a suite. The engine validates the full configuration when it admits the run. Open
+the run's diagnostics for the reason, fix the suite, which creates a new revision, and start a new run.
 
 ## A run ended inconclusive
 
@@ -59,33 +56,31 @@ An inconclusive run is not a failure of your service; it is a test that needs ch
 
 ## Cancel did not stop the run at once
 
-Cancel is recorded immediately, then the engine is asked to stop and given 5 s
-before it is forced. The run turns `cancelled` only after the engine exits and its
-output is safe. If the run was already finishing, it ends with its real outcome.
+Cancel is recorded immediately, then the engine is asked to stop and given 5 s before it is forced. The run turns
+`cancelled` only after the engine exits and its output is safe. If the run was already finishing, it ends with its real
+outcome.
 
 ## A start or cancel reply was lost
 
-Send the same request file again, with the same `requestId`: the server returns the
-original receipt instead of acting twice, while a new ID could start a second run.
+Send the same request file again, with the same `requestId`: the server returns the original receipt instead of acting
+twice, while a new ID could start a second run.
 
 ## The API answers `token_invalid` or `forbidden`
 
-`401 token_invalid`: the token is wrong, expired or revoked, or its owner is disabled; create one in
-**Profile › My tokens**. `403 forbidden`: the token or its owner's role may not make that change, or a
-provider token is unregistered ([what it may do](/guides/automation/#what-the-token-may-do)). No role: `404`.
+`401 token_invalid`: the token is wrong, expired or revoked, or its owner is disabled; create one in **Profile › My
+tokens**. `403 forbidden`: the token or its owner's role may not make that change, or a provider token is unregistered
+([what it may do](/guides/automation/#what-the-token-may-do)). No role: `404`.
 
 ## The UI says read-only
 
-You are looking at a restored history viewer. It can show runs and results but
-cannot start runs or change anything. See
+You are looking at a restored history viewer. It can show runs and results but cannot start runs or change anything. See
 [Back up and restore history](/guides/backup-and-restore/).
 
 ## Actions are refused after an upgrade
 
-If the app shows everything but refuses to start runs, save suites or change
-settings with `503 upgrade_pending`, an upgrade is awaiting activation. Check it with
-`docker compose run --rm setup upgrade status`. The fence refuses new
-work until you [activate or roll back](/guides/upgrade/#check-the-new-version).
+If the app shows everything but refuses to start runs, save suites or change settings with `503 upgrade_pending`, an
+upgrade is awaiting activation. Check it with `docker compose run --rm setup upgrade status`. The fence refuses new work
+until you [activate or roll back](/guides/upgrade/#check-the-new-version).
 
 ## Sign-in fails or the backend refuses to start with `configuration`
 
