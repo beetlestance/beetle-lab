@@ -10,6 +10,9 @@ previous release.
   large reads are in progress; the request waits for its turn.
 - The backend log writes `agent_item_refused` once for an item and reason, then at most every 10 minutes, with
   `repeats` counting the lines left out. A new reason is written at once.
+- Storage stops only for a real storage failure (the database, the disk or a connection). Any other unexpected error
+  fails its own request as an internal error, its changes rolled back, and storage goes on.
+- The server logs `reply_refused` (operation, code and size, never content) when a reply is too large to return.
 
 ## 3.11.0 — 2026-12-24
 

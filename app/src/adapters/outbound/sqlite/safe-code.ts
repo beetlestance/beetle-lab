@@ -16,8 +16,9 @@ export function safeCode(error: unknown): ErrorCode {
 /**
  * The code a failed operation replies. A pure JavaScript refusal of one value (a contract capture, an
  * encoder bound) and SQLite's TOOBIG and MISMATCH are about that request, not about the store. Only an
- * explicit `unavailable`, or a driver or system failure (it carries `errcode`, `errno` or `code`:
- * I/O, a full disk, corruption, a lost connection), ends the worker.
+ * explicit `unavailable`, or a failure that means storage cannot be trusted, ends the worker: a SQLite
+ * error (`errcode`: I/O, a full disk, corruption, a changed schema) or a `storageFailure`. PostgreSQL's
+ * errors arrive already classified (`postgres/sqlstate.ts`). Anything else fails its own request only.
  */
 export function operationCode(error: unknown): ErrorCode {
   const code = safeCode(error);
@@ -31,8 +32,16 @@ const CODEC_REFUSALS: readonly string[] = ['request_limit', 'invalid_json', 'inv
 const VALUE_ERRCODES: readonly unknown[] = [18, 20];
 function refusedValue(error: Error): ErrorCode | undefined {
   if ('errcode' in error) return VALUE_ERRCODES.includes(error.errcode) ? 'invalid_input' : undefined;
-  if ('code' in error || 'errno' in error) return undefined;
+  if (storageFailure(error)) return undefined;
   return CODEC_REFUSALS.includes(error.message) ? 'invalid_input' : 'internal';
+}
+
+/** `E…` names are system and connection errors; Node's own `ERR_…` names are not, but for these two. */
+const STORAGE_CODE = /^(E[A-Z0-9]+|ERR_SQLITE_ERROR|ERR_INVALID_STATE)$/;
+/** A file system or connection error, or `node:sqlite` on a closed database or finalized statement. */
+function storageFailure(error: Error): boolean {
+  if ('errno' in error || 'syscall' in error) return true;
+  return 'code' in error && typeof error.code === 'string' && STORAGE_CODE.test(error.code);
 }
 
 function semanticCode(error: SemanticError): ErrorCode {

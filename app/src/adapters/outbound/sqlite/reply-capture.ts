@@ -24,6 +24,7 @@ import { artifactReadOperation, captureArtifactReadReply } from './run-artifacts
 import { captureCancelRunReply } from './run-cancellation-reply.js';
 import { captureRunEventsReply, runEventsOperation } from './run-events/index.js';
 import { StorageError } from './protocol.js';
+import { operationCode } from './safe-code.js';
 import type { Operation, Value } from './protocol.js';
 
 export function captureReply(operation: Operation, original: unknown): Value {
@@ -31,8 +32,22 @@ export function captureReply(operation: Operation, original: unknown): Value {
     return controlReply(operation, original) ?? custodyReply(operation, original);
   } catch (error) {
     // Looked at only after a failure, so a reply that fits is encoded once, as before.
-    if (!fits(original, operationReplyLimit(operation))) throw new StorageError('answer_too_large');
-    throw error;
+    const refusal = fits(original, operationReplyLimit(operation)) ? error : new StorageError('answer_too_large');
+    reportRefusedReply(operation.kind, operationCode(refusal), original);
+    throw refusal;
+  }
+}
+/** The server's trace of a reply it refused: fixed names and a size, never content. */
+function reportRefusedReply(kind: Operation['kind'], code: string, reply: unknown): void {
+  const line = { component: 'metadata', event: 'reply_refused', kind, code, bytes: replyBytes(reply) };
+  process.stderr.write(`${JSON.stringify(line)}\n`);
+}
+/** Its size as JSON; null when it cannot be written as JSON at all. */
+function replyBytes(reply: unknown): number | null {
+  try {
+    return Buffer.byteLength(JSON.stringify(reply) ?? '');
+  } catch {
+    return null;
   }
 }
 function fits(value: unknown, limit: number): boolean {
