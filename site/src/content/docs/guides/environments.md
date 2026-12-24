@@ -82,6 +82,8 @@ Secrets are encrypted in the database with a key kept outside it. Lab makes the 
 docker compose cp backend:"$PWD"/.beetle/data/backend/secrets.key ./beetle-secrets.key
 ```
 
+If you set `BEETLE_HOME`, use that path in place of `"$PWD"/.beetle`.
+
 To keep the key somewhere else, set `BEETLE_SECRETS_KEY_FILE` to the path of a file you mount into the backend. It
 holds 32 random bytes in base64 (`openssl rand -base64 32`), and Lab never creates or changes it.
 
