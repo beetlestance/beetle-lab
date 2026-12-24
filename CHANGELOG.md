@@ -4,6 +4,23 @@ previous release.
 
 ## Unreleased
 
+## 3.14.0 — 2026-12-24
+
+### Upgrading from 3.13.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change. Coming from an older release, follow the steps for 3.13.0 too.
+- To allow 30-minute loads on an existing installation, set `BEETLE_MAX_RUN_TIME=35m` in `.env` before you start it.
+  Without it the installation keeps its present limit. New installations need no setting.
+- Update the server first, then remote agents. An agent that is not updated keeps working, but takes no run longer than
+  its own limit.
+- Turn on **Allow personal agents** in each new workspace that needs them. Existing workspaces keep their setting.
+- If you read `numeric-final` files yourself, expect `history.keptMs` when a run's chart history was cut.
+
+What is new: 30-minute load tests, and a full chart history no longer stops a run.
+
 ### Added
 
 - The start dialog says before you press start that a run cannot start as planned because of its size, in the words the
@@ -19,8 +36,9 @@ previous release.
 - A run no longer stops when its per-second chart history fills its space. It runs to the end with exact totals,
   thresholds and pass/fail, and says at which minute the history ends. A start is no longer refused for the size of its
   chart history; the start dialog says beforehand about which minute it is expected to fill.
-- Runs may take up to 35 minutes, which allows a 30-minute load. A run that names no time gets 5, or longer when its load plan needs it. An existing installation keeps its limits
-  until you set `BEETLE_MAX_RUN_TIME=35m` and start it again; update remote agents so that they take longer runs.
+- Runs may take up to 35 minutes, which allows a 30-minute load. A run that names no time gets 5, or longer when its load
+  plan needs it. An existing installation keeps its limits until you set `BEETLE_MAX_RUN_TIME=35m` and start it again;
+  update remote agents so that they take longer runs.
 - A sampled target of a long run is read less often, when the plan would fill its 256 samples early, so that they
   cover the whole run.
 - The live run page no longer gives up on its recorded chart history when the server is busy for a moment, such as
