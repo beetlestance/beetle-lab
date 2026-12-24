@@ -32,7 +32,7 @@ and time, with **Download** for ready ones and **Cancel** for unfinished ones.
 
 An export started from the app uses the workspace's default run budget and
 engine profile, a limit on the script's size that is all the output budget allows
-(64 MiB at most), and the workspace's run time limit (5 minutes unless changed),
+(64 MiB at most), and the workspace's default run time (5 minutes unless changed),
 which the downloaded script enforces on itself when you run it. The HTTP API
 lets you choose both limits, up to 64 MiB and 48 hours, as `options` with
 `scriptTimeoutMs` and `maximumBuildBytes`; see the [HTTP API recipes](/reference/api/#recipes).
@@ -71,7 +71,7 @@ exported.
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | The configuration could not be turned into a script | Fix the suite and save a new revision                                                          |
 | No capacity was free for the reserved budget        | Try again when runs have finished                                                              |
-| Writing the script took too long                    | Raise the workspace's run time limit, or export through the API with a longer one              |
+| Writing the script took too long                    | Raise the workspace's default run time, or export through the API with a longer one            |
 | The script was too large                            | Attach less data; a larger output budget on a new export may help                              |
 | Writing the script ran out of memory                | Attach less data, or raise the memory for a new export                                         |
 | The script did not build                            | Check the suite against the [limits](/reference/limits/), save a new revision and export again |

@@ -137,7 +137,8 @@ and output, within the same ceilings. A limit you name is used as asked; CPU and
 within the organisation's cap.
 
 Otherwise Beetle sizes CPU, memory, time and output from the suite's recent runs and the load
-plan. A plan that cannot finish in the allowed time, or keep its chart history within the output
+plan. The default run time in Settings is not the longest run: a longer plan gets the time it needs,
+up to the installation's per-run ceiling. A plan that cannot finish in the allowed time, or keep its chart history within the output
 ceiling, is refused before it starts, with what it needs. The run shows where each limit came
 from. The final values are fixed when the run is accepted, and changing settings later never
 alters a run that is already queued or finished. **Run again** copies them, raising time and

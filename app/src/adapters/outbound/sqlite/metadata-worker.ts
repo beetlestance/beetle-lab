@@ -8,7 +8,7 @@ import { chartJobClient } from './chart-jobs/index.js';
 import { liveHistoryClient } from './live-history/index.js';
 import type { LiveHistoryStore } from '../../../ports/live-history.js';
 import { checkedOperation, largeLane } from './input.js';
-import { whenPlaceFree } from './place-wait.js';
+import { PlaceQueue } from './place-wait.js';
 import { captureWorkerReply } from './worker-reply.js';
 import type { WorkerReply } from './worker-reply.js';
 import { RunRefused, StartupTimeout, StorageError } from './protocol.js';
@@ -56,6 +56,10 @@ export abstract class MetadataWorker {
 
   private readonly latency = new StorageLatency('metadata');
 
+  private readonly places = new PlaceQueue(
+    (lane) => this.closing || this.failed || (this.pending.size < this.limit && !this.largeRefused(lane)),
+  );
+
   /** Rolling operation latency; diagnostics only (storage-latency.ts). */
   storageLatency(): StorageLatencySnapshot {
     return this.latency.snapshot();
@@ -98,6 +102,7 @@ export abstract class MetadataWorker {
   close(): Promise<void> {
     if (this.closePromise) return this.closePromise;
     this.closing = true;
+    this.places.next();
     this.closePromise = this.send({ kind: 'close' })
       .then(() => undefined)
       .finally(() => this.terminate());
@@ -116,7 +121,15 @@ export abstract class MetadataWorker {
   readonly liveHistory: LiveHistoryStore = liveHistoryClient((operation) => this.call(operation));
 
   protected call(operation: Operation): Promise<Value> {
-    return whenPlaceFree(operation.kind, () => this.admit(operation));
+    if (!this.places.waits(operation.kind)) return this.admit(operation);
+    // Checked before it may wait, so that a waiter holds a bounded request.
+    let checked: Operation;
+    try {
+      checked = checkedOperation(operation, this.runtimeTtlMs);
+    } catch {
+      return Promise.reject(new StorageError('invalid_input'));
+    }
+    return this.places.run(largeLane(checked), () => this.admit(checked));
   }
 
   private admit(operation: Operation): Promise<Value> {
@@ -212,6 +225,7 @@ export abstract class MetadataWorker {
     if (pending) this.latency.completed(pending.operation.kind, pending.sentAt);
     this.pending.delete(messageId);
     this.watchProgress();
+    this.places.next();
   }
 
   private startup(reply: Exclude<WorkerReply, { kind: 'result' }>): void {
@@ -261,6 +275,7 @@ export abstract class MetadataWorker {
     for (const pending of this.pending.values()) {
       pending.reject(new StorageError(code));
     }
+    this.places.next();
     void this.terminate().catch(() => {});
     if (reason !== 'abort') notifyWorkerFailure(this.onFailure, new StorageError(code));
   }
