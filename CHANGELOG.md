@@ -12,6 +12,13 @@ previous release.
   length on a line, then that many bytes of gzip. It can no longer be opened in the artifact viewer.
 - Update the server before remote agents: an older server cannot show the chart history of a run from an updated agent.
 
+### Fixed
+
+- While a target cools down after the load, the live page says **Load finished: cooling down** and the workspace
+  overview keeps the last figures, instead of showing a reconnect or unknown figures. This also covers runs with no
+  fixed length, loads that stopped early and a page opened during the cooldown. The live metrics read answers with the
+  last verified frame, marked `loadEnded`, instead of 503. A remote agent needs this release for it.
+
 ## 3.15.1 — 2026-12-25
 
 ### Upgrading from 3.15.0

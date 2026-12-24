@@ -116,6 +116,7 @@ on the targets network, which the agent joins for it. The listener serves only `
 | `POST /engine/v1/renew`                | rotates the token every 15 s; the previous token stays valid 30 s; an expired or replayed token gets 401           |
 | `GET /engine/v1/files/{input,secret}/` | one staged input or secret file (inputs come from the artefact store instead when it holds them)                   |
 | `PUT /engine/v1/live`                  | the latest live frame (≤ 1 MiB), held for the live read                                                            |
+| `POST /engine/v1/load-ended`           | k6 has exited and sends no more load; an agent without the route answers 404, which the engine ignores             |
 | `PUT /engine/v1/output/{n}?path=`      | the n-th result file, in order, with `x-beetle-sha256` and length; counted against the output budget as it arrives |
 | `POST /engine/v1/complete`             | the exit code and the ordered file list, which must equal what was uploaded                                        |
 

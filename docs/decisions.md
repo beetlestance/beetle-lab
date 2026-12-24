@@ -205,6 +205,10 @@ What. The wrapper tees stderr into `k6-native-log.txt` (kind `k6-native-log`), b
 
 When the engine exits on its own, the agent stops reading the live mailbox but keeps the last frame it verified while the engine ran.
 
+Amended 25 December 2026: the engine also says when k6 has exited while the engine still runs, as it does through a
+target's cooldown. The agent then marks its answers `loadEnded` and, once no fresh frame is left, repeats the last one
+it verified, instead of 503. It is not `final`: the engine has not exited. Only a backend that asks gets the mark.
+
 ## 049. Moving published artefacts between local disk and S3
 
 `setup store move artefacts --to external|local --operation-id <uuid>` copies every published artefact (run output slots and export artefacts) to the other store, verifies each copy, then switches the binding with one selector rename.
