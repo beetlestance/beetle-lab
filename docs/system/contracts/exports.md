@@ -120,10 +120,13 @@ content integrity, never admission or authentication.
 separate prefix `beetle-lab.standalone-export-result.v1\n`; engine-result golden
 bytes stay unchanged.
 
-| Status                | Requirements                                                                                                                                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `succeeded`           | reason null; exactly one `standalone-k6-script` artefact at `standalone/suite.js`; `buildUsage` known with bytes ≤ peak ≤ `maximumBuildBytes`; artefact bytes equal build bytes; artefact time ≤ seal time     |
-| `failed`, `cancelled` | artefact null; fixed reason (`unsupported_secrets`, `invalid_input`, `build_failed`, `output_limit`, `memory_limit`, `deadline`, `clock_fenced`, `input_integrity`, `publication_failed`); usage known or null |
+| Status                | Requirements                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `succeeded`           | reason null; exactly one `standalone-k6-script` artefact at `standalone/suite.js`; `buildUsage` known with bytes ≤ peak ≤ `maximumBuildBytes`; artefact bytes equal build bytes; artefact time ≤ seal time |
+| `failed`, `cancelled` | artefact null; fixed reason (`unsupported_secrets`, `invalid_input`, `build_failed`, `output_limit`, `deadline`, `clock_fenced`, `input_integrity`, `publication_failed`); usage known or null             |
+
+A container stopped by its memory limit sends no result. The backend ends that job as `failed` / `memory_limit` from
+the exit evidence (`app/src/adapters/outbound/sqlite/export-jobs/absence.ts`).
 
 `captureStandaloneExportResult` binds the full assignment, usage, file and time;
 `verifyStandaloneExportResultSeal` alone proves structure only. Timestamps must be
