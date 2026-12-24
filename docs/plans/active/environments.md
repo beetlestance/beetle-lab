@@ -134,7 +134,7 @@ access control.
 - **Sizing** uses the last three runs of the same suite and environment, else the workspace default.
 - **Comparison** starts with the same environment, warns across environments and lists the values, requests, load and
   rules that differ.
-- **History** has an environment column and filter. Retention stays per workspace.
+- **History** names each run's environment and filters by it. Retention stays per workspace.
 
 ## Screens
 

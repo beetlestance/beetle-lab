@@ -139,7 +139,7 @@ const runs: Tool[] = [
         value(
           lab.api.listRuns({
             params: workspaceParams(args),
-            query: { ...page(args), ...given(args, 'suiteId', 'state', 'outcome', 'name') },
+            query: { ...page(args), ...given(args, 'suiteId', 'environmentId', 'state', 'outcome', 'name') },
           }),
         ),
     },
@@ -147,6 +147,7 @@ const runs: Tool[] = [
       ...WORKSPACE,
       ...PAGE,
       suiteId: uuid('Only this suite'),
+      environmentId: uuid('Only runs in this environment, from list_environments'),
       state: text('queued, dispatching, active, finalizing, finished, cancelled or errored'),
       outcome: text('pending, passed, failed or inconclusive'),
       name: text('Only suites whose name contains this'),
@@ -211,7 +212,8 @@ const runs: Tool[] = [
     {
       name: 'compare_runs',
       title: 'Compare runs',
-      description: 'Compares 2 to 4 finished runs of a workspace; the first is the baseline. Changes nothing.',
+      description:
+        'Compares 2 to 4 finished runs of a workspace; the first is the baseline. A run in another environment than the baseline carries different_environment and, in environmentDifferences, the values, secret names, requests, load and rules that differ. Changes nothing.',
       run: (lab, args) =>
         value(
           lab.api.compareRuns({

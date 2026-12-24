@@ -10,6 +10,8 @@ export function encodeComparison(value: RunComparisonSnapshot): string {
     const items = value.items.map((item) => {
       const { scenarioIntents, ...mandatory } = item;
       void scenarioIntents;
+      // Said to be cut short rather than dropped: the runs still ran in different environments.
+      if (mandatory.environmentDifferences) mandatory.environmentDifferences = { items: [], limited: true };
       if (!item.result) return mandatory;
       const { firstFailedSlo, slos, ...result } = item.result;
       void firstFailedSlo;

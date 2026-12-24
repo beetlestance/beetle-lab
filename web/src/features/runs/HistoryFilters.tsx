@@ -8,7 +8,7 @@ import { SegmentedFilter } from '../../components/SegmentedFilter.js';
 
 export type HistoryFilter = Pick<
   RunListQuery,
-  'state' | 'outcome' | 'order' | 'name' | 'runIdPrefix' | 'suiteId' | 'pinned'
+  'state' | 'outcome' | 'order' | 'name' | 'runIdPrefix' | 'suiteId' | 'environmentId' | 'pinned'
 >;
 export type HistoryChip = 'all' | 'running' | 'passed' | 'failed' | 'cancelled' | 'pinned';
 const chips: readonly { value: HistoryChip; label: string; filter: Partial<HistoryFilter> }[] = [
@@ -37,7 +37,8 @@ export function filtersActive(filter: HistoryFilter): boolean {
     chipOf(filter) !== 'all' ||
     filter.name !== undefined ||
     filter.runIdPrefix !== undefined ||
-    filter.suiteId !== undefined
+    filter.suiteId !== undefined ||
+    filter.environmentId !== undefined
   );
 }
 
@@ -49,6 +50,7 @@ export function HistoryFilters({
   applied,
   apply,
   suites,
+  environments,
   counts,
   suiteLocked,
   compare,
@@ -57,6 +59,7 @@ export function HistoryFilters({
   applied: HistoryFilter;
   apply: (value: HistoryFilter) => void;
   suites: readonly SuiteOption[] | undefined;
+  environments: readonly SuiteOption[] | undefined;
   counts?: RunHistoryCounts | undefined;
   suiteLocked: boolean;
   compare: ReactNode;
@@ -106,16 +109,9 @@ export function HistoryFilters({
         onChange={(value) => commit({ ...withoutChip(applied), ...chips.find((chip) => chip.value === value)!.filter })}
       />
       {!suiteLocked && <SuiteSelect applied={applied} suites={suites} commit={commit} />}
+      <EnvironmentSelect applied={applied} environments={environments} commit={commit} />
       <SearchForm text={text} error={error} onText={setText} onSubmit={submitSearch} />
-      <Select
-        label="Sort"
-        hideLabel
-        value={applied.order ?? 'newest'}
-        onChange={(event) => commit({ ...applied, order: event.target.value as NonNullable<HistoryFilter['order']> })}
-      >
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-      </Select>
+      <SortSelect applied={applied} commit={commit} />
       {compare}
       {filtersActive(applied) && (
         <Button variant="text" size="sm" onClick={reset}>
@@ -123,6 +119,20 @@ export function HistoryFilters({
         </Button>
       )}
     </fieldset>
+  );
+}
+
+function SortSelect({ applied, commit }: { applied: HistoryFilter; commit: (next: HistoryFilter) => void }) {
+  return (
+    <Select
+      label="Sort"
+      hideLabel
+      value={applied.order ?? 'newest'}
+      onChange={(event) => commit({ ...applied, order: event.target.value as NonNullable<HistoryFilter['order']> })}
+    >
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+    </Select>
   );
 }
 
@@ -187,6 +197,39 @@ function SuiteSelect({
       {suites?.map((suite) => (
         <option key={suite.id} value={suite.id}>
           {suite.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+/** Hidden while the workspace has no environment to choose. */
+function EnvironmentSelect({
+  applied,
+  environments,
+  commit,
+}: {
+  applied: HistoryFilter;
+  environments: readonly SuiteOption[] | undefined;
+  commit: (next: HistoryFilter) => void;
+}) {
+  if (!environments?.length && applied.environmentId === undefined) return null;
+  return (
+    <Select
+      label="Environment"
+      hideLabel
+      value={applied.environmentId ?? ''}
+      onChange={(event) => {
+        const next = { ...applied };
+        delete next.environmentId;
+        if (event.target.value) next.environmentId = event.target.value;
+        commit(next);
+      }}
+    >
+      <option value="">All environments</option>
+      {environments?.map((environment) => (
+        <option key={environment.id} value={environment.id}>
+          {environment.name}
         </option>
       ))}
     </Select>

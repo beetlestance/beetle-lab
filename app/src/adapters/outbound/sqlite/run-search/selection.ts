@@ -86,6 +86,7 @@ function pinnedRows(db: SqlConnection, input: RunList): PrefixKey[] {
 export function inHistoryContext(row: PrefixKey, input: RunList, selection: HistorySelection): boolean {
   return (
     (input.suiteId === undefined || row.suite_id === input.suiteId) &&
+    (input.environmentId === undefined || row.environment_id === input.environmentId.toLowerCase()) &&
     (input.runIdPrefix === undefined || row.id.startsWith(input.runIdPrefix)) &&
     (selection.suites === null ||
       selection.suites.includes(row.suite_id) ||

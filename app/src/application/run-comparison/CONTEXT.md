@@ -22,6 +22,9 @@ environment compares what it stored, so configuration paths can differ within on
 Other config diffs cap 65536 visited/4096 pending pairs,depth 64,100 pointers and512
 encoded bytes per pointer; limits become explicit root/parent limited changes.
 Output schema, semantic binding and262144-byte encoding all validate before return.
+A run in another environment than the baseline (or in none) also gets `environmentDifferences`
+(environment-differences.ts): values, secret names, requests (method, path, names of other differing parts),
+scenarios and SLOs as each run stored them, at most 64 entries of 200 characters; over the byte cap it is emptied
+and marked limited. No environment or person value is read as it is now.
 No tables, writes, engine/target calls, retries or raw exceptions in DTOs.
-Checks: app/test/run-comparison and http/run-comparison; affected metric lifetimes,
-bootstrap comparison composition, Node types/lint/architecture/docs.
+Checks: Node types/lint/architecture/docs.

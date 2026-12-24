@@ -23,6 +23,7 @@ export function normalizeRunListQuery(input: RunListQuery): NormalizedRunListQue
       ? {}
       : { runIdPrefix: normalizeRunIdPrefix(checked.value.runIdPrefix) }),
     ...(checked.value.suiteId === undefined ? {} : { suiteId: checked.value.suiteId.toLowerCase() }),
+    ...(checked.value.environmentId === undefined ? {} : { environmentId: checked.value.environmentId.toLowerCase() }),
   };
 }
 function scope(input: unknown): WorkspaceScope {
@@ -55,8 +56,8 @@ export function encodeRunListCursor(input: RunListPosition): string {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '');
-  if (encoded.length > (query.suiteId === undefined && query.pinned !== true ? 512 : 1024))
-    throw new Error('Run list cursor limit');
+  const short = query.suiteId === undefined && query.environmentId === undefined && query.pinned !== true;
+  if (encoded.length > (short ? 512 : 1024)) throw new Error('Run list cursor limit');
   return encoded;
 }
 export function captureRunListCursor(input: string): RunListPosition {
@@ -87,6 +88,7 @@ function identity(owner: WorkspaceScope, query: NormalizedRunListQuery): string 
     query.runIdPrefix ?? null,
     query.suiteId ?? null,
     query.pinned ?? null,
+    query.environmentId ?? null,
   ]);
 }
 /** Rejects legacy cursors and mismatched queries before repository/fetch work. */
@@ -125,13 +127,16 @@ function positionTuple(position: RunListPosition, search: boolean): unknown[] {
   ];
 }
 function tupleVersion(query: NormalizedRunListQuery, search: boolean): string {
+  if (query.environmentId !== undefined) return 'run-page-v5';
   if (query.pinned === true) return 'run-page-v4';
   if (query.suiteId !== undefined) return 'run-page-v3';
   return search ? 'run-page-v2' : 'run-page-v1';
 }
-/** v2 adds search, v3 the exact suite, v4 the pinned filter with every optional slot. */
+/** v2 adds search, v3 the exact suite; v4 (pinned) and v5 (environment) carry every optional slot. */
 function tupleTail(query: NormalizedRunListQuery, search: boolean): unknown[] {
   const searched = [query.name ?? null, query.runIdPrefix ?? null];
+  if (query.environmentId !== undefined)
+    return [...searched, query.suiteId ?? null, query.pinned ?? null, query.environmentId];
   if (query.pinned === true) return [...searched, query.suiteId ?? null, true];
   if (query.suiteId !== undefined) return [...searched, query.suiteId];
   return search ? searched : [];
@@ -148,6 +153,7 @@ const TUPLE_SHAPES = new Map<unknown, { length: number; valid(tuple: unknown[]):
   ['run-page-v2', { length: 11, valid: (tuple) => tuple[9] !== null || tuple[10] !== null }],
   ['run-page-v3', { length: 12, valid: (tuple) => typeof tuple[11] === 'string' }],
   ['run-page-v4', { length: 13, valid: (tuple) => tuple[12] === true }],
+  ['run-page-v5', { length: 14, valid: (tuple) => typeof tuple[13] === 'string' }],
 ]);
 function validTupleVersion(tuple: unknown[]): boolean {
   const shape = TUPLE_SHAPES.get(tuple[0]);
@@ -163,5 +169,6 @@ function tupleQuery(tuple: unknown[]): NormalizedRunListQuery {
     ...(tuple[9] == null ? {} : { name: tuple[9] }),
     ...(tuple[10] == null ? {} : { runIdPrefix: tuple[10] }),
     ...(tuple[12] === true ? { pinned: true } : {}),
+    ...(tuple[13] == null ? {} : { environmentId: tuple[13] }),
   } as RunListQuery);
 }

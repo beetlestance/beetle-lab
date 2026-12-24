@@ -225,6 +225,27 @@
         "vus"
       ]
     },
+    "RunComparisonEnvironmentDifference": {
+      "type": "object",
+      "properties": {
+        "kind": {"enum": ["value", "secret", "request", "load", "rule"]},
+        "name": {"type": "string", "maxLength": 200},
+        "baseline": {"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]},
+        "run": {"anyOf": [{"type": "string", "maxLength": 200}, {"type": "null"}]}
+      },
+      "required": ["kind", "name", "baseline", "run"],
+      "additionalProperties": false
+    },
+    "RunComparisonEnvironmentDifferences": {
+      "description": "Present when a run was made in another environment than the baseline: what the two stored differs. A secret is named only.",
+      "type": "object",
+      "properties": {
+        "items": {"type": "array", "maxItems": 64, "items": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironmentDifference"}},
+        "limited": {"type": "boolean"}
+      },
+      "required": ["items", "limited"],
+      "additionalProperties": false
+    },
     "RunComparisonItem": {
       "type": "object",
       "properties": {
@@ -234,8 +255,9 @@
         "result": {"anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonResult"}, {"type": "null"}]},
         "environment": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironment"},
         "differences": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonDifferences"},
-        "warnings": {"type": "array", "minItems": 0, "maxItems": 16, "items": {"enum": ["agent_not_recorded", "different_agent", "agent_host_changed", "machine_local_target", "private_network_target", "different_run_size", "unknown_secret_version", "unknown_target_revision", "unknown_contention", "target_sampler_disabled", "missing_result", "partial_result", "limited_config_diff", "metric_unavailable", "partial_metric_windows", "different_recordings"]}, "uniqueItems": true},
-        "metric": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonMetricRead"}
+        "warnings": {"type": "array", "minItems": 0, "maxItems": 17, "items": {"enum": ["agent_not_recorded", "different_agent", "agent_host_changed", "machine_local_target", "private_network_target", "different_run_size", "unknown_secret_version", "unknown_target_revision", "unknown_contention", "target_sampler_disabled", "missing_result", "partial_result", "limited_config_diff", "metric_unavailable", "partial_metric_windows", "different_recordings", "different_environment"]}, "uniqueItems": true},
+        "metric": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonMetricRead"},
+        "environmentDifferences": {"$ref": "https://beetle-lab.dev/contracts/api/v2/run-comparison#/$defs/RunComparisonEnvironmentDifferences"}
       },
       "required": ["run", "agent", "result", "environment", "differences", "warnings", "metric"],
       "additionalProperties": false

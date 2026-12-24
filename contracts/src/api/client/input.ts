@@ -121,12 +121,17 @@ function appendSuiteQuery(query: URLSearchParams, input: NonNullable<PreparedInp
 
 function appendRunQuery(query: URLSearchParams, input: NonNullable<PreparedInput['query']>): void {
   appendSuiteQuery(query, input);
-  if ('suiteId' in input && input.suiteId !== undefined) query.set('suiteId', input.suiteId);
-  if ('state' in input && input.state !== undefined) query.set('state', input.state);
-  if ('outcome' in input && input.outcome !== undefined) query.set('outcome', input.outcome);
+  appendRunFilters(query, input);
   appendRunSearch(query, input);
   if ('order' in input && input.order !== undefined) query.set('order', input.order);
   appendCounts(query, input);
+}
+
+const RUN_FILTERS = ['suiteId', 'environmentId', 'state', 'outcome'] as const;
+
+function appendRunFilters(query: URLSearchParams, input: NonNullable<PreparedInput['query']>): void {
+  const given = input as Partial<Record<(typeof RUN_FILTERS)[number], string>>;
+  for (const name of RUN_FILTERS) if (given[name] !== undefined) query.set(name, given[name]);
 }
 
 function appendRunSearch(query: URLSearchParams, input: NonNullable<PreparedInput['query']>): void {

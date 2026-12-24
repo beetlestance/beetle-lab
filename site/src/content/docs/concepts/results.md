@@ -141,7 +141,7 @@ peak memory.
 
 ## Comparing runs
 
-Compare two to four finished runs of the same workspace:
+Compare two to four finished runs of the same workspace. History filters by environment.
 
 1. Open the workspace's **Runs** tab and tick the runs. Only finished runs can be
    ticked. The first one you tick is the **baseline**.
@@ -157,7 +157,8 @@ note, and a chart shows one chosen metric for each run.
 - Metrics are matched by the stable identity of each request and assertion, even
   if they were renamed between revisions. Removed ones show as not applicable.
 - Configuration differences are listed field by field, without secrets, headers,
-  bodies or URLs.
+  bodies or URLs. Across environments, a warning and a table show the stored values,
+  secret names, requests (method and path), load and rules that differ.
 - Warnings point out what could make the runs unequal: different target revision,
   contention from other runs, unknown secret versions, disabled sampling, or a
   missing or partial result.
@@ -168,9 +169,8 @@ note, and a chart shows one chosen metric for each run.
   [not recorded](/guides/remote-agents/#compare-runs-from-different-hosts).
 - Each run's chart keeps its own time axis and scale; the charts are not overlaid.
 
-A comparison states differences; it never claims two runs were equivalent. The
-`compareRuns` API operation returns the same comparison as JSON, also with the
-[personal access token](/guides/automation/).
+A comparison states differences; it never claims two runs were equivalent. The `compareRuns` API
+operation returns the same comparison as JSON, also with the [personal access token](/guides/automation/).
 
 ## Exports
 

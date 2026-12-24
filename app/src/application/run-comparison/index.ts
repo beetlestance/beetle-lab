@@ -7,8 +7,10 @@ import type { MetricReadContext } from '../../ports/run-metrics.js';
 import { MetricReadOperation } from '../metric-read-lifetime/index.js';
 import { captureRequest } from './capture.js';
 import { loadSources, reconcile } from './source.js';
+import type { Source } from './source.js';
 import { environment, summary } from './environment.js';
 import { revisionDifferences } from './diff.js';
+import { environmentDifferences } from './environment-differences.js';
 import { baselineBinding, peerKey } from './logical.js';
 import { scenarioIntents } from './scenario-intent.js';
 import { encodeComparison } from './serialize.js';
@@ -56,6 +58,16 @@ export function createRunComparisonService(input: RunComparisonOptions): RunComp
   });
 }
 
+/** What a later run has that the baseline does not. */
+function addDifferences(item: RunComparisonItem, first: RunComparisonItem, baseline: Source, source: Source): void {
+  item.differences = {
+    ...revisionDifferences(baseline.resolved, source.resolved),
+    fields: comparisonFields(first, item),
+  };
+  const elsewhere = environmentDifferences(baseline, source);
+  if (elsewhere) item.environmentDifferences = elsewhere;
+}
+
 async function executeComparison(
   request: RunComparisonRequest,
   owner: MetricReadOperation,
@@ -79,12 +91,7 @@ async function executeComparison(
       warnings: [],
       metric: emptyMetric('not_requested'),
     };
-    if (items.length > 0) {
-      item.differences = {
-        ...revisionDifferences(baseline.resolved, source.resolved),
-        fields: comparisonFields(items[0]!, item),
-      };
-    }
+    if (items.length > 0) addDifferences(item, items[0]!, baseline, source);
     if (request.metric && binding) {
       const key = source.result === null ? request.metric : peerKey(source.config, request.metric, binding);
       item.metric = await readMetric(source, key, options.metrics, owner);

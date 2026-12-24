@@ -50,6 +50,8 @@ function setupWarnings(item: RunComparisonItem, baseline: RunComparisonItem): Wa
   const left = baseline.run.budget;
   const right = item.run.budget;
   const result: Warning[] = [];
+  if ((item.run.environment?.id ?? null) !== (baseline.run.environment?.id ?? null))
+    result.push('different_environment');
   if (left.cpuMillis !== right.cpuMillis || left.memoryBytes !== right.memoryBytes) result.push('different_run_size');
   if (item.environment.recordings.join() !== baseline.environment.recordings.join())
     result.push('different_recordings');

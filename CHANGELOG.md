@@ -16,6 +16,10 @@ previous release.
   run started by service accounts is unfinished per environment at a time, and each is written to the audit list. See
   [Run a protected environment from CI](site/src/content/docs/guides/run-from-ci.md). Anyone who can edit suites, AI
   agents with an edit token included, decides what such a pipeline sends; the environment's limits cap it.
+- Run history names each run's environment and filters by it, in the page, the API (`environmentId`) and the MCP
+  `list_runs` tool.
+- Comparing runs made in different environments says so and lists the values, secret names, requests, load and rules
+  that differ, as each run stored them.
 
 ## 3.16.0 — 2026-12-25
 

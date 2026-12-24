@@ -3,6 +3,7 @@ import { Table, Td, Th } from '../../../components/Table.js';
 import { formatBytes, formatDuration } from '../../run-results/format.js';
 import { comparisonRunLabels } from './run-labels.js';
 import { scenarioFact } from './scenario-intent.js';
+import { EnvironmentDifferences } from './EnvironmentDifferences.js';
 import { agentName, hostText, sizeText } from './agent-text.js';
 import type { ComparisonContexts } from './useComparison.js';
 
@@ -22,6 +23,7 @@ export function WhatWasDifferent({
         return context ? `${context.suiteName} rev ${context.revisionOrdinal}` : 'Revision unknown';
       },
     ],
+    ['Environment', (item) => item.run.environment?.name ?? 'None'],
     ['Agent', agentName],
     ['Agent host', hostText],
     ['Run size', sizeText],
@@ -37,6 +39,7 @@ export function WhatWasDifferent({
   return (
     <>
       <FactsTable items={items} facts={facts.filter(([label]) => primaryLabels.has(label))} primary />
+      <EnvironmentDifferences items={items} />
       <details className="compare-additional">
         <summary>Additional saved settings</summary>
         <p className="compare-muted">Saved intent, not observed traffic, admission or combined concurrency.</p>
@@ -46,6 +49,7 @@ export function WhatWasDifferent({
   );
 }
 const primaryLabels = new Set([
+  'Environment',
   'Agent',
   'Agent host',
   'Run size',

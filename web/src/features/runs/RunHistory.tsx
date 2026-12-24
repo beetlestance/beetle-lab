@@ -12,6 +12,7 @@ import { LoadingState } from '../../components/States.js';
 import { Pagination, usePage } from '../../components/Pagination.js';
 import { HistoryFilters, filtersActive } from './HistoryFilters.js';
 import type { HistoryFilter } from './HistoryFilters.js';
+import { useWorkspaceEnvironments } from '../environments/useEnvironments.js';
 import { HistoryTable } from './HistoryTable.js';
 import { useSuiteNames } from './HistorySuites.js';
 import { HistoryHeader } from './HistoryHeader.js';
@@ -72,6 +73,9 @@ type HistoryPageProps = {
 function HistoryPage({ scope, filters, reset, controls }: HistoryPageProps) {
   const { selected, setSelected, toggle, query, page, refresh } = useHistoryPage(scope, filters);
   const { filtered, stale, current, empty } = historyView(query, filters, controls.suiteId, page.hasBack);
+  const environments = useWorkspaceEnvironments({ kind: 'workspace', ...scope }).data?.items.map(
+    (item) => item.environment,
+  );
   return (
     <div className="history">
       <HistoryIntro scope={scope} controls={controls} current={current} />
@@ -87,6 +91,7 @@ function HistoryPage({ scope, filters, reset, controls }: HistoryPageProps) {
           counts={current?.counts}
           apply={controls.apply}
           suites={controls.suites.suites}
+          environments={environments}
           suiteLocked={controls.suiteId !== undefined}
           compare={<HistoryCompare scope={scope} selected={selected} disabled={stale} />}
         />

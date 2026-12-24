@@ -17,6 +17,11 @@ export function runListStatement(input: RunList, suiteId?: string): { sql: strin
     predicates.push('suite_id=?');
     values.push(suiteId);
   }
+  // A further condition on top of the workspace's own; it narrows and never widens.
+  if (query.environmentId !== undefined) {
+    predicates.push('environment_id=?');
+    values.push(query.environmentId);
+  }
   if (query.state !== undefined) {
     predicates.push('state=?');
     values.push(query.state);

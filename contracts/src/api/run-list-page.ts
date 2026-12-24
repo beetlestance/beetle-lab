@@ -26,6 +26,7 @@ function narrows(row: Run, query: NormalizedRunListQuery): boolean {
   return (
     (query.pinned !== true || row.pinned === true) &&
     (query.suiteId === undefined || row.suiteId.toLowerCase() === query.suiteId) &&
+    (query.environmentId === undefined || row.environment?.id.toLowerCase() === query.environmentId) &&
     (query.runIdPrefix === undefined || row.id.toLowerCase().startsWith(query.runIdPrefix))
   );
 }

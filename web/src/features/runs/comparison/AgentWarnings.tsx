@@ -6,6 +6,7 @@ import { comparisonRunLabels } from './run-labels.js';
 type Warning = RunComparisonItem['warnings'][number];
 /** The warnings about how and where the runs ran, the most consequential first. `than` names what they differ from. */
 const messages = (than: string): readonly [Warning, string][] => [
+  ['different_environment', 'Ran in a different environment than the baseline'],
   [
     'machine_local_target',
     'The target address points at whichever machine runs the test, so these agents probably tested different services',

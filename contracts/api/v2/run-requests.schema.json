@@ -256,6 +256,9 @@
         "suiteId": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
         },
+        "environmentId": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        },
         "pinned": {
           "const": true
         },
