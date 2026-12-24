@@ -150,6 +150,9 @@ A secret reference has `name` (identifier), `provider` (1 to 128 characters), `l
 | `timeoutMs`            | 100 to 5,000, and no more than `intervalMs`                |
 | `cooldownMs`           | 0 to 60,000; how long to keep sampling after the load ends |
 
+A run keeps 256 samples. When the plan is longer than that at `intervalMs`, it samples less often so that the whole run
+is covered, and the result says how often.
+
 ## Example
 
 This suite passes the schema and the engine's checks.

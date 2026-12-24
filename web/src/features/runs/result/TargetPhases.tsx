@@ -6,6 +6,14 @@ import { targetPhaseSummary, phaseNumber } from './phase-model.js';
 import type { PhaseSummary } from './phase-model.js';
 import './phase.css';
 
+/** The interval the run sampled at, read from its readings: the middle gap between those taken under load. */
+function every(samples: TargetRuntimeReport['samples']): string {
+  const times = samples.filter((sample) => sample.phase === 'during').map((sample) => Date.parse(sample.observedAt));
+  const gaps = times.slice(1).map((time, index) => time - times[index]!);
+  const middle = gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+  return middle === undefined ? '' : `, about one every ${Math.max(1, Math.round(middle / 1000))} s`;
+}
+
 export function TargetPhases({ report, nativeOrigin }: { report: TargetRuntimeReport; nativeOrigin: number | null }) {
   const plot = useMemo(() => recordedTargetPlot(report, nativeOrigin), [report, nativeOrigin]);
   const summary = useMemo(() => targetPhaseSummary(report), [report]);
@@ -18,7 +26,7 @@ export function TargetPhases({ report, nativeOrigin }: { report: TargetRuntimeRe
   return (
     <div className="target-phases">
       <p className="result-muted target-phase-count">
-        {report.samples.length} recorded observations · {report.missed} missed.
+        {report.samples.length} recorded observations{every(report.samples)} · {report.missed} missed.
         {report.limited && ' Collection reached its limit; later activity may be absent.'}
       </p>
       <div className="target-phase-memory">
