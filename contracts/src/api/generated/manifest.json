@@ -25,8 +25,8 @@
     "api/v2/input.schema.json": "105e4279c908ef72ac3a9fb31ff1e08e95a0fd669201bd1556e4a5ea7a267758",
     "api/v2/installation-status.schema.json": "a5b380fc288ad9da1a0918fb45b30ef8a61ccc90879ad5ecc50c99616fbcdf5e",
     "api/v2/live-history-prefix.schema.json": "1259a6c0577d108662da27fb6371f689c412f8ee4fdd2b20a04c64ede4b6afeb",
-    "api/v2/live-history.schema.json": "9a79659380a50512cd9ffdf96a1f1310252bdf01699c39b91a2c6628cd7afde5",
-    "api/v2/live-metrics.schema.json": "23b7630d07f3c8594d22bff683ade727db6038ccec23f521e2b0118f7a2fd658",
+    "api/v2/live-history.schema.json": "30a51bd14f2670aecd21ab3ca75f87e7762bcf4a5ea37e2a7a2e71c5a8aca69b",
+    "api/v2/live-metrics.schema.json": "1401be9d72c17003a5c24b46de16b28167cbb08db89ac8424e05712aeddfe9e4",
     "api/v2/namespace-requests.schema.json": "6a913fb93f867d4c311d60a2613b11d712b1a70a20442ae6a9262fffcd9ece42",
     "api/v2/namespace.schema.json": "94d72fb07657458cc7b883c79525864341326dd96b20faf39c0dad9372c69122",
     "api/v2/organization-workspace-summary.schema.json": "675a9431aefb6dc05fbf57d80ed2260282ca7da81294535d505d979353d6f34a",
@@ -37,7 +37,7 @@
     "api/v2/retention.schema.json": "c87ee28dbf6af3218dbca12c07bc151de906624bea8072c36ea5e7702dde4b90",
     "api/v2/revision-script.schema.json": "f76055b896a32c85414f6397f89c323cd9a4db10f01903e60cc7f714e797405f",
     "api/v2/run-artifacts.schema.json": "4fb582f4aafc0522f2d7f82fefda0fdf0ab1560acd458bf172b8a0eef26523df",
-    "api/v2/run-chart-history.schema.json": "273ffacfec86801bd01bda3ee518f9dbbc044291cddd8415be7a14a340eb9b53",
+    "api/v2/run-chart-history.schema.json": "9a50c17e133896a51d0ac1902eb05aa66102d11242b45a4c03cacdcb53adbc3b",
     "api/v2/run-comparison.schema.json": "608ea1e63477c21f609ded191790b1571f8c66c712b4e3535fcc9063221e63b9",
     "api/v2/run-event-stream.schema.json": "4f460ad19920e155ac3571e69b6c360696996efa8b588a8aec79e447d6eab8ce",
     "api/v2/run-events.schema.json": "1e9f5d24aaac78ff7909396ef2d056c3c963891d7874e4cee45052c545b21dbf",
@@ -59,7 +59,7 @@
     "api/v2/suite.schema.json": "a973b1ee20c7be249759ed471a2784a2c203f8509864b2bf3f418861c5fee895",
     "api/v2/upgrade.schema.json": "0daaa02500d71a95ae142021c2a10a188d58cd2070a60a02f17016a5c015834f"
   },
-  "operationsSha256": "0088a77e35d632f6599e0d71ab3b61cc46c62d4efcd1f7e164362b5c53c8b845",
+  "operationsSha256": "b503a630703bd1da8bd7a6e420b6ed2b8c73026d1c7eb8fe5d5a8ea45657d09f",
   "outputs": [
     "access-tokens.inference.ts",
     "access-tokens.ts",

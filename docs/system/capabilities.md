@@ -32,7 +32,9 @@ measurements live in evidence.
   and off by default. The result shows the top functions by own and total value, a flame graph and the files; the API
   and MCP give the summaries, and a comparison warns when runs recorded different ones. From a Node.js service on the
   agent's own machine a run may also take a heap snapshot, which is a download only.
-- A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles and filtered endpoints.
+- A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles.
+- The live page and the result show one line per endpoint over time with a sortable table of every endpoint
+  ([results contract](contracts/results.md)).
 - A source-bound recorded-chart read supplies sampled actual windows, observed peak traffic and recorded native-window VU means; the result UI plots it with shared hover.
 - Scoped overviews include exact hourly submission counts and current outcomes; the organisation overview also summarises its first 100 workspaces (suites, 24-hour runs, running suite).
 - Public HTTP API, generated schemas and downloadable AI-agent instructions under

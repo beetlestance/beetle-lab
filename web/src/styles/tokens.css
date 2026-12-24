@@ -142,6 +142,15 @@
 :root {
   /* Backdrop behind dialogs and overlays (same in both skins) */
   --scrim: rgb(0 0 0 / 55%);
+  /* Endpoint chart lines: eight categorical hues, checked for colour-blind separation and 3:1 on both skins. */
+  --endpoint-1: #338ced;
+  --endpoint-2: #e76624;
+  --endpoint-3: #00a888;
+  --endpoint-4: #d28e05;
+  --endpoint-5: #e24d8b;
+  --endpoint-6: #0aac23;
+  --endpoint-7: #9887ef;
+  --endpoint-8: #eb6263;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
   /* Type scale (font.size.*) */
   --fs-xs: 12px;

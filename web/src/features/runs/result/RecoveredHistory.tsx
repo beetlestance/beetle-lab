@@ -16,6 +16,7 @@ import { emptyHistory } from '../live/history.js';
 import type { RunPlan } from '../live/plan.js';
 import type { ResultReads } from './useResultReads.js';
 import { ResultEndpoints } from './Overview.js';
+import { endpointGap, ResultEndpointPanel, useResultEndpoints } from './EndpointResult.js';
 
 /** The rebuilt history, once the chart worker has finished it. */
 export function readyHistory(value: RunStoppedHistory | null | undefined): LiveMetricHistory | null {
@@ -163,20 +164,63 @@ function RecoveredCoverage({ shown, data }: { shown: number; data: LiveMetricHis
 }
 
 export function ResultEndpointEvidence({
+  reads,
   overview,
   plan,
   phone,
   archiveMissing,
   recovered,
 }: {
+  reads: ResultReads;
   overview: RunMetricOverview | null;
   plan: RunPlan;
   phone: boolean;
   archiveMissing: boolean;
   recovered: ReturnType<typeof recoveredHistoryState>;
 }) {
-  const data = !overview && recovered?.isSuccess ? readyHistory(recovered.data) : undefined;
-  const figures = data ? liveFigures({ ...data.samples.at(-1)!, subset: data.subset }, plan) : null;
+  const kept = recovered?.isSuccess ? readyHistory(recovered.data) : undefined;
+  const panel = useResultEndpoints(reads, kept, plan, overview);
+  if (panel)
+    return (
+      <>
+        <ResultEndpointPanel data={panel} plan={plan} phone={phone} />
+        {panel.cut && overview && (
+          <ResultEndpoints overview={overview} requests={plan.requests} phone={phone} belowChart />
+        )}
+      </>
+    );
+  // Without the figures over time: the table this page had before, and why the chart is missing.
+  return (
+    <EndpointFallback
+      gap={endpointGap(reads)}
+      kept={!overview ? kept : undefined}
+      archiveMissing={archiveMissing}
+      stopped={!!recovered}
+      overview={overview}
+      plan={plan}
+      phone={phone}
+    />
+  );
+}
+
+function EndpointFallback({
+  gap,
+  kept,
+  archiveMissing,
+  stopped,
+  overview,
+  plan,
+  phone,
+}: {
+  gap: string | null;
+  kept: ReturnType<typeof readyHistory> | undefined;
+  archiveMissing: boolean;
+  stopped: boolean;
+  overview: RunMetricOverview | null;
+  plan: RunPlan;
+  phone: boolean;
+}) {
+  const figures = kept ? liveFigures({ ...kept.samples.at(-1)!, subset: kept.subset }, plan) : null;
   if (figures?.endpoints.some((row) => row.p95 !== null || (row.requests ?? 0) > 0))
     return (
       <div id="result-endpoints" className="result-section">
@@ -186,11 +230,16 @@ export function ResultEndpointEvidence({
   if (archiveMissing)
     return (
       <p className="result-muted">
-        {recovered ? 'Endpoint detail requires' : 'Charts and endpoint detail require'} a verified metrics archive.
+        {stopped ? 'Endpoint detail requires' : 'Charts and endpoint detail require'} a verified metrics archive.
         Diagnostics and published artifacts remain available below.
       </p>
     );
-  return <ResultEndpoints overview={overview} requests={plan.requests} phone={phone} />;
+  return (
+    <>
+      {gap && <p className="result-muted">{gap}</p>}
+      <ResultEndpoints overview={overview} requests={plan.requests} phone={phone} />
+    </>
+  );
 }
 
 function RecoveredOverview({

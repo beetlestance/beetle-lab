@@ -2,6 +2,7 @@ import { encodeCanonicalJson } from '../json.js';
 import { metricSeriesIdentity } from '../metrics/index.js';
 import { metricDescriptorMatches } from './client/metric-values.js';
 import { validateApi } from './validate.js';
+import { decodeEndpointRows, decodeEndpointTotals } from './endpoint-rows.js';
 import type {
   LiveMetricScope,
   LiveMetricSnapshot,
@@ -109,6 +110,10 @@ function archiveMatch(value: LiveMetricSnapshot): boolean {
     (!prefix.target || !value.target || prefix.target.intervalMs === value.target.intervalMs)
   );
 }
+function endpointsMatch({ endpoints }: LiveMetricSnapshot): boolean {
+  // Decoding throws on any row outside the format.
+  return !endpoints || (!!decodeEndpointRows(endpoints.window) && !!decodeEndpointTotals(endpoints.total));
+}
 /** Hostile JSON boundary; the caller supplies its trusted synchronous SHA256 implementation. */
 export function captureLiveMetricSnapshot(input: unknown, hash: LiveMetricHash): LiveMetricSnapshot {
   try {
@@ -124,7 +129,8 @@ export function captureLiveMetricSnapshot(input: unknown, hash: LiveMetricHash):
         value.subsetDigest === hash(liveMetricSubsetText(subset)) &&
         liveMetricSeriesMatch(value) &&
         targetMatch(value) &&
-        archiveMatch(value),
+        archiveMatch(value) &&
+        endpointsMatch(value),
       'invalid_snapshot',
     );
     return { ...value, subset };

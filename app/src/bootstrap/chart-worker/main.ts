@@ -11,7 +11,10 @@ if (!root) {
 }
 if (process.argv[2] === '--health') process.exit(heartbeatFresh(root) ? 0 : 1);
 const script = (name: string) => new URL(name, import.meta.url).pathname;
-const supervisor = superviseSpool(root, jobKinds(script('./chart-job.js'), script('./profile-job.js')));
+const supervisor = superviseSpool(
+  root,
+  jobKinds(script('./chart-job.js'), script('./profile-job.js'), script('./endpoint-job.js')),
+);
 const stop = () => void supervisor.close().then(() => process.exit(0));
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);

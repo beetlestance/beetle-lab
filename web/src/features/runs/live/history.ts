@@ -4,6 +4,8 @@ import { targetFrame } from './target-history.js';
 import type { TargetHistory } from './target-history.js';
 export type { TargetPoint } from './target-history.js';
 import type { LiveFigures, MetricWindowView } from './model.js';
+import { decodeEndpointRows, decodeEndpointTotals } from '@beetle/contracts/api';
+import type { EndpointFigures, EndpointTotal } from '@beetle/contracts/api';
 
 /**
  * Bounded actual live and recorded source windows, never interpolated values.
@@ -16,6 +18,13 @@ export const HISTORY_LIMIT = 900;
 export interface LivePoint extends MetricChartPoint {
   readonly archiveSequence: number | null;
   readonly feedSourceSequence: number | null;
+  /** Every endpoint's figures for this window; absent from an agent that does not send them. */
+  readonly endpointRows?: readonly EndpointFigures[];
+}
+/** Every endpoint over `windows` one-second windows of the run. */
+export interface EndpointTotals {
+  readonly rows: readonly EndpointTotal[];
+  readonly windows: number;
 }
 export interface HistoryCoverage {
   readonly throughTimeMs: number;
@@ -30,6 +39,8 @@ export interface LiveHistory extends TargetHistory {
   readonly liveSampled: boolean;
   readonly coverage: HistoryCoverage | null;
   readonly points: readonly LivePoint[];
+  /** Null until a frame or a history with the endpoint part has arrived. */
+  readonly endpointTotals: EndpointTotals | null;
   /** Wall time (ms) of the run origin used for `t`. */
   readonly originMs: number;
   /** True when the origin is the run's start; false when it is the first window this page saw. */
@@ -43,6 +54,7 @@ export function emptyHistory(startedAt: string | null | undefined): LiveHistory 
     lastPublishedSequence: 0,
     liveSampled: false,
     coverage: null,
+    endpointTotals: null,
     target: [],
     targetCoverage: null,
     targetLimited: false,
@@ -57,13 +69,14 @@ export function metricPoint(
   figures: LiveFigures,
   originMs: number,
   archiveSequence: number | null,
-  gapBefore = false,
+  endpoints?: string,
 ): LivePoint {
   return {
+    ...(endpoints === undefined ? {} : { endpointRows: decodeEndpointRows(endpoints) }),
     t: frame.endTimeMs - originMs,
     archiveSequence,
     feedSourceSequence: null,
-    gapBefore,
+    gapBefore: false,
     rps: figures.rps,
     p50: figures.p50?.value ?? null,
     p95: figures.p95?.value ?? null,
@@ -89,7 +102,10 @@ export function appendFrame(history: LiveHistory, frame: LiveMetricSnapshot, fig
   if (frame.publishedSequence <= history.lastPublishedSequence) return history;
   const originMs = Number.isFinite(history.originMs) ? history.originMs : frame.startTimeMs;
   const archiveSequence = frame.archivePrefix?.endTimeMs === frame.endTimeMs ? frame.archivePrefix.windows : null;
-  const point = { ...metricPoint(frame, figures, originMs, archiveSequence), feedSourceSequence: frame.sourceSequence };
+  const point = {
+    ...metricPoint(frame, figures, originMs, archiveSequence, frame.endpoints?.window),
+    feedSourceSequence: frame.sourceSequence,
+  };
   return {
     ...history,
     lastPublishedSequence: frame.publishedSequence,
@@ -99,6 +115,9 @@ export function appendFrame(history: LiveHistory, frame: LiveMetricSnapshot, fig
       frame.publishedSequence - history.lastPublishedSequence > 1 ||
       history.points.length >= HISTORY_LIMIT,
     points: mergePoints(history.points, [point]),
+    endpointTotals: frame.endpoints
+      ? { rows: decodeEndpointTotals(frame.endpoints.total), windows: frame.sourceSequence }
+      : history.endpointTotals,
     ...targetFrame(history, frame, originMs),
     originMs,
     fromStart: history.fromStart,

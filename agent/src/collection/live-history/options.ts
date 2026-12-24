@@ -3,6 +3,7 @@ import { isAbsolute, normalize } from 'node:path';
 import { encodeCanonicalJson } from '@beetle/contracts';
 import {
   captureLiveMetricSnapshot,
+  ENDPOINT_MAXIMUM,
   captureLiveMetricSubset,
   liveMetricScopeMatches,
   validateApi,
@@ -120,13 +121,18 @@ function captureApproval(input: unknown): K6LiveApproval {
   const scope = validateApi('LiveMetricScope', value.scope);
   const epoch = validateApi('Uuid', value.producerEpoch);
   const interval = value.targetIntervalMs;
-  if (!scope.ok || !epoch.ok || !validTargetInterval(interval)) throw Error();
+  const endpoints = value.endpoints;
+  if (!scope.ok || !epoch.ok || !validTargetInterval(interval) || !validEndpoints(endpoints)) throw Error();
   return {
     scope: scope.value,
     producerEpoch: epoch.value,
     subset: captureLiveMetricSubset(value.subset),
     targetIntervalMs: interval,
+    endpoints,
   };
+}
+function validEndpoints(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= ENDPOINT_MAXIMUM;
 }
 function validTargetInterval(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 1000 && value <= 60000);

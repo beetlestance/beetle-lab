@@ -7,6 +7,8 @@ import { HistorySamples } from './samples.js';
 import { PrefixLines } from './lines.js';
 import { fields, required } from './records.js';
 import { targetSamples } from './target.js';
+import { encodeEndpointRows, encodeEndpointTotals } from '../api/endpoint-rows.js';
+import { EndpointTally } from '../k6-live/endpoints.js';
 export type PrefixHistory = LiveMetricHistory;
 
 function header(input: unknown, lane: 'data' | 'index', options: ArchiveScanOptions): void {
@@ -44,24 +46,19 @@ export async function scan(host: ArchiveHost, options: ArchiveScanOptions): Prom
   let previousEnd = -1;
   const samples = new HistorySamples(result);
   let selectedCount = 0;
+  const tally = options.endpoints ? new EndpointTally() : undefined;
   for (let sequence = 1; sequence <= options.prefix.windows; sequence++) {
     host.check();
     const row = await required(data, 1048576);
     const position = (await required(index, 256)).value;
     const window = checkedWindow(row, position, sequence, previousEnd);
     previousEnd = window.endTimeMs;
+    // Every window counts towards the totals, kept or not.
+    const endpoints = tally?.add(window.series);
     if (sequence === next) {
-      const series = window.series.flatMap((value) => {
-        const ordinal = selected.get(metricSeriesIdentity(value));
-        return ordinal === undefined ? [] : [projectMetricSeries(value, ordinal)];
-      });
-      const sample = { sequence, startTimeMs: window.startTimeMs, endTimeMs: window.endTimeMs, series };
-      samples.add(sample);
+      samples.add(sampleOf(window, sequence, selected, endpoints));
       selectedCount++;
-      next =
-        limit === 1
-          ? Number.POSITIVE_INFINITY
-          : 1 + Math.floor((selectedCount * (options.prefix.windows - 1)) / (limit - 1));
+      next = keptSequence(selectedCount, limit, options.prefix.windows);
     }
   }
   if (previousEnd !== options.prefix.endTimeMs || (await data.next(256)) || (await index.next(256)))
@@ -71,7 +68,32 @@ export async function scan(host: ArchiveHost, options: ArchiveScanOptions): Prom
   host.check();
   result.samples = samples.values();
   result.sampled = result.samples.length < options.prefix.windows;
+  if (tally) result.endpointTotals = encodeEndpointTotals(tally.totals());
   return result;
+}
+
+/** The sequence of the next window to keep, so that `limit` of them spread over all, both ends included. */
+function keptSequence(kept: number, limit: number, windows: number): number {
+  return limit === 1 ? Number.POSITIVE_INFINITY : 1 + Math.floor((kept * (windows - 1)) / (limit - 1));
+}
+/** The kept window: the approved series, and every endpoint's figures when they are asked for. */
+function sampleOf(
+  window: ReturnType<typeof checkedWindow>,
+  sequence: number,
+  selected: ReadonlyMap<string, number>,
+  endpoints: ReturnType<EndpointTally['add']> | undefined,
+) {
+  const series = window.series.flatMap((value) => {
+    const ordinal = selected.get(metricSeriesIdentity(value));
+    return ordinal === undefined ? [] : [projectMetricSeries(value, ordinal)];
+  });
+  return {
+    sequence,
+    startTimeMs: window.startTimeMs,
+    endTimeMs: window.endTimeMs,
+    series,
+    ...(endpoints ? { endpoints: encodeEndpointRows(endpoints) } : {}),
+  };
 }
 
 function checkedWindow(

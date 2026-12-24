@@ -4,6 +4,33 @@ previous release.
 
 ## Unreleased
 
+## 3.15.0 — 2026-12-25
+
+### Upgrading from 3.14.0
+
+What you must do:
+
+- Let every run and export finish, or cancel them, then use the new release's `docker-compose.yml`. The metadata schema
+  does not change and there is no new setting. Coming from an older release, follow the steps for 3.14.0 too.
+- Update the server first, then remote agents. An agent that is not updated keeps working; its runs show the first six
+  requests live.
+
+What is new: one chart with a line for every endpoint, during a run and in its result.
+
+### Added
+
+- One chart with a line for every endpoint, and a sortable table, on the live run page and in the result: p50, p95,
+  p99, requests a second or failures over time. Before, only the first six requests were followed during a run, and
+  the recorded chart had run totals only
+  ([guide](https://www.beetlestance.com/lab/docs/concepts/results/#endpoints)).
+- `GET …/runs/{runId}/attempts/{attemptId}/metrics/endpoint-chart` returns the same figures for a recorded run.
+- A run whose chart history filled up before the end shows the recorded part, marks where it ends and keeps a
+  table of the whole run below.
+- A live frame and the live history now carry every endpoint's figures. A remote agent from an earlier release keeps
+  working; its runs show the first six requests until it is updated.
+
+### Fixed
+
 - The live page no longer shows a run as reconnecting when its load ends early in the drain and the target is cooling
   down. Where the page cannot tell that the load has ended, it now says that the quiet may be the cooldown.
 - Settings calls the run time of each level **Default run time**, not **Longest run allowed**, and says what the longest

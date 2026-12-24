@@ -1,4 +1,5 @@
 export type * from './generated/types.js';
+export * from './endpoint-rows.js';
 export { apiSchemas, apiMessageSchemas } from './generated/schemas.js';
 export { apiOperations } from './generated/operations.js';
 export { apiBinaryOperations } from './binary-reference.js';

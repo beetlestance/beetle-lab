@@ -25,7 +25,12 @@ export function readLiveMetrics(
           origin: connection.origin,
           method: 'GET',
           path: `/runner/v1/attempts/${encodeURIComponent(identity.attemptId)}/live-metrics`,
-          headers: { authorization: `Bearer ${connection.token}`, ...scopeHeaders(identity) },
+          headers: {
+            authorization: `Bearer ${connection.token}`,
+            ...scopeHeaders(identity),
+            // Asks for the endpoint part; an agent that does not know it ignores this.
+            'x-beetle-live-endpoints': '1',
+          },
           body: undefined,
           signal: original.signal,
           responseBytes: 65536,

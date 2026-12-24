@@ -114,12 +114,8 @@ export class LiveHistories {
     if (!this.owns(attemptId, frame)) return 0;
     const head = this.header(attemptId, frame, nowMs);
     this.keepPrefix(attemptId, frame, head.prefix);
-    const last = this.db
-      .prepare('SELECT max(end_ms) last FROM execution_live_windows WHERE attempt_id=?')
-      .get(attemptId);
-    const lastEnd = last?.last === null || last?.last === undefined ? -1 : natural(last.last);
-    if (frame.endTimeMs <= lastEnd || (lastEnd >= 0 && frame.endTimeMs - lastEnd < head.strideMs)) return 0;
-    const series = JSON.stringify(frame.series);
+    if (!this.due(attemptId, frame, head.strideMs)) return 0;
+    const stored = storedWindow(frame);
     this.db
       .prepare(
         `INSERT OR IGNORE INTO execution_live_windows(attempt_id,sequence,start_ms,end_ms,series_json,bytes,nodes)
@@ -130,12 +126,25 @@ export class LiveHistories {
         frame.sourceSequence,
         frame.startTimeMs,
         frame.endTimeMs,
-        series,
-        Buffer.byteLength(series),
-        jsonNodeCount(frame.series),
+        stored.json,
+        stored.bytes,
+        stored.nodes,
       );
     this.compact(attemptId, head.strideMs);
     return 1;
+  }
+  /** Whether this frame's window gets a row; either way the newest totals move to where they belong. */
+  private due(attemptId: string, frame: LiveMetricSnapshot, strideMs: number): boolean {
+    const last = this.db
+      .prepare('SELECT max(end_ms) last FROM execution_live_windows WHERE attempt_id=?')
+      .get(attemptId);
+    const lastEnd = last?.last === null || last?.last === undefined ? -1 : natural(last.last);
+    if (frame.endTimeMs <= lastEnd) return false;
+    const thinned = lastEnd >= 0 && frame.endTimeMs - lastEnd < strideMs;
+    // A thinned window's totals are still the newest; a kept window takes them over.
+    if (frame.endpoints && lastEnd >= 0)
+      keepTotals(this.db, attemptId, lastEnd, thinned ? frame.endpoints.total : undefined);
+    return !thinned;
   }
   /** The attempt belongs to a run that is going, in the scope the frame names. */
   private owns(attemptId: string, frame: LiveMetricSnapshot): boolean {
@@ -237,12 +246,56 @@ export class LiveHistories {
   }
 }
 
+/**
+ * A window is stored as its series, or with an endpoint part as `{series, endpoints, totals}`: every
+ * endpoint's figures for the window, and on the newest row the figures over all windows so far.
+ */
+interface StoredWindow {
+  series: LiveMetricSnapshot['series'];
+  endpoints?: string;
+  totals?: string;
+}
+function storedWindow({ series, endpoints }: LiveMetricSnapshot) {
+  const value = endpoints ? { series, endpoints: endpoints.window, totals: endpoints.total } : series;
+  // The newest row's totals are outside the bounds: one row carries them, and the reply's margin covers it.
+  const bounded = endpoints ? { series, endpoints: endpoints.window } : series;
+  return {
+    json: JSON.stringify(value),
+    bytes: Buffer.byteLength(JSON.stringify(bounded)),
+    nodes: jsonNodeCount(bounded),
+  };
+}
+function readWindow(text: unknown): StoredWindow {
+  const value = JSON.parse(text as string) as StoredWindow | StoredWindow['series'];
+  return Array.isArray(value) ? { series: value } : value;
+}
+/** Moves or drops the totals of the row ending at `endMs`. */
+function keepTotals(db: SqlConnection, attemptId: string, endMs: number, totals: string | undefined): void {
+  const row = db
+    .prepare('SELECT series_json FROM execution_live_windows WHERE attempt_id=? AND end_ms=?')
+    .get(attemptId, endMs);
+  if (!row) return;
+  const { series, endpoints } = readWindow(row.series_json);
+  const value = {
+    series,
+    ...(endpoints === undefined ? {} : { endpoints }),
+    ...(totals === undefined ? {} : { totals }),
+  };
+  db.prepare('UPDATE execution_live_windows SET series_json=? WHERE attempt_id=? AND end_ms=?').run(
+    JSON.stringify(value),
+    attemptId,
+    endMs,
+  );
+}
+
 function sample(row: SqlRow) {
+  const { series, endpoints } = readWindow(row.series_json);
   return {
     sequence: natural(row.sequence),
     startTimeMs: natural(row.start_ms),
     endTimeMs: natural(row.end_ms),
-    series: JSON.parse(row.series_json as string) as LiveMetricSnapshot['series'],
+    series,
+    ...(endpoints === undefined ? {} : { endpoints }),
   };
 }
 /** The interim history as the API serves it, or null when there is none worth showing. */
@@ -250,9 +303,10 @@ export function readInterimHistory(db: SqlConnection, attemptId: string): LiveMe
   const head = db.prepare('SELECT * FROM execution_live_history WHERE attempt_id=?').get(attemptId);
   if (!head || typeof head.prefix_json !== 'string') return null;
   const prefix = JSON.parse(head.prefix_json) as LiveMetricArchivePrefix;
-  const samples = db
-    .prepare('SELECT * FROM execution_live_windows WHERE attempt_id=? ORDER BY sequence')
-    .all(attemptId)
+  const rows = db.prepare('SELECT * FROM execution_live_windows WHERE attempt_id=? ORDER BY sequence').all(attemptId);
+  // The newest row holds the totals, also when the prefix does not reach it yet.
+  const totals = rows.length ? readWindow(rows.at(-1)!.series_json).totals : undefined;
+  const samples = rows
     .map(sample)
     .filter((window) => window.sequence <= prefix.windows && window.endTimeMs <= prefix.endTimeMs);
   if (!samples.length) return null;
@@ -266,6 +320,7 @@ export function readInterimHistory(db: SqlConnection, attemptId: string): LiveMe
         subsetDigest: head.subset_digest,
         sampled: samples.length < prefix.windows,
         samples,
+        ...(totals === undefined ? {} : { endpointTotals: totals }),
       },
       sha256,
     );

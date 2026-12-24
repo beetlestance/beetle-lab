@@ -13,6 +13,8 @@ import type { RequestWork } from './work.js';
 import { AgentHttpError } from './types.js';
 import type { AgentHttpOptions } from './types.js';
 const path = '/runner/v1/attempts/:attemptId/live-metrics';
+/** A backend that reads the endpoint part says so. One that does not would refuse the whole frame. */
+const endpointsHeader = 'x-beetle-live-endpoints';
 export function liveRoute(request: FastifyRequest): boolean {
   return request.routeOptions.url === path;
 }
@@ -42,7 +44,8 @@ export function registerLiveMetrics(
             'transport',
           );
         if (!Number.isFinite(value.freshUntilMonotonicMs)) throw new AgentHttpError(503, 'execution_lost', 'transport');
-        return { bytes: encodeReply(value.frame, scope), freshUntilMonotonicMs: value.freshUntilMonotonicMs };
+        const wanted = request.headers[endpointsHeader] === '1';
+        return { bytes: encodeReply(value.frame, scope, wanted), freshUntilMonotonicMs: value.freshUntilMonotonicMs };
       });
       const freshForMs = Math.floor(response.freshUntilMonotonicMs - performance.now());
       if (freshForMs <= 0 || freshForMs > LIVE_METRIC_FRESH_MS)
@@ -54,12 +57,13 @@ export function registerLiveMetrics(
   );
 }
 
-function encodeReply(frame: unknown, scope: LiveMetricScope): Uint8Array {
+function encodeReply(frame: unknown, scope: LiveMetricScope, wanted: boolean): Uint8Array {
   try {
     const hash = (text: string) => createHash('sha256').update(text).digest('hex');
     const captured = captureLiveMetricSnapshot(frame, hash);
     if (!liveMetricScopeMatches(captured.scope, scope)) throw new Error('scope');
-    return encodeLiveMetricSnapshot(captured, hash);
+    const { endpoints, ...rest } = captured;
+    return encodeLiveMetricSnapshot(wanted && endpoints ? captured : rest, hash);
   } catch {
     throw new AgentHttpError(503, 'execution_lost', 'transport');
   }

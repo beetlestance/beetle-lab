@@ -6,6 +6,7 @@ import { registerExportRoutes } from '../adapters/inbound/http/exports/index.js'
 import { registerRunArtifactRoutes } from '../adapters/inbound/http/run-artifacts/index.js';
 import { registerRunProfileRoute } from '../adapters/inbound/http/run-artifacts/profiles.js';
 import { createProfileSummarizer } from './chart-worker/profiles.js';
+import { createEndpointArchiveReader } from './chart-worker/endpoints.js';
 import type { Metadata } from '../adapters/outbound/sqlite/index.js';
 import { throwCloseFailures } from './application-close.js';
 import type { AgentRuntime } from './agent-runtime.js';
@@ -34,6 +35,7 @@ export function downloadRoutes(
     artifacts: store.runArtifacts,
     // The chart worker's spool (decision 065) also carries profiles to it (decision 084).
     summarizer: dataRoot ? createProfileSummarizer(join(dataRoot, 'chart-work')) : undefined,
+    endpoints: dataRoot ? createEndpointArchiveReader(join(dataRoot, 'chart-work')) : undefined,
     authorize,
     ...(bytes ? { bytes } : {}),
   });

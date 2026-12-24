@@ -33,4 +33,6 @@ export interface ArchiveScanOptions {
   readonly producerEpoch: string;
   readonly subset: LiveMetricSubset;
   readonly subsetDigest: string;
+  /** Adds every endpoint's figures. Only for a reader that understands them: an older one refuses the history. */
+  readonly endpoints?: boolean;
 }

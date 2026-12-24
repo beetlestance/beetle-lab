@@ -179,6 +179,7 @@ function ResultMeasurements({
         )}
       </div>
       <ResultEndpointEvidence
+        reads={reads}
         overview={overview}
         plan={plan}
         phone={phone}

@@ -17,7 +17,7 @@ import { useRevision, useSuite, usePhaseReads } from './data.js';
 import type { QueueRead, PhaseReads } from './data.js';
 import { RestoredBanner, ScriptPicker } from './Extras.js';
 import { LiveFeed } from './Feed.js';
-import { clock, shortId } from './format.js';
+import { clock, pauseNote, shortId } from './format.js';
 import { provisionalSnapshot } from './provisional-download.js';
 import { LiveHeader, LiveCancelButton } from './Header.js';
 import type { Cancellation } from './Header.js';
@@ -29,7 +29,8 @@ import { Progress } from './Progress.js';
 import { Finalizing } from './Finalizing.js';
 import { positions, useLiveStream } from './stream.js';
 import type { LiveStream } from './stream.js';
-import { Endpoints, Thresholds } from './Tables.js';
+import { Thresholds } from './Tables.js';
+import { LiveEndpoints, OlderEndpoints } from './LiveEndpoints.js';
 import { useEngineStop } from './useEngineStop.js';
 import type { EngineStop } from '../engine-stop.js';
 import { engineStopSentence, engineStopTitle } from '../engine-stop.js';
@@ -61,11 +62,6 @@ export function LiveRunView(props: LiveRunViewProps) {
       <LiveRun {...props} />
     </RunReads>
   );
-}
-
-function pauseNote(paused: boolean, stoppedAtMs: number | null): string | undefined {
-  if (!paused) return undefined;
-  return stoppedAtMs === null ? 'stream paused' : `stream paused at ${clock(stoppedAtMs)}`;
 }
 
 const ruleLimit = (plan: RunPlan, metric: string, stat: string) =>
@@ -384,8 +380,9 @@ function Board(props: {
         />
         <div className="live-split">
           <Thresholds readings={props.readings} lastUpdate={props.lastUpdate} />
-          <Endpoints figures={props.figures} />
+          {!props.history.endpointTotals && <OlderEndpoints figures={props.figures} />}
         </div>
+        <LiveEndpoints history={props.history} plan={props.plan} domain={domain} />
       </div>
       <MetricsGrid history={props.history} domain={domain} hover={hover} />
       <TargetRuntime

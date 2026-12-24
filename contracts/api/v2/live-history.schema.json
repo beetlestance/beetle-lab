@@ -27,6 +27,11 @@
           "items": {
             "$ref": "https://beetle-lab.dev/contracts/api/v2/run-metrics#/$defs/RunMetricSeries"
           }
+        },
+        "endpoints": {
+          "type": "string",
+          "maxLength": 8192,
+          "description": "Every endpoint's window rows, as in `LiveEndpointPart.window`."
         }
       },
       "required": [
@@ -66,6 +71,11 @@
           "items": {
             "$ref": "https://beetle-lab.dev/contracts/api/v2/live-history#/$defs/LiveMetricHistorySample"
           }
+        },
+        "endpointTotals": {
+          "type": "string",
+          "maxLength": 8192,
+          "description": "Every endpoint's figures over all windows, as in `LiveEndpointPart.total`. Absent when the history has no endpoint part."
         },
         "targetSamples": {
           "type": "array",

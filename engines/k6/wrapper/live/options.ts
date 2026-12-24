@@ -1,4 +1,9 @@
-import { captureLiveMetricSnapshot, captureLiveMetricSubset, liveMetricSubsetText } from '@beetle/contracts/api';
+import {
+  captureLiveMetricSnapshot,
+  captureLiveMetricSubset,
+  ENDPOINT_MAXIMUM,
+  liveMetricSubsetText,
+} from '@beetle/contracts/api';
 import { LiveMetricPublisherError, type LiveMetricPublisherOptions } from './types.js';
 
 export function captureOptions(options: LiveMetricPublisherOptions) {
@@ -37,6 +42,7 @@ export function captureOptions(options: LiveMetricPublisherOptions) {
     if (!validClock(initial)) throw new Error();
     const target = captureTarget(options.target);
     const archivePrefix = options.archivePrefix?.bind(options);
+    const endpoints = captureEndpoints(options.endpoints);
     return {
       frame,
       hash,
@@ -48,10 +54,16 @@ export function captureOptions(options: LiveMetricPublisherOptions) {
       signal: options.signal,
       target,
       archivePrefix,
+      endpoints,
     };
   } catch {
     throw new LiveMetricPublisherError('invalid_options');
   }
+}
+function captureEndpoints(endpoints: number | undefined): number {
+  if (endpoints === undefined) return 0;
+  if (!Number.isInteger(endpoints) || endpoints < 0 || endpoints > ENDPOINT_MAXIMUM) throw new Error();
+  return endpoints;
 }
 function captureTarget(target: LiveMetricPublisherOptions['target']) {
   if (target === undefined) return undefined;

@@ -8,6 +8,8 @@ export interface LiveMetricApproval {
   readonly subset: LiveMetricSubset;
   /** Approved target sampling interval; null/absent means a frame carrying target readings is refused. */
   readonly targetIntervalMs?: number | null;
+  /** Approved request count; absent means a frame carrying endpoint rows is refused. */
+  readonly endpoints?: number;
 }
 export interface LiveMetricReaderOptions {
   readonly approval: LiveMetricApproval;

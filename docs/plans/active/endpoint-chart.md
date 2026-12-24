@@ -61,6 +61,40 @@ load's own figures.
 The table lists every endpoint in any case. If drawing or sending every line costs too much, the chart draws the slowest
 ones plus any the user clicked, and says how many are not drawn. Nothing is left out silently.
 
+### Measured
+
+On synthetic windows with 20 requests per endpoint a second, on an Apple laptop's efficiency cores (a slow case):
+
+| Figure                                      | 6 endpoints    | 20 endpoints   | 64 endpoints   |
+| ------------------------------------------- | -------------- | -------------- | -------------- |
+| Live frame without / with the part (64 KiB) | 10.1 / 10.6 KB | 10.1 / 11.7 KB | 10.2 / 15.3 KB |
+| The same, compressed as sent                | 2.0 / 2.2 KB   | 1.9 / 2.5 KB   | 2.0 / 3.5 KB   |
+| 900 frames (30 minutes) of the 8 MiB share  | 1.9 MB         | 2.2 MB         | 3.1 MB         |
+| Engine work per 1 s window for the part     | 1.4 ms         | 4.2 ms         | 12.6 ms        |
+| Interim history row without / with the part | 7.3 / 7.5 KB   | 7.3 / 8.0 KB   | 7.3 / 9.4 KB   |
+| Windows of this kind a 32 MiB archive holds | 1158           | 363            | 114            |
+| Rebuilding from a 32 MiB archive            | 4.3 s, 94 MB   | 4.4 s, 97 MB   | 4.1 s, 103 MB  |
+
+The part runs in the engine's wrapper, not in k6; at 64 endpoints it is about 1.3 % of one core. The agent's work to
+read a frame did not measurably change (4 to 5 ms either way, one frame every 2 s).
+
+The interim history keeps its bounds (600 windows, 1.5 MB). Its spacing doubles from 2 s until the run fits: one row
+per 16 s for a run of 30 or 35 minutes and per 32 s for a 60-minute run, with the part or without it.
+
+The synthetic windows above are larger than a real run's. A real run of 30 minutes with 20 endpoints at 100 requests
+a second wrote about 70 KB a window: after 448 windows (31.36 MB) its chart history was full (092). The run went on
+and its figures cover all of it. Its endpoint chart shows the recorded part and marks where that ends; the table under
+it says it covers only that part, and the whole-run table is below.
+
+Chosen limits:
+
+- Every endpoint (up to 64) is sent, kept and listed. A frame's part is dropped, never the 20 series, when the live
+  budget could not carry it on every later write.
+- The chart draws every endpoint that has requests, or the one that was clicked. Measured in headless Chrome with 900
+  points per line: 64 lines draw first in 22 ms and update in about 18 ms; with the processor slowed four times, in
+  about 110 ms at first and 60 ms for each new frame or switch of figure (20 lines: 20 ms).
+- A recorded chart lists at most 900 windows and 1.9 MB, from at most 3600 windows.
+
 ## Build order
 
 1. Measure, then fix the limits here.

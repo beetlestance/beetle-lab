@@ -70,6 +70,31 @@ snapshot older than 10 s is not shown as current. After the planned length, the
 page shows **Load plan finished** while results are collected. Live figures are a preview; the
 sealed result is the record.
 
+## Endpoints
+
+The live page and the result show the same panel: a chart with one line per
+endpoint, named by method and path, and a table of every endpoint in the suite.
+
+- Switch the chart between **p50**, **p95**, **p99**, **requests a second** and
+  **failures**. A gap in a line means that no requests were counted then.
+- The table is sorted slowest first by p95; any column header sorts by it. Its
+  percentiles are those of all requests counted, merged from the recorded
+  distributions, and are histogram estimates. **Worst p95 window** is the highest
+  p95 of any one second.
+- The chart draws a line for every endpoint that has requests. Colours repeat in a
+  long suite: point at a line to see its name, or choose a name in the table to
+  show only that line, and choose it again to bring the others back.
+
+During a run the chart shows the windows the page received, about one in two; the
+table counts every request. After the run the chart is rebuilt from the run's
+metric archive, up to 900 points per line. A run whose archive is not kept shows
+the whole-run table without the chart, and says so. A long, busy run can fill its
+chart history before it ends. The chart then marks where the recording stops, its
+table counts only the recorded part, and a second table below covers the whole
+run. A run on a remote agent from
+an earlier release follows only the first six requests live until the agent is
+updated.
+
 ## Warnings
 
 Warnings explain conditions that may distort a measurement, for example k6 running
