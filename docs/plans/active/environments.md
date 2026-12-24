@@ -3,7 +3,8 @@
 Status: approved on 24 December 2026, replacing the version of 23 December. Step 1 shipped in 3.11.0
 ([decision 087](../../decisions.md#087-environments)) and step 2 is built
 ([decision 089](../../decisions.md#089-a-suite-as-yaml)); step 3 is built
-([decision 094](../../decisions.md#094-protected-runs-by-a-service-account)); step 4 is open.
+([decision 094](../../decisions.md#094-protected-runs-by-a-service-account)); step 4 is built
+([decision 095](../../decisions.md#095-combining-copied-suites)).
 
 A suite is written once with variables, such as `${CATALOG_URL}` and `${RATE}`. Each environment gives them values, in
 `.env` form. Values are set at the organisation, and a workspace or a suite adds to them or overrides them, as CI
@@ -155,7 +156,8 @@ PostgreSQL.
    protected environments yet.
 2. **YAML.** Write and edit a suite as YAML, with `only` beside each request. JSON stays the API's format.
 3. **Compare and automate.** History filter, comparison across environments, protected runs by service accounts.
-4. **Combine copies.** Turn copied suites into one with environments; each difference becomes a variable or `only`.
+4. **Combine copies.** Turn copied suites into one with environments; each difference becomes a variable or `only`, and
+   what neither expresses is reported. The copies stay.
 
 ## Decisions this changes
 

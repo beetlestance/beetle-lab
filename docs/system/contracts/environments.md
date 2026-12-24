@@ -52,11 +52,49 @@ the start, and `sizeProblems` says why that start would be refused for its size 
 
 The suite script and exports take `environmentId`.
 
+## Combining copied suites
+
+[Decision 095](../../decisions.md#095-combining-copied-suites). `POST …/workspaces/{workspaceId}/suites/combine` takes
+2 to 8 `sources`, each a `suiteId`, the `environmentId` it stands for and optionally a `revisionId` (default: current),
+with distinct suites and environments. It is a read (`ws:read`, any read token), writes nothing and returns a
+`proposal` (`engineId`, `configVersion`, `config`, `environments`) or null, the `sources` used with each suite's version,
+at most 128 `differences` with their total, `files`, `problems` and `warnings`.
+
+The first source is the base: its identifiers and order are kept. Requests, scenarios, pass rules and checks are
+matched by identifier, then by a name only one of them has; one that could be either of two is `ambiguous`, never
+guessed.
+
+| Difference                                                        | In the proposal                            |
+| ----------------------------------------------------------------- | ------------------------------------------ |
+| A value where a variable may go                                   | `${NAME}`, one suite value per environment |
+| A request or scenario that no variable expresses, or only in some | Its own entry, limited with `only`         |
+| A non-`GET` request, when a source is for `prod`                  | `only`: the environments whose copy had it |
+| Target sampling or recordings only in some copies                 | `only` on it                               |
+| Anything else, such as pass rules or readiness                    | `not_combinable`, naming it and the copies |
+
+A variable's name comes from the field (`TARGET_URL`, `RATE`) and avoids the names of organisation, workspace and
+secret entries. Fields with the same name and the same values share one. Literal `${` is written `$${`.
+
+**Proof.** The proposal is resolved for each environment with the suite's own values, and must equal that copy after
+the identifier mapping, ignoring the order of lists keyed by identifier and dropping datasets and secrets no request
+uses; input files compare by content. Otherwise there is a problem (`not_equal`) and no proposal. The checks a save runs
+are run too. A secret is a name in the suite: each environment needs a reference equal to its copy's provider, locator
+and version (`secret_missing`, `secret_differs`). Inputs that differ need an upload name of their own, or are listed in
+`files` (`file_needed`).
+
+A source with an `environments` part (`has_environments`) or an archived environment (`archived`) is refused. A suite's
+required agent label is not part of its configuration and is not carried: `agent_label` warns. A person's own local
+values still override the suite's in `local`.
+
+Saving is `createSuiteRevision` on the first source with `expectedVersion` set to its `suiteVersion`, or `createSuite`
+and then that. The sources are never changed. The bounds (64 requests, 64 variables per environment, a configuration of
+1 MiB and 60,000 values) answer `too_large`.
+
 ## Who may do what
 
 | Action                                    | Browser role                      | Token                      |
 | ----------------------------------------- | --------------------------------- | -------------------------- |
-| Read environments and values, preview     | Viewer and above                  | Read                       |
+| Read environments, preview, combine       | Viewer and above                  | Read                       |
 | Edit a suite's part                       | Member and above                  | Edit suites                |
 | Read and change one's own local values    | The person                        | The person's own, with Run |
 | Create, change, archive; workspace values | Owner, Admin                      | Never for a protected one  |
@@ -116,5 +154,5 @@ or moved). Delivery is in [remote agents](remote-agents.md#secrets). The key is 
 
 ## Code
 
-`app/src/domain/environments` (rules), `app/src/adapters/outbound/sqlite/environments` and `run-environment.ts`,
+`app/src/domain/environments` (rules; `combine/` for copies), `suite-combine.ts`, `app/src/adapters/outbound/sqlite/environments` and `run-environment.ts`,
 `run-prod.ts`, `run-admission.ts`, `suite-environments.ts`; PostgreSQL step 72.

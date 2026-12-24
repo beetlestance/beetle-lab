@@ -4,7 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-- [Environments (local, stage, prod)](active/environments.md): step 1 shipped in 3.11.0, steps 2 and 3 built, step 4 open.
+- [Environments (local, stage, prod)](active/environments.md): step 1 shipped in 3.11.0, steps 2 to 4 built.
 
 - [One chart for every endpoint](active/endpoint-chart.md), live and in the result: approved, after step 2 of environments.
 

@@ -6,7 +6,8 @@ sidebar:
 ---
 
 An environment is a place a suite runs, such as your machine, a shared stage or production. A suite is written once;
-each environment fills in what differs. A suite that lists no environments runs as before.
+each environment fills in what differs. A suite that lists no environments runs as before. Kept a copy per environment?
+[Combine them](/guides/combine-suites/).
 
 ## Make environments
 
@@ -113,8 +114,7 @@ A suite can be saved before every value is set: it is saved with warnings. The r
 identifier, an unknown field or too long a list refuses the save. A suite may name at most 64 secrets, and the values
 one configuration uses may add up to 256 KiB.
 
-Tick which requests run where. In a suite that runs in `prod`, a request that is not a `GET` runs nowhere until you
-choose.
+Tick which requests run where. In a `prod` suite, one that is not a `GET` runs nowhere until you choose.
 
 ## Write it as YAML
 
