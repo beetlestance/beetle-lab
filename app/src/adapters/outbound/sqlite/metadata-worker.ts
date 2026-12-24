@@ -8,6 +8,7 @@ import { chartJobClient } from './chart-jobs/index.js';
 import { liveHistoryClient } from './live-history/index.js';
 import type { LiveHistoryStore } from '../../../ports/live-history.js';
 import { checkedOperation, largeLane } from './input.js';
+import { whenPlaceFree } from './place-wait.js';
 import { captureWorkerReply } from './worker-reply.js';
 import type { WorkerReply } from './worker-reply.js';
 import { RunRefused, StartupTimeout, StorageError } from './protocol.js';
@@ -115,6 +116,10 @@ export abstract class MetadataWorker {
   readonly liveHistory: LiveHistoryStore = liveHistoryClient((operation) => this.call(operation));
 
   protected call(operation: Operation): Promise<Value> {
+    return whenPlaceFree(operation.kind, () => this.admit(operation));
+  }
+
+  private admit(operation: Operation): Promise<Value> {
     if (this.closing) return Promise.reject(new StorageError('closed'));
     if (this.failed) return Promise.reject(new StorageError('unavailable'));
     if (this.pending.size >= this.limit) return Promise.reject(new StorageError('queue_full'));

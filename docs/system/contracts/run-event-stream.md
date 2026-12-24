@@ -21,19 +21,19 @@ reference downloads, `RUN_EVENT_STREAM_LIMITS` holds its bounds, and
 
 ## Lifecycle
 
-| Step                 | Behaviour                                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Admission            | At most 8 open streams per backend; the next is 429 `rate_limited`. Counted before the first read                                                                                            |
-| First read           | Through the shared lane, then `getRun`. A refusal is the normal JSON `ApiError` (for example 503 `storage_unavailable` for `queue_full`); nothing is streamed                                |
-| Nothing to stream    | A terminal Run with no event after the position answers 204, which stops `EventSource` reconnecting                                                                                          |
-| Open                 | 200 `text/event-stream; charset=utf-8`, `no-store`, `X-Accel-Buffering: no`, `nosniff`; first frame `retry: 2000`                                                                            |
-| Following            | A behind stream reads again at once; a caught-up one waits 1 s. Every read of every stream passes one serialized lane, so streams hold at most one of the worker's two large-operation slots |
-| Heartbeat            | A `: heartbeat` comment when nothing was written for 15 s, under the bundled proxy's 35 s read timeout                                                                                       |
-| Busy                 | A retryable refusal (`storage_unavailable`, `capacity_unavailable`) skips the tick; the 20th in a row sends `error` (`RunEventStreamError`) and closes                                       |
-| Other read failures  | One `error` frame with a closed code (`malformed_request`, `not_found`, `internal_error`, …) and `retryable: false`, then close                                                              |
-| Run end              | Terminal Run and two caught-up reads a poll apart at the same `durableThrough`: `end` (`RunEventStreamEnd`: state, coverage, `durableThrough`, `resumeCursor`), then close                   |
-| Lifetime             | After 5 minutes a `: reconnect` comment and close, without `end`; the client reconnects through the guard with `Last-Event-ID`                                                               |
-| Client gone or close | The response closing aborts the stream; backend shutdown (`preClose`) aborts every stream                                                                                                    |
+| Step                 | Behaviour                                                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admission            | At most 8 open streams per backend; the next is 429 `rate_limited`. Counted before the first read                                                                                                    |
+| First read           | Through the shared lane, then `getRun`. A refusal is the normal JSON `ApiError` (for example 503 `storage_unavailable` for a `queue_full` that outlasts the store's short wait); nothing is streamed |
+| Nothing to stream    | A terminal Run with no event after the position answers 204, which stops `EventSource` reconnecting                                                                                                  |
+| Open                 | 200 `text/event-stream; charset=utf-8`, `no-store`, `X-Accel-Buffering: no`, `nosniff`; first frame `retry: 2000`                                                                                    |
+| Following            | A behind stream reads again at once; a caught-up one waits 1 s. Every read of every stream passes one serialized lane, so streams hold at most one of the worker's two large-operation slots         |
+| Heartbeat            | A `: heartbeat` comment when nothing was written for 15 s, under the bundled proxy's 35 s read timeout                                                                                               |
+| Busy                 | A retryable refusal (`storage_unavailable`, `capacity_unavailable`) skips the tick; the 20th in a row sends `error` (`RunEventStreamError`) and closes                                               |
+| Other read failures  | One `error` frame with a closed code (`malformed_request`, `not_found`, `internal_error`, …) and `retryable: false`, then close                                                                      |
+| Run end              | Terminal Run and two caught-up reads a poll apart at the same `durableThrough`: `end` (`RunEventStreamEnd`: state, coverage, `durableThrough`, `resumeCursor`), then close                           |
+| Lifetime             | After 5 minutes a `: reconnect` comment and close, without `end`; the client reconnects through the guard with `Last-Event-ID`                                                                       |
+| Client gone or close | The response closing aborts the stream; backend shutdown (`preClose`) aborts every stream                                                                                                            |
 
 - `end` is the stream's view, not proof of event completeness: a terminal Run never implies event
   durability ([run delivery](run-delivery.md#event-custody)). Coverage and `listRunEvents` stay
