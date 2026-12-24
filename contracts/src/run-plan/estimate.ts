@@ -20,11 +20,6 @@ export const PLAN_COSTS = Object.freeze({
   windowBaseBytes: 3000,
   windowBytesPerRequest: 3500,
   windowBytesPerAssertion: 700,
-  /**
-   * A chosen margin, not a measurement: a real service wrote under half the local figure, so a start is refused
-   * only when a quarter of the estimate of the fixed-length part cannot fit.
-   */
-  certainShare: 0.25,
   /** Staging, compiling and collection took under 2 s; the first figure is reserved, the second certain. */
   overheadMs: 10_000,
   leastOverheadMs: 2000,
@@ -55,10 +50,10 @@ export interface PlanEstimate {
   readonly memoryBytes: number;
   readonly historyBytes: number;
   readonly outputBytes: number;
-  /** The same for the part that cannot end early. */
-  readonly leastHistoryBytes: number;
-  readonly leastOutputBytes: number;
   readonly timeoutMs: number;
+  /** The longest the plan's own stages take. */
+  readonly boundMs: number;
+  readonly targetSampled: boolean;
   /** The least time the run takes, so a longer plan than this cannot finish within it. */
   readonly leastMs: number;
   /** The longest the load itself can take; beyond the allowed time it may be cut short. */
@@ -70,7 +65,7 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     PLAN_COSTS.windowBaseBytes +
     plan.requests * PLAN_COSTS.windowBytesPerRequest +
     plan.assertions * PLAN_COSTS.windowBytesPerAssertion;
-  const history = (ms: number, bytes = window) => (Math.ceil(ms / 1000) + 5) * bytes;
+  const history = (Math.ceil(plan.boundMs / 1000) + 5) * window;
   // History has what the script leaves after the fixed shares, the live view's eighth and control's 1/32. No
   // output limit keeps more history than the engine's, so a plan past it needs no more than that.
   const fixed = OUTPUT_FIXED_BYTES + (targetSampled ? TARGET_BYTES : 0);
@@ -80,11 +75,6 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
     return Math.ceil((left + fixed) / (1 - 1 / 8 - 1 / 32) / MiB) * MiB;
   };
   const rate = plan.peakRequestsPerSecond;
-  // A second holds no series for a request that was not sent in it, so a slow plan writes less.
-  const sent = rate === null ? 1 : Math.min(1, rate / Math.max(1, plan.requests));
-  const least =
-    history(plan.certainMs, PLAN_COSTS.windowBaseBytes + (window - PLAN_COSTS.windowBaseBytes) * sent) *
-    PLAN_COSTS.certainShare;
   return {
     cpuMillis: rate === null ? null : Math.ceil(PLAN_COSTS.cpuBaseMillis + rate * PLAN_COSTS.cpuMillisPerRequest),
     memoryBytes: Math.ceil(
@@ -93,10 +83,10 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
         plan.requests * PLAN_COSTS.memoryPerRequestBytes +
         plan.inputBytes * PLAN_COSTS.memoryPerInputByte,
     ),
-    historyBytes: history(plan.boundMs),
-    outputBytes: output(history(plan.boundMs)),
-    leastHistoryBytes: least,
-    leastOutputBytes: output(least),
+    historyBytes: history,
+    outputBytes: output(history),
+    boundMs: plan.boundMs,
+    targetSampled,
     timeoutMs: plan.boundMs + plan.aroundMs + PLAN_COSTS.overheadMs,
     leastMs: plan.certainMs + PLAN_COSTS.leastOverheadMs,
     longestMs: plan.boundMs + PLAN_COSTS.leastOverheadMs,

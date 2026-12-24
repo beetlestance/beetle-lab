@@ -29,7 +29,12 @@ when that is more, and build ≤ 89 MiB. History is
 further capped at 31 MiB less the target recording's share, under the 32 MiB a reader accepts. The execute phase
 follows the run's own time limit and these shares, not figures of its own in the engine manifest (decision 090). History or build below 64 KiB, or a collect phase with less than
 64 KiB drain room, fails `output_limit` before native load; history is never
-silently disabled or thinned. A paired-window preflight stop may publish verified reports without the archive after confirmed native stop and collection. Bytes are charged in their producing phase.
+silently disabled or thinned. The first second that does not fit the archive ends the history there and the run goes on
+([decision 092](../../decisions.md#092-a-full-chart-history-ends-and-the-run-goes-on)): the archive seals the whole seconds before it, `numeric-final` adds `history.keptMs`, no p95 preview is
+written, and every read reports `coverage.complete: false` with `coverage.historyKeptMs`. Totals, thresholds and
+pass/fail cover the whole run; charts, comparisons and latency-rise readings treat the history as partial. A reader that
+does not know the field refuses the document. Any other full output still stops the run. Bytes are charged in their
+producing phase.
 
 All artefacts share one custody rule (`engines/k6/wrapper/artifact-custody`):
 exclusive no-follow create, mode 0600, expected UID, one link, streaming SHA-256

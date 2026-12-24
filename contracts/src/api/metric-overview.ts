@@ -1,3 +1,4 @@
+import { coverageConsistent } from './coverage.js';
 import { encodeJson } from '../json.js';
 import type { RunMetricOverview, RunMetricEndpoint, WorkspaceScope } from './generated/types.js';
 import { metricValueMatches } from './client/metric-values.js';
@@ -85,9 +86,7 @@ function sourceMatches(value: RunMetricOverview): boolean {
     return false;
   if (value.scenarioStartedAtMs !== undefined && value.scenarioStartedAtMs < source.measurementSourceTimeMs)
     return false;
-  return (
-    source.coverage.complete === (source.coverage.latePoints === 0 && source.coverage.markerDelayDroppedBuckets === 0)
-  );
+  return coverageConsistent(source.coverage);
 }
 
 function unready(value: RunMetricOverview): boolean {

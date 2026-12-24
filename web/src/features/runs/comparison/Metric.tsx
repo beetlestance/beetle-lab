@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { availabilityWithReason } from './availability.js';
 import { useId, useMemo } from 'react';
 import { validateApi } from '@beetle/contracts/api';
@@ -106,7 +107,8 @@ function MetricSource({ read }: { read: RunComparisonMetricRead }) {
       </p>
       <p>
         Source marker: {read.measurementSourceTimeMs} ms; coverage {read.coverage?.complete ? 'complete' : 'partial'};
-        late points {read.coverage?.latePoints}; delayed buckets omitted {read.coverage?.markerDelayDroppedBuckets}.
+        late points {read.coverage?.latePoints}; delayed buckets omitted {read.coverage?.markerDelayDroppedBuckets}.{' '}
+        {historyEndText(read.coverage)}
       </p>
     </>
   );

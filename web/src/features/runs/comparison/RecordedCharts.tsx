@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { availabilityText } from './availability.js';
 import { useMemo, useState } from 'react';
 import type { RunComparisonItem, RunChartHistory } from '@beetle/contracts/api';
@@ -151,7 +152,8 @@ function windowNote(id: string, label: string | undefined, value: RunChartHistor
     content: (
       <p>
         {label}: {value.points.length} plotted of {value.windows} verified source windows.
-        {value.source?.coverage.complete === false && ' Window coverage is partial.'}
+        {value.source?.coverage.complete === false &&
+          ` ${historyEndText(value.source.coverage) ?? 'Window coverage is partial.'}`}
         {peakMissing && ' Observed peak is unavailable for these whole-run measurements.'}
       </p>
     ),

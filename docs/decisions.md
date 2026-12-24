@@ -153,7 +153,7 @@ Amended 19 December 2026: CPU and memory a run request names are reserved as ask
 
 Amended 23 December 2026: with agents of different sizes (078), a size Beetle picks is capped to the largest agent that may run the suite, offline ones included, and a requested size that none can hold is refused. The sizing rule is otherwise unchanged. A queued run no agent can hold says so and is not cancelled. Until a matching agent has reported its capacity, admission is as before.
 
-Amended 24 December 2026: every limit a run does not name is sized from its load plan too. CPU and memory take the larger of what the suite's last runs used and what the plan asks for, unless those runs had the same revision, whose measurements then stand; without history they are never below the run default. Time covers the plan's longest duration, readiness and cooldown. Output covers the chart history of that duration for the plan's metric series. CPU and memory are capped with a warning; a fixed-length plan that cannot finish in the allowed time, and history that cannot be kept within the allowed output, are refused before the start with what is needed and allowed. Iteration and ramp-until scenarios may end early, so only a warning is given for them. A retry sizes time and output again, never downwards. The run records where each limit came from.
+Amended 24 December 2026: every limit a run does not name is sized from its load plan too. CPU and memory take the larger of what the suite's last runs used and what the plan asks for, unless those runs had the same revision, whose measurements then stand; without history they are never below the run default. Time covers the plan's longest duration, readiness and cooldown. Output covers the chart history of that duration for the plan's metric series, as far as what is allowed reaches. CPU and memory are capped with a warning; a fixed-length plan that cannot finish in the allowed time is refused before the start with what is needed and allowed. History that is expected not to fit is said, not refused (decision 092). Iteration and ramp-until scenarios may end early, so only a warning is given for them. A retry sizes time and output again, never downwards. The run records where each limit came from.
 
 ## 037. Installation data lives in a Docker volume
 
@@ -721,3 +721,19 @@ Not chosen: storing the text beside the revision, YAML in the API, and keeping a
   carries across, only delays it to the next deploy.
 
 Not chosen: raising installed limits during an upgrade, which changes what an operator never asked to change.
+
+## 092. A full chart history ends, and the run goes on
+
+(24 December 2026) A long test over many endpoints can write more per-second history than a reader takes. Stopping the
+test there, or refusing to start it, loses the measurement to keep the chart. This replaces the earlier promise that a
+run's history is never cut, and the refusal in 036 of a start whose history would not fit.
+
+- The first second that does not fit ends the per-second history. Load, totals, thresholds, k6 percentiles and pass/fail
+  carry on to the end and stay exact.
+- What is kept is a whole prefix, and the result, the page, comparisons and every read say at which minute it ends. A
+  reader that does not know the marker refuses the document rather than taking it for complete.
+- No start is refused for the size of its history; the start dialog and the run say about which minute it is expected
+  to fill. Every other full output still stops the run.
+
+Not chosen: refusing such a plan before the start, which forbids long tests of many endpoints; wider windows or a more
+compact encoding, which change what every chart and reader expects and can follow on their own.

@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import type { ReactNode } from 'react';
 import type { RunMetricOverview, RunHistorySummary } from '@beetle/contracts/api';
 import { formatLatency, formatNumber, formatPercent, formatDuration } from '../../run-results/format.js';
@@ -42,7 +43,9 @@ export function PhoneMetricSummary({ overview, children }: { overview: RunMetric
         requests={overview.requestCount}
       />
       {overview.source && !overview.source.coverage.complete && (
-        <p className="result-muted">Source-window coverage is partial.</p>
+        <p className="result-muted">
+          {historyEndText(overview.source.coverage) ?? 'Source-window coverage is partial.'}
+        </p>
       )}
       <details className="result-summary-details">
         <summary>More whole-run measurements</summary>

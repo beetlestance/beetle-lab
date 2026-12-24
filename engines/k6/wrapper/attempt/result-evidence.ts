@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { sealEngineResult } from '@beetle/contracts';
 import { nativeOverview } from './native-overview.js';
-import { ArchiveCapacityReached, ArchiveDigestMismatch } from './archive/index.js';
+import { ArchiveDigestMismatch } from './archive/index.js';
 import type { MetricArchive, ArchiveEvidence } from './archive/index.js';
 import { renderPerformanceReports, ReportError } from '../../report/index.js';
 import type { EngineResult } from '@beetle/contracts';
@@ -46,23 +46,6 @@ function canRetainNativeSummary(receipt: NonNullable<State['execution']>, mapped
     receipt.summary.evidence.nativeCollection === 'complete' &&
     mapped.body.completeness === 'complete' &&
     mapped.body.execution.status === 'completed'
-  );
-}
-
-/** Retain bounded non-archive artifacts after a pre-write limit stopped the measured child. */
-export function acceptArchiveCapacityStop(state: State, failure: AttemptError, collecting: boolean): void {
-  if (!(failure instanceof ArchiveCapacityReached) || !collecting || !stoppedAtSink(state.execution)) throw failure;
-  state.reason = 'output_limit';
-}
-
-function stoppedAtSink(execution: State['execution']): boolean {
-  return (
-    execution?.ok === false &&
-    execution.code === 'metrics' &&
-    execution.metricFailure?.source === 'callback' &&
-    execution.process?.cause === 'sink' &&
-    execution.process.collection === 'partial' &&
-    execution.metrics === null
   );
 }
 
@@ -174,6 +157,7 @@ export function writeNumericEvidence(
           bytes: history.bytes,
           dataArtifactId: history.dataArtifactId,
           indexArtifactId: history.indexArtifactId,
+          ...(history.keptMs === undefined ? {} : { keptMs: history.keptMs }),
         }
       : null,
     quantiles: state.execution!.metrics?.quantiles ?? 'unknown',

@@ -15,8 +15,9 @@ const stoppedForOutput = (execution: EngineResult['execution']): boolean =>
   'reason' in execution && execution.reason === 'output_limit';
 
 /**
- * Which part of the output limit stopped a run, where the result shows it. When chart history fills its
- * share the engine drops that archive and keeps the run's other files; other output stops keep no result.
+ * Which part of the output limit stopped a run, where the result shows it. Only a run recorded before decision 092
+ * stopped when chart history filled its share: the engine dropped that archive and kept the run's other files.
+ * Other output stops keep no result.
  */
 export function outputFilled(run: LimitedRun, result: EngineResult | null): OutputFilled | null {
   if (!result || !stoppedForOutput(result.execution)) return null;

@@ -1,3 +1,4 @@
+import { historyEndText } from '@beetle/contracts/api';
 import { HistoryP95Sparkline } from './HistoryP95Sparkline.js';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 import { Td } from '../../components/Table.js';
@@ -6,7 +7,10 @@ import { formatLatency, formatDuration, formatNumber, formatPercent } from '../r
 const unknown = '—';
 /** Why a summary has no numbers; null when it is ready with complete coverage. */
 export function summaryStatus(value: RunHistorySummary): string | null {
-  if (value.availability === 'ready') return value.source?.coverage.complete ? null : 'Partial window coverage';
+  if (value.availability === 'ready')
+    return value.source?.coverage.complete
+      ? null
+      : (historyEndText(value.source?.coverage) ?? 'Partial window coverage');
   return {
     pending: 'Index pending',
     not_recorded: 'Not recorded',
