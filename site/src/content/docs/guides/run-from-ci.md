@@ -35,6 +35,7 @@ set -eu
 
 : "${ORIGIN:?}" "${TOKEN_URL:?}" "${CLIENT_ID:?}" "${CLIENT_SECRET:?}"
 : "${ORG:?}" "${WORKSPACE:?}" "${SUITE:?}" "${ENVIRONMENT:?}"   # IDs
+export CLIENT_ID CLIENT_SECRET
 WS="$ORIGIN/api/v2/organizations/$ORG/workspaces/$WORKSPACE"
 umask 077
 dir=$(mktemp -d)
@@ -42,7 +43,7 @@ trap 'rm -rf "$dir"' EXIT
 
 # Provider tokens are short-lived, often a few minutes: get a fresh one before each call.
 token() {
-  printf 'grant_type=client_credentials&client_id=%s&client_secret=%s' "$CLIENT_ID" "$CLIENT_SECRET" |
+  jq -nr '"grant_type=client_credentials&client_id=\(env.CLIENT_ID | @uri)&client_secret=\(env.CLIENT_SECRET | @uri)"' |
     curl -fsS --data-binary @- "$TOKEN_URL" |
     jq -r '"Authorization: Bearer " + .access_token' >"$dir/auth"
 }
