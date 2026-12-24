@@ -101,7 +101,8 @@ Both the bundled and a remote agent take an attempt's stored secrets
 - The backend sends it after the inputs and before the offer, never for a cancelled run. While the attempt is still
   `offered` it asks `GET …/secrets`, answered `{held}`, and sends again only when the agent no longer holds them, after
   a restart, or one was replaced or deleted. No value is decrypted otherwise.
-- A transport failure or 503 is retried. 400, 404, 409, 413 and 422 are final: the backend logs `secrets_refused` and
+- 400, 404, 409, 413 and 422 are final only as the agent's own protocol error; a proxy's page with the same status is
+  retried, like a transport failure or a 503. When final, the backend logs `secrets_refused` and
   names every secret `missing`, which fails the run at setup. If that is refused too, the attempt is offered all the
   same, or cancelled when already `offered`.
 - The agent defers admission (`staging_unavailable`) until every `lab` reference of the offer has a value or is named

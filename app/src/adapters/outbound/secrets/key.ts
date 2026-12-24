@@ -36,8 +36,23 @@ async function writeSynced(path: string, text: string): Promise<void> {
   try {
     await file.writeFile(text);
     await file.sync();
+  } catch (error) {
+    // Ours: `wx` made it. A half written key must not stay.
+    await rm(path, { force: true });
+    throw error;
   } finally {
     await file.close();
+  }
+}
+/** What a file system without hard links answers. */
+const NO_LINKS = ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'];
+/** Puts the draft in place and never replaces: a link, or an exclusive write where there are no links. */
+async function place(draft: string, path: string, text: string): Promise<void> {
+  try {
+    await link(draft, path);
+  } catch (error) {
+    if (!NO_LINKS.includes(String((error as { code?: unknown }).code))) throw error;
+    await writeSynced(path, text);
   }
 }
 async function syncDirectory(path: string): Promise<void> {
@@ -50,14 +65,15 @@ async function syncDirectory(path: string): Promise<void> {
 }
 /**
  * The key appears whole or not at all: written and synced under another name, then linked into place, which never
- * replaces a file that is there. A failed or half write leaves nothing under the key's name.
+ * replaces a file that is there. A failed write leaves nothing under the key's name.
  */
 export async function createSecretKey(path: string): Promise<SecretKey> {
   const bytes = randomBytes(KEY_BYTES);
   const draft = `${path}.${randomBytes(8).toString('hex')}.tmp`;
+  const text = `${bytes.toString('base64')}\n`;
   try {
-    await writeSynced(draft, `${bytes.toString('base64')}\n`);
-    await link(draft, path);
+    await writeSynced(draft, text);
+    await place(draft, path, text);
   } finally {
     await rm(draft, { force: true });
   }

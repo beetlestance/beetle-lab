@@ -17,7 +17,10 @@ interface Supply {
   /** What the agent was last given, by attempt: the vault's mark, never a value. */
   readonly sent: Map<string, string>;
 }
-/** The agent answers this however often it is asked; any other reply may pass, and is retried with a backoff. */
+/**
+ * The agent answers these however often it is asked. Only its own protocol error counts: a proxy or tunnel on the way
+ * can answer with any status once, and that is retried with a backoff like every other failure.
+ */
 const REFUSALS = [400, 404, 409, 413, 422];
 
 function call(supply: Supply, method: 'GET' | 'PUT', body: string | undefined, signal?: AbortSignal) {
@@ -43,7 +46,7 @@ type Failure = Extract<ClientResult<unknown>, { ok: false }>['error'];
 function failed(error: Failure): 'later' | 'refused' {
   const status = 'status' in error ? error.status : undefined;
   if (['transport', 'timeout', 'cancelled'].includes(error.kind) || status === 503) return 'later';
-  if (status !== undefined && REFUSALS.includes(status)) return 'refused';
+  if (error.kind === 'protocol' && status !== undefined && REFUSALS.includes(status)) return 'refused';
   throw Object.assign(new Error('Run secrets not delivered'), { code: 'secret_unavailable' });
 }
 function report(supply: Supply, event: string, detail: object): void {

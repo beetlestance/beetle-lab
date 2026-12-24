@@ -17,7 +17,13 @@ export interface VaultOptions {
 }
 const MISSING = 'The secrets key is missing';
 const BROKEN = 'The secrets key file cannot be used';
-const unavailable = (reason: string) => JSON.stringify({ component: 'backend', event: 'secrets_unavailable', reason });
+const unavailable = (reason: string, code?: string) =>
+  JSON.stringify({ component: 'backend', event: 'secrets_unavailable', reason, ...(code ? { code } : {}) });
+/** The system's name for a failure, such as ENOSPC: never its message, which holds a path. */
+const systemCode = (error: unknown): string | undefined => {
+  const code: unknown = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^[A-Za-z0-9_]{1,40}$/.test(code) ? code : undefined;
+};
 
 /** Replaced since the run was admitted with something its header cannot carry: the run then fails at setup. */
 const unfit = (offer: Offer, name: string, value: string): boolean =>
@@ -64,7 +70,9 @@ class Vault implements SecretVault {
     if (!this.key) {
       this.making ??= this.make().finally(() => (this.making = undefined));
       // Nothing was left behind, so the next save tries again.
-      await this.making.catch(() => this.options.log(unavailable('key_not_written')));
+      await this.making.catch((error: unknown) => {
+        this.options.log(unavailable('key_not_written', systemCode(error)));
+      });
     }
     return this.key && seal(this.key, place, value);
   }
