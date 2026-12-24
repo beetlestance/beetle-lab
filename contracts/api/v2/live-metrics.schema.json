@@ -166,6 +166,10 @@
         "endpoints": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/live-metrics#/$defs/LiveEndpointPart"
         },
+        "loadEnded": {
+          "const": true,
+          "description": "Additive. Set only by the agent, never by the engine, and only for a backend that asks: the engine has said that k6 sends no more load and is only wrapping up, such as a target's cooldown. The figures are the last ones the agent verified."
+        },
         "final": {
           "const": true,
           "description": "Additive, decision 048. Set only by the agent, never by the engine: the engine has exited and the run is still collecting its output, so this is the last live window the agent verified and no newer frame will follow. Absent on every frame read while the engine runs."

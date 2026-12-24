@@ -11,6 +11,8 @@ export const ENGINE_LINK_UPLOAD_EXIT = 76;
 export const ENGINE_LINK_INPUT_EXIT = 77;
 export const ENGINE_LINK_TOKEN_TTL_MS = 60_000;
 export const ENGINE_LINK_RENEW_MS = 15_000;
+/** The engine says k6 sends no more load. Additive: an agent that does not know the route answers 404. */
+export const ENGINE_LINK_LOAD_ENDED_PATH = '/engine/v1/load-ended';
 export const ENGINE_LINK_RESULT_FILE = 'engine-result.json';
 export const ENGINE_LINK_MAX_FILE_BYTES = 1_073_741_824;
 export const ENGINE_LINK_MAX_FILES = 256;
