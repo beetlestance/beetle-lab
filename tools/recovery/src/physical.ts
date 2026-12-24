@@ -112,6 +112,8 @@ function configuredAgent(agent: Record<string, unknown>, expectedPath: string): 
 
 function stoppedAgent(agent: Record<string, unknown>, input: Parameters<typeof inspectPhysical>[0]): void {
   if (agent.Image !== input.agentImage) throw new RecoveryError('not_cold');
-  stopped(object(agent.State));
+  // Compose recreates a changed agent before setup and starts it afterwards: a container never started has run nothing.
+  const state = object(agent.State);
+  stopped(state.Status === 'created' ? { ...state, Status: 'exited' } : state);
   if (input.expectedAgentConfigPath) configuredAgent(agent, input.expectedAgentConfigPath);
 }
