@@ -30,6 +30,8 @@ export function readLiveMetrics(
             ...scopeHeaders(identity),
             // Asks for the endpoint part; an agent that does not know it ignores this.
             'x-beetle-live-endpoints': '1',
+            // The same for the mark that the load has ended.
+            'x-beetle-live-load-ended': '1',
           },
           body: undefined,
           signal: original.signal,

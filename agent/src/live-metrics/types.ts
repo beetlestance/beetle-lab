@@ -32,5 +32,11 @@ export type LiveMetricReadFailure =
   | 'stale'
   | 'clock';
 export type LiveMetricRead =
-  | { readonly ok: true; readonly frame: LiveMetricSnapshot; readonly freshUntilMonotonicMs: number }
+  | {
+      readonly ok: true;
+      readonly frame: LiveMetricSnapshot;
+      readonly freshUntilMonotonicMs: number;
+      /** Not read now: the last verified frame, repeated after the load ended. */
+      readonly held?: true;
+    }
   | { readonly ok: false; readonly reason: LiveMetricReadFailure };

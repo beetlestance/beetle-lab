@@ -61,16 +61,33 @@ export class AttemptLiveMetrics {
     if (this.closed || this.ended) return Promise.resolve({ ok: false, reason: 'closed' });
     if (!this.reader) return Promise.resolve({ ok: false, reason: 'unavailable' });
     // Joining the reader's pending original does no IO of its own, so it takes no admission.
-    if (this.reader.pending) return this.reader.read(operation);
+    if (this.reader.pending) return this.reader.read(operation).then(this.settle);
     const release = this.options.admission.acquire();
     if (!release) return Promise.resolve({ ok: false, reason: 'busy' });
-    return this.reader.read(operation).then(this.remember).finally(release);
+    return this.reader.read(operation).then(this.settle).finally(release);
   }
+  private readonly settle = (result: LiveMetricRead): LiveMetricRead => this.cooling(this.remember(result));
   private readonly remember = (result: LiveMetricRead): LiveMetricRead => {
     if (result.ok && (!this.last || result.frame.publishedSequence >= this.last.publishedSequence))
       this.last = result.frame;
     return result;
   };
+  /**
+   * Once the engine has said the load ended, it publishes nothing more while it wraps up: a fresh frame
+   * is marked so, and when none is left the last verified one is repeated, marked and held. Like the
+   * final frame, each answer is current for one freshness budget.
+   */
+  private cooling(result: LiveMetricRead): LiveMetricRead {
+    if (!this.reader?.loadEnded || (!result.ok && result.reason === 'closed')) return result;
+    if (result.ok) return { ...result, frame: { ...result.frame, loadEnded: true } };
+    if (!this.last) return result;
+    return {
+      ok: true,
+      frame: { ...this.last, loadEnded: true },
+      freshUntilMonotonicMs: this.options.clock.monotonic() + LIVE_METRIC_FRESH_MS,
+      held: true,
+    };
+  }
   /**
    * After the engine exits and before its output is collected (decision 048): the last
    * verified frame, marked final. No mailbox IO, so it takes no admission. Each answer is

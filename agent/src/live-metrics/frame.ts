@@ -57,8 +57,8 @@ export function frameSnapshot(image: Uint8Array) {
   const envelope = captureMailboxImage(image, hash);
   const frame = decodeLiveMetricSnapshot(gunzipSync(envelope.frame, { maxOutputLength: MAILBOX_PAYLOAD_BYTES }), hash);
   if (frame.publishedSequence !== envelope.revision) throw new Error('ordering');
-  // Only the agent may say the engine has ended (decision 048); an engine cannot declare it.
-  if (frame.final !== undefined) throw new Error('final');
+  // Only the agent marks a frame (decision 048); an engine says the load has ended by its own call.
+  if (frame.final !== undefined || frame.loadEnded !== undefined) throw new Error('final');
   return {
     frame,
     position: {
