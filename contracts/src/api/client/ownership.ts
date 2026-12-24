@@ -21,6 +21,7 @@ import type { RunMetricSeriesPage, RunMetricSamplesPage } from '../generated/typ
 import type { ApiOperation } from '../generated/operations.js';
 import type { EffectiveSettings, SettingsScope, InputColumns, InputColumnsQuery } from '../generated/types.js';
 import type { PreparedInput } from './input.js';
+import { secretOwnership } from './secret-ownership.js';
 import { inputOwnership } from './input-ownership.js';
 import { runArtifactPageMatches } from './run-artifact-ownership.js';
 import type { RunArtifactPage } from '../generated/types.js';
@@ -232,7 +233,8 @@ export function responseOwnership(operation: ApiOperation, input: PreparedInput,
 function scopedResponseOwnership(operation: ApiOperation, input: PagedInput, value: unknown): boolean {
   const retentionMatch = retentionOwnership(operation, input, value);
   if (retentionMatch !== undefined) return retentionMatch;
-  const overview = overviewOwnership(operation, input, value);
+  const overview =
+    overviewOwnership(operation, input, value) ?? secretOwnership(operation, input, value, routeOwner(input));
   if (overview !== undefined) return overview;
   if (operation.response === 'RunComparisonSnapshot')
     return runComparisonSnapshotMatches(value as RunComparisonSnapshot, input.body as unknown as RunComparisonRequest);
