@@ -34,7 +34,9 @@ host capacity. Offline capacity changes are owned by `tools/install/capacity/`.
 
   Peak pids stayed at 46 or less, and a run took under 2 s more than its load. Memory is sampled, so short peaks can be
   higher. A 7-request, 30 a second run against a real HTTP service wrote 15.5 KB a second, under half of the local figure
-  for that shape, so the estimate errs high; history that does not fit ends early and refuses nothing (decision 092). Not measured: TLS, a slow or widely spread target (wider latency histograms take more history), and files over
+  for that shape, so the estimate errs high; history that does not fit ends early and refuses nothing (decision 092).
+  Memory also grows with the requests a run sends, since k6 keeps every timing until its end summary: a 4-request suite
+  at 500 a second went from 157 to 486 MiB over 29 minutes, about 400 bytes a request, which the estimate adds. Not measured: TLS, a slow or widely spread target (wider latency histograms take more history), and files over
   2 MiB.
 
 - CPU estimate ([decision 066](../../decisions.md#066-admission-counts-each-runs-estimated-cpu), `agent/src/admission/cpu-estimate.ts`), each part admitted beside the charged runs, recovered ones included; a shortfall defers `cpu_unavailable` (not `budget_unavailable`, which stays memory and PIDs), reported as advisory `admissionWait` and shown as `capacityBlockReason: cpu_unavailable` (metadata migration 055). Engine: the run's CPU limit (`budget.cpuMillis`, enforced as `NanoCpus`) against the pool's CPU; VUs and arrival rate do not lower it, since CPU per VU depends on target latency and script (3.0.0: about 1.4 ms of k6 CPU per request at a 10 ms responder).

@@ -14,6 +14,8 @@ previous release.
 
 - **Allow personal agents** is off in a new workspace. An Owner or Admin turns it on in the workspace's settings or
   through the API. Existing workspaces keep their setting.
+- A long, fast run is given memory for what k6 keeps until its end summary, about 400 bytes for each request the
+  plan sends.
 - A run no longer stops when its per-second chart history fills its space. It runs to the end with exact totals,
   thresholds and pass/fail, and says at which minute the history ends. A start is no longer refused for the size of its
   chart history; the start dialog says beforehand about which minute it is expected to fill.

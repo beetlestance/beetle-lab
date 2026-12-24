@@ -14,6 +14,8 @@ export const PLAN_COSTS = Object.freeze({
   memoryBaseBytes: 128 * MiB,
   memoryPerVuBytes: 1.2 * MiB,
   memoryPerRequestBytes: 3 * MiB,
+  /** k6 keeps every timing until its end summary: 157 to 486 MiB over 870,000 requests sent (29 minutes at 500 a second). */
+  memoryPerSentBytes: 400,
   /** 71 MiB more for a 1.9 MiB file; decision: 32 MiB of datasets run in 512 MiB, so larger files cost less a byte. */
   memoryPerInputByte: 12,
   /** One second of chart history: 5 KB for one request, 29 KB for 7 with 2 checks, 101 KB for 30 with 1. */
@@ -81,7 +83,8 @@ export function estimatePlan(plan: PlanNeeds, targetSampled: boolean): PlanEstim
       PLAN_COSTS.memoryBaseBytes +
         plan.vus * PLAN_COSTS.memoryPerVuBytes +
         plan.requests * PLAN_COSTS.memoryPerRequestBytes +
-        plan.inputBytes * PLAN_COSTS.memoryPerInputByte,
+        plan.inputBytes * PLAN_COSTS.memoryPerInputByte +
+        (rate ?? 0) * (plan.boundMs / 1000) * PLAN_COSTS.memoryPerSentBytes,
     ),
     historyBytes: history,
     outputBytes: output(history),
