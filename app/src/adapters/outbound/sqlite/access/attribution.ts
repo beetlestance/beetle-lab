@@ -65,9 +65,8 @@ export function actingActor(db: SqlConnection): Actor {
 }
 /** The loopback browser names no caller; its changes are the Owner's, as the access routes record them. */
 function implicitOwner(db: SqlConnection): Actor {
-  const owner = db
-    .prepare("SELECT id,coalesce(name,email) AS name FROM access_users WHERE role='owner'")
-    .get() as { id?: string; name?: string | null } | undefined;
+  const owner = db.prepare("SELECT id,coalesce(name,email) AS name FROM access_users WHERE role='owner'").get() as
+    { id?: string; name?: string | null } | undefined;
   return { kind: 'user', id: owner?.id ?? null, name: owner?.name ?? null, via: 'local' };
 }
 
