@@ -87,8 +87,10 @@ function schemaProblems(
 ): RunProblem[] {
   if (schema.validate(config)) return [];
   const issues = schema.issues(config).slice(0, 8);
-  const found = issues.length ? issues : [{ path: '' }];
-  return found.map(({ path }) => problem('config_invalid', `/config${path}`, `${path || '/'} ${fault}`));
+  if (!issues.length) return [problem('config_invalid', '/config', `/ ${fault}`)];
+  return issues.map(({ path, code }) =>
+    problem('config_invalid', `/config${path}`, `${path || '/'} ${code === 'required' ? 'is missing' : fault}`),
+  );
 }
 /** The most secrets one configuration names; organisation and workspace together may hold more references. */
 const SECRET_NAMES = 64;
