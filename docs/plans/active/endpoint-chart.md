@@ -79,7 +79,7 @@ The part runs in the engine's wrapper, not in k6; at 64 endpoints it is about 1.
 read a frame did not measurably change (4 to 5 ms either way, one frame every 2 s).
 
 The interim history keeps its bounds (600 windows, 1.5 MB). Its spacing doubles from 2 s until the run fits: one row
-per 16 s for a 30-minute run and per 32 s for a 60-minute run, with the part or without it.
+per 16 s for a run of 30 or 35 minutes and per 32 s for a 60-minute run, with the part or without it.
 
 The archive's own size limit is unchanged: a run with many busy endpoints fills it before 30 minutes, and then has
 no recorded chart for any of them or for the totals.
@@ -88,7 +88,9 @@ Chosen limits:
 
 - Every endpoint (up to 64) is sent, kept and listed. A frame's part is dropped, never the 20 series, when the live
   budget could not carry it on every later write.
-- The chart draws the 8 slowest by p95, or the one that was clicked.
+- The chart draws every endpoint that has requests, or the one that was clicked. Measured in headless Chrome with 900
+  points per line: 64 lines draw first in 22 ms and update in about 18 ms; with the processor slowed four times, in
+  about 110 ms at first and 60 ms for each new frame or switch of figure (20 lines: 20 ms).
 - A recorded chart lists at most 900 windows and 1.9 MB, from at most 3600 windows.
 
 ## Build order

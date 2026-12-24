@@ -81,9 +81,9 @@ endpoint, named by method and path, and a table of every endpoint in the suite.
   percentiles are those of all requests counted, merged from the recorded
   distributions, and are histogram estimates. **Worst p95 window** is the highest
   p95 of any one second.
-- The chart draws the eight slowest endpoints and says how many it leaves out.
-  Choose a name to show only that line, and choose it again to bring the others
-  back.
+- The chart draws a line for every endpoint that has requests. Colours repeat in a
+  long suite: point at a line to see its name, or choose a name in the table to
+  show only that line, and choose it again to bring the others back.
 
 During a run the chart shows the windows the page received, about one in two; the
 table counts every request. After the run the chart is rebuilt from the run's

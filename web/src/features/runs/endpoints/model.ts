@@ -40,8 +40,8 @@ export interface Sort {
   readonly descending: boolean;
 }
 export const SLOWEST_FIRST: Sort = { key: 'p95', descending: true };
-/** Lines drawn at once: one per colour. Any other endpoint is drawn on its own when its name is chosen. */
-export const DRAWN_LINES = 8;
+/** Tooltip rows: the highest values at the pointer. The line pointed at is always one of them. */
+export const TIP_ROWS = 8;
 
 /** Method and path; a request name is added only where two requests share them. */
 export function endpointNames(requests: readonly PlanRequest[]): Map<number, string> {
@@ -89,13 +89,13 @@ export function sortRows(rows: readonly EndpointRow[], { key, descending }: Sort
   });
 }
 
-/** The chosen endpoint alone, otherwise the slowest ones by p95 over the run. */
+/** The chosen endpoint alone, otherwise every endpoint with requests; the slowest come last, so they lie on top. */
 export function drawnEndpoints(rows: readonly EndpointRow[], chosen: number | null): number[] {
   if (chosen !== null) return [chosen];
   return sortRows(rows, SLOWEST_FIRST)
     .filter((row) => row.requests > 0)
-    .slice(0, DRAWN_LINES)
-    .map((row) => row.index);
+    .map((row) => row.index)
+    .reverse();
 }
 
 /** One window's value; a window without requests has none, so the line breaks. */

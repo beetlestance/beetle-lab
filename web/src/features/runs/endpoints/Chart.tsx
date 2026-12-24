@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { PointerEvent } from 'react';
 import { clock } from '../live/format.js';
-import { lineStyle, lineValues } from './model.js';
+import { lineStyle, lineValues, TIP_ROWS } from './model.js';
 import type { EndpointWindow, Measure } from './model.js';
 
 const WIDTH = 600;
@@ -87,15 +87,35 @@ function pointed(event: PointerEvent<SVGSVGElement>, props: Props, lines: readon
   return { index, at };
 }
 
+function tipRows<T extends { index: number }>(all: readonly T[], pointed: number | null): readonly T[] {
+  const top = all.slice(0, TIP_ROWS);
+  const own = all.find((row) => row.index === pointed);
+  return !own || top.includes(own) ? top : [...top.slice(0, -1), own];
+}
+
+/** The highlighted line's name, at the height of its latest value. */
+function LineLabel({ line, name, top }: { line: Line | undefined; name: string; top: number }) {
+  const last = line?.values.findLast((value) => value !== null);
+  if (!line || last === undefined || last === null) return null;
+  const height = ((HEIGHT - (last / top) * (HEIGHT - 6)) / HEIGHT) * 100;
+  return (
+    <span className="endpoint-label" style={{ top: `${height}%` }}>
+      <LineKey index={line.index} />
+      {name}
+    </span>
+  );
+}
+
 function Tooltip({ props, lines }: { props: Props; lines: readonly Line[] }) {
   const at = props.hover.at;
   const window = at === null ? undefined : props.windows[at];
   if (at === null || !window) return null;
   const [from, to] = props.domain;
   const left = ((window.t - from) / Math.max(1, to - from)) * 100;
-  const rows = lines
+  const all = lines
     .map((line) => ({ index: line.index, value: line.values[at] ?? null }))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+  const rows = tipRows(all, props.hover.index);
   return (
     <div className="endpoint-tip" data-side={left > 55 ? 'left' : 'right'} style={{ left: `${left}%` }}>
       <strong>{clock(window.t)}</strong>
@@ -108,6 +128,7 @@ function Tooltip({ props, lines }: { props: Props; lines: readonly Line[] }) {
           </li>
         ))}
       </ul>
+      {all.length > rows.length && <span className="endpoint-tip-more">and {all.length - rows.length} more</span>}
     </div>
   );
 }
@@ -167,6 +188,11 @@ export function EndpointLines(props: Props) {
           ))}
           {window && <line className="endpoint-cursor" x1={x(window.t)} x2={x(window.t)} y1={0} y2={HEIGHT} />}
         </svg>
+        <LineLabel
+          line={lines.find((line) => line.index === (active ?? (drawn.length === 1 ? drawn[0] : undefined)))}
+          name={props.names.get(active ?? drawn[0] ?? -1) ?? ''}
+          top={top}
+        />
         <Tooltip props={props} lines={lines} />
       </div>
       <span className="endpoint-ticks" aria-hidden="true">

@@ -88,6 +88,27 @@
 .endpoint-line[data-faded] {
   opacity: 0.2;
 }
+.endpoint-label {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  max-width: 80%;
+  padding: 0 var(--s-6);
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--field);
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-110%);
+}
+.endpoint-tip-more {
+  color: var(--dim);
+}
 .endpoint-tip {
   position: absolute;
   top: 0;

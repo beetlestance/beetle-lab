@@ -92,7 +92,7 @@ function DrawnNote({ chosen, hidden }: { chosen: string | null; hidden: number }
   if (!hidden) return <>Choose a name to show only its line.</>;
   return (
     <>
-      The slowest by p95 are drawn; {hidden} {hidden === 1 ? 'endpoint is' : 'endpoints are'} not. Choose a name to show
+      {hidden} {hidden === 1 ? 'endpoint has' : 'endpoints have'} no requests yet and no line. Choose a name to show
       only its line.
     </>
   );
