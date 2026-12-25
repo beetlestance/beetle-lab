@@ -923,7 +923,8 @@ workspace" was the only wider choice, and whoever should run one organisation ha
 
 - Four roles, each with what the one before it may do. **Viewer** reads. **Executor** starts, cancels, retries and
   exports runs, and connects a personal agent. **Editor** changes suites, inputs, folders, notes and pins, and deletes a
-  suite, as Member did. **Admin** deletes runs and manages one organisation: its members, workspaces, environments, secrets, workspace values,
+  suite, as Member did. **Admin** deletes runs, the
+  preview of it included, and manages one organisation: its members, workspaces, environments, secrets, workspace values,
   required agent labels, personal agents, settings, retention and overview, and its admins-only environments.
 - A role is held on an organisation, where it reaches every workspace, later ones too, or on one workspace. A workspace
   gives at most Editor. Where both apply the higher counts, so a workspace adds to the organisation's role and never
@@ -973,6 +974,9 @@ Amends 077 and 081 (25 December 2026). Nothing ever left the audit list, so it o
 - The backend removes older entries by itself, 500 at a time, one second apart while more are due and hourly otherwise.
   An index on the entry's time finds them. A pass that removed something writes one log line with the count, not an
   audit entry. A restored backup changes nothing, so there the list stays as it was.
+- Age counts from the last entry written when the clock is past it, so a clock that jumps ahead removes nothing by
+  itself. Something recorded while the clock is ahead moves that point, so this limits the harm and does not rule it
+  out. On an installation where nothing is recorded, entries stay a little longer.
 - Entries go for good, without a preview: unlike run retention there is nothing to choose between.
 - One rule read old entries: at a start with provider sign-in, a token keeps more than Read and Run tests only if it was
   made in a signed-in session. Schema 76 keeps that on the token (`session_made`), taken from the entries that exist.

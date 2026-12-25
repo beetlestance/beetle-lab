@@ -44,7 +44,7 @@ export function ResultHeader({
       Refresh run
     </Button>
   );
-  // Applying the deletion is the organization's Admins'; an Editor would only get as far as the preview.
+  // Deleting a run, its preview included, is the organization's Admins'.
   const deletes = useAccess().can('admin', run.scope.workspaceId);
   const deleteButton = !readOnly && deletes && (
     <Button variant="text" size="sm" onClick={onDelete}>

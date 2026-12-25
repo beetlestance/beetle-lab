@@ -129,8 +129,8 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   unpinRun: 'ws:write',
   // It frees what a lost run held on a shared agent.
   clearRunSetAside: 'admin',
-  // Only the preview: applying it, which deletes the run, is `applyWorkspaceRetention`.
-  previewRunDeletion: 'ws:write',
+  // A preview holds one of the organisation's few cleanup batches, so it needs the role that can apply or discard it.
+  previewRunDeletion: 'ws:admin',
   getRunQueue: 'ws:read',
   listRunEvents: 'ws:read',
   listRunArtifacts: 'ws:read',

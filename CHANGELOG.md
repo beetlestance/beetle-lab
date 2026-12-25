@@ -2,6 +2,22 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.22.1 — 2026-12-25
+
+### Upgrading from 3.22.0
+
+- The metadata schema does not change.
+
+### Fixed
+
+- An Editor could preview the deletion of runs through the API, which only an Admin can apply, and so hold every cleanup
+  batch of the organisation for 15 minutes. The preview now needs an Admin of the organisation too.
+- A server clock that jumped ahead could make the whole audit list old enough to remove. Age now counts from the last
+  entry written when the clock is past it.
+- **Settings > Users** names the organizations a person has a role in, with the role, instead of counting them.
+  `listAccessUsers` returns the first three as `organizations`.
+- The help text of the Editor role no longer says that it deletes runs; an organisation's Admin does.
+
 ## 3.22.0 — 2026-12-25
 
 ### Upgrading from 3.21.0

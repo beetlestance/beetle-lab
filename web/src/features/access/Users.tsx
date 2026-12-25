@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import type { AccessUser } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { useAccess } from '../../app/access.js';
 import { queryKeys } from '../../app/queries.js';
+import { routes } from '../../app/routes.js';
 import { Badge, Status } from '../../components/Badge.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
-import { installationRoleLabel, personName, when } from './format.js';
+import { installationRoleLabel, personName, roleLabel, when } from './format.js';
 import { GiveAccess } from './GiveAccess.js';
 import { UserDialog } from './UserDialogs.js';
 import type { UserChange } from './UserDialogs.js';
@@ -63,10 +65,22 @@ export function Users() {
   );
 }
 
-/** How many organizations they have a role in; whoever has none is waiting for one. */
+/** The organizations they have a role in, by name; whoever has none is waiting for one. */
 function Reach({ user }: { user: AccessUser }) {
   if (user.installationRole !== 'none') return 'All';
-  return user.organizationCount > 0 ? user.organizationCount : <Status tone="warn">No access yet</Status>;
+  if (user.organizationCount === 0) return <Status tone="warn">No access yet</Status>;
+  const more = user.organizationCount - user.organizations.length;
+  return (
+    <>
+      {user.organizations.map(({ id, name, role }) => (
+        <span key={id} className="access-organization">
+          <Link to={routes.organizationMembers(id)}>{name}</Link>
+          <small className="access-sub">{role ? roleLabel[role] : 'Some workspaces'}</small>
+        </span>
+      ))}
+      {more > 0 && <small className="access-sub">and {more} more</small>}
+    </>
+  );
 }
 
 function GiveButton({ who, onGive }: { who: string; onGive: () => void }) {

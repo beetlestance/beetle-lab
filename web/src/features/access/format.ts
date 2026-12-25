@@ -20,8 +20,9 @@ export const aRole = (role: OrganizationRole): string => `${role === 'viewer' ? 
 export const roleHelp: Record<OrganizationRole, string> = {
   viewer: 'Reads suites, inputs, runs and results.',
   executor: 'Viewer, and starts, cancels, repeats and exports runs.',
-  editor: 'Executor, and changes suites, inputs, folders, notes and pins, and deletes runs.',
-  admin: 'Editor, and manages the organization’s members, workspaces, environments, secrets and settings.',
+  editor: 'Executor, and changes suites, inputs, folders, notes and pins.',
+  admin:
+    'Editor, and deletes runs and manages the organization’s members, workspaces, environments, secrets and settings.',
 };
 /** What one workspace can give; Admin is held on the organization. */
 export const workspaceRoles = ['viewer', 'executor', 'editor'] as const;
