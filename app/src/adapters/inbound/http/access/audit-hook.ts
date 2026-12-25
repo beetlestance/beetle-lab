@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Principal } from '../../../../domain/access/index.js';
-import type { AccessStore, Actor } from '../../../../ports/access.js';
+import type { AccessStore } from '../../../../ports/access.js';
 import { logRepeated } from '../../../../application/backoff/index.js';
+import { callerActor } from './actor.js';
 import { auditDetailOf, principalOf } from './context.js';
 import { enforceBody } from './enforce.js';
 import { AUDITED_SESSION, routeNeed, SELF_AUDITED } from '@beetle/contracts/api';
@@ -76,16 +77,9 @@ function recordChange(store: AccessStore) {
     if (!found) return payload;
     const { principal } = found;
     const params = request.params as Record<string, unknown> | undefined;
-    const actor: Actor = {
-      kind: principal.kind,
-      id: principal.id,
-      name: principal.name ?? principal.email,
-      via: principal.via,
-      ...(principal.tokenId === undefined ? {} : { tokenId: principal.tokenId }),
-    };
     try {
       await store.recordAudit(
-        actor,
+        callerActor(principal),
         {
           action: found.name,
           targetKind: null,

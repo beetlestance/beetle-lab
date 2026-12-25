@@ -4,7 +4,7 @@ import { runArtifactContentPath } from '@beetle/contracts/api';
 import type { Run, RunRecording } from '@beetle/contracts/api';
 import { PPROF, RECORDINGS } from '@beetle/contracts/recordings';
 import { readResult, useApi } from '../../../app/api.js';
-import { useSessionAccess } from '../../../app/session.js';
+import { useAdminLocked, useWriteLocked } from '../../../app/access.js';
 import { queryKeys } from '../../../app/queries.js';
 import { Button } from '../../../components/Button.js';
 import { formatBytes } from '../../run-results/format.js';
@@ -48,15 +48,25 @@ function Download({ run, item }: { run: Run; item: RunRecording }) {
 
 /** Lab never opens a snapshot; taking it out needs more than reading the run. */
 function Snapshot({ run, item }: { run: Run; item: RunRecording }) {
-  const { readOnly } = useSessionAccess();
+  const writeLocked = useWriteLocked(run.scope.workspaceId);
+  const adminLocked = useAdminLocked();
   if (!item.artifactId) return null;
+  const locked = item.adminsOnly ? adminLocked : writeLocked;
   return (
     <>
       <p>
         It can hold passwords, tokens or user data, and is kept as long as the run. Unzip it and load it in the Memory
-        tab of your browser’s developer tools.
+        tab of your browser’s developer tools. Each download is written to the audit list.
       </p>
-      {readOnly ? <p>Downloading it needs permission to run tests.</p> : <Download run={run} item={item} />}
+      {locked ? (
+        <p>
+          {item.adminsOnly
+            ? 'Its environment is for admins only, so only an Owner or Admin can download it.'
+            : 'Downloading it needs permission to run tests.'}
+        </p>
+      ) : (
+        <Download run={run} item={item} />
+      )}
     </>
   );
 }

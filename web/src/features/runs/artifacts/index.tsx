@@ -91,7 +91,8 @@ const holds: Record<string, string> = {
   'memory-profile': 'Memory held by function (.heapprofile)',
   'cpu-profile-pprof': 'CPU profile (.pb.gz)',
   'memory-profile-pprof': 'Memory held by function (.pb.gz)',
-  'heap-snapshot': 'Heap snapshot, gzipped; can hold secrets, and downloading needs permission to run tests',
+  'heap-snapshot':
+    'Heap snapshot, gzipped; can hold secrets. Downloading needs permission to run tests, or an Owner or Admin where the environment is admins only, and is recorded',
   recordings: 'What became of each chosen recording',
 };
 /** Native UTF-8 kinds; attachment media types stay governed by the shared download policy. */

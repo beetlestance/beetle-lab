@@ -99,6 +99,10 @@
           "anyOf": [{ "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid" }, { "type": "null" }]
         },
         "bytes": { "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 9007199254740991 }, { "type": "null" }] },
+        "adminsOnly": {
+          "description": "Only on a stored heap snapshot: whether only an Owner or Admin may download it.",
+          "type": "boolean"
+        },
         "summaryState": { "enum": [null, "ready", "pending", "limit", "malformed", "unavailable"] },
         "summary": {
           "anyOf": [

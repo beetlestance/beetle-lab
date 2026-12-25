@@ -6,6 +6,7 @@ import {
   captureRunArtifactCursor,
 } from '@beetle/contracts/api';
 import type { RunArtifactPage, RunStoppedHistory } from '@beetle/contracts/api';
+import { RECORDINGS } from '@beetle/contracts/recordings';
 import type { OutputFileRecord } from '../../../../ports/output-bytes.js';
 import { captureEventBinding } from '../../../../domain/events/index.js';
 import { requireRule } from '../../../../domain/namespaces/index.js';
@@ -16,6 +17,7 @@ import type {
   RunArtifactKey,
   RunArtifactListQuery,
   RunAttemptReadKey,
+  SnapshotSource,
 } from '../../../../ports/run-artifacts.js';
 import type { EventBinding } from '../../../../ports/events.js';
 import type { Operation } from '../protocol.js';
@@ -91,13 +93,22 @@ export function captureArtifactReadReply(
   requireRule(
     value !== null &&
       typeof value === 'object' &&
-      Object.keys(value).length === 2 &&
+      Object.keys(value).every((key) => ['record', 'kind', 'snapshot'].includes(key)) &&
       Object.hasOwn(value, 'record') &&
       Object.hasOwn(value, 'kind') &&
       typeof value.kind === 'string' &&
       /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(value.kind),
   );
-  return { record: captureRecord(operation.key, value.record), kind: value.kind };
+  const reply = { record: captureRecord(operation.key, value.record), kind: value.kind };
+  // Every snapshot says who may have it, and no other file does.
+  requireRule((value.kind === RECORDINGS.heapSnapshot.kind) === Object.hasOwn(value, 'snapshot'));
+  return value.snapshot === undefined ? reply : { ...reply, snapshot: captureSnapshot(value.snapshot) };
+}
+function captureSnapshot(input: SnapshotSource): SnapshotSource {
+  requireRule(input !== null && typeof input === 'object' && Object.keys(input).length === 2);
+  const { adminsOnly, environment } = input;
+  requireRule(typeof adminsOnly === 'boolean' && (environment === null || typeof environment === 'string'));
+  return { adminsOnly, environment };
 }
 function captureRecord(key: RunArtifactKey, input: unknown): OutputFileRecord {
   const record = boundedCopy(input, 4096) as OutputFileRecord;

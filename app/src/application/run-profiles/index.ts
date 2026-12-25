@@ -67,7 +67,10 @@ async function recorded(
     ...{ artifactId: file.artifactId, bytes: file.bytes },
   };
   // A heap snapshot holds the service's data: it is a download and is never read here.
-  if (name === 'heapSnapshot') return { ...stored, summaryState: null, summary: null };
+  if (name === 'heapSnapshot') {
+    const { snapshot } = await options.artifacts.getRunArtifact({ ...key, artifactId: file.artifactId });
+    return { ...stored, adminsOnly: snapshot?.adminsOnly !== false, summaryState: null, summary: null };
+  }
   const result = await summarized(options, key, name, file);
   return { ...stored, summaryState: result.state, summary: result.state === 'ready' ? mutable(result.summary) : null };
 }

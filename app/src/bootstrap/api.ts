@@ -183,13 +183,10 @@ class ApplicationOwner {
       const publicAuthorize = workspaceVisibility(this.session.authorize, store, this.mode.historical);
       this.registerAccess(publicAuthorize, store);
       registerAuthoring(this.server, store, publicAuthorize, this.vault, clearances);
-      this.artifactHttp = downloadRoutes(
-        this.server,
-        store,
-        this.readView(),
-        publicAuthorize,
-        this.options.nativeLogDays,
-      );
+      this.artifactHttp = downloadRoutes(this.server, store, this.readView(), publicAuthorize, {
+        historical: this.mode.historical,
+        nativeLogDays: this.options.nativeLogDays,
+      });
       this.metricHttp = metricRoutes(this.server, store, this.readView(), publicAuthorize, this.mode.historical);
       registerRetentionRoutes(this.server, {
         driverState: () => this.agentRuntime?.cleanupState() ?? 'disabled',

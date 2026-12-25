@@ -21,6 +21,7 @@ const STORE_ACTIONS = [
   'owner.transfer',
   'run.protected_cancel',
   'run.protected_start',
+  'run.snapshot_download',
   'service_account.create',
   'service_account.delete',
   'service_account.disable',

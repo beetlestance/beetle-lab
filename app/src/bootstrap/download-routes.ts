@@ -21,12 +21,17 @@ export function downloadRoutes(
   store: Metadata,
   agent: ReadView | undefined,
   authorize: onRequestAsyncHookHandler,
-  nativeLogDays = K6_NATIVE_LOG_DEFAULT_DAYS,
+  {
+    historical,
+    nativeLogDays = K6_NATIVE_LOG_DEFAULT_DAYS,
+  }: { historical: boolean; nativeLogDays?: number | undefined },
 ) {
   const { publishedBytes: bytes, dataRoot } = agent ?? {};
   const runs = registerRunArtifactRoutes(server, {
     reader: store.runArtifacts,
     authorize,
+    // A restored copy is read-only: it can record nothing.
+    audit: historical ? undefined : store.access,
     nativeLog: { runs: store.runs, days: nativeLogDays, now: () => Date.now() },
     ...(bytes ? { bytes } : {}),
   });
