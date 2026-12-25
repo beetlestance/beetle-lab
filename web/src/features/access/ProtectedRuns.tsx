@@ -17,8 +17,8 @@ interface Choice {
   readonly organization: string;
 }
 
-/** Protected environments of every organisation, and any the account already has that is no longer protected. */
-function useChoices(listed: readonly string[]) {
+/** Protected environments of every organisation. */
+function useChoices() {
   const api = useApi();
   const organizations = useQuery({
     queryKey: [...queryKeys.organizations, 'protected-runs'],
@@ -34,7 +34,7 @@ function useChoices(listed: readonly string[]) {
   });
   const choices: Choice[] = items.flatMap((organization, index) =>
     (lists[index]?.data?.items ?? [])
-      .filter((environment) => isProtected(environment) || listed.includes(environment.id))
+      .filter(isProtected)
       .map((environment) => ({ environment, organization: organization.name })),
   );
   const loading = organizations.isPending || lists.some((list) => list.isPending);
@@ -54,7 +54,6 @@ function ChoiceRow({ choice, ticked, toggle }: { choice: Choice; ticked: boolean
   const notes = [
     `${typeText[environment.type]}: ${limitText(environment)}`,
     environment.adminsOnly ? 'admins only, so a service account is still refused' : '',
-    isProtected(environment) ? '' : 'no longer protected',
   ];
   return (
     <Checkbox
@@ -76,7 +75,7 @@ export function ProtectedRuns({ account, onClose }: { account: ServiceAccount; o
   // The list this dialog was opened with: the account may be read again while it is open.
   const [opened] = useState<readonly string[]>(account.protectedEnvironmentIds);
   const [ticked, setTicked] = useState<readonly string[]>(opened);
-  const { choices, loading, failed } = useChoices(opened);
+  const { choices, loading, failed } = useChoices();
   const toggle = (id: string) =>
     setTicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   const save = () =>
@@ -97,7 +96,7 @@ export function ProtectedRuns({ account, onClose }: { account: ServiceAccount; o
       title={`Protected runs by ${account.name}`}
       onClose={onClose}
       dismissible={!action.busy}
-      description="Anyone who can edit suites, AI agents with an edit token included, then decides what CI sends to a ticked environment, and only that environment’s rate and duration limits cap it. It also needs the Member role in the workspace. Unticking one cancels this account’s unfinished runs there."
+      description="Anyone who can edit suites, AI agents with an edit token included, then decides what CI sends to a ticked environment, and only that environment’s rate and duration limits cap it. It also needs Executor or higher in the workspace. Unticking one cancels this account’s unfinished runs there. An environment that stops being protected loses its tick, and needs it again if it is protected later."
       actions={
         <>
           <Button variant="text" disabled={action.busy} onClick={onClose}>

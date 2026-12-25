@@ -2,7 +2,7 @@ import { RunAgain } from './RunAgain.js';
 import { terminal } from '../terminal.js';
 import type { ReactNode } from 'react';
 import type { Run } from '@beetle/contracts/api';
-import { useWriteLocked } from '../../../app/access.js';
+import { useAccess } from '../../../app/access.js';
 import { Status } from '../../../components/Badge.js';
 import { Button } from '../../../components/Button.js';
 import { runStatus, shortId } from '../../run-results/format.js';
@@ -44,8 +44,9 @@ export function ResultHeader({
       Refresh run
     </Button>
   );
-  const locked = useWriteLocked(run.scope.workspaceId);
-  const deleteButton = !readOnly && !locked && (
+  // Applying the deletion is the organization's Admins'; an Editor would only get as far as the preview.
+  const deletes = useAccess().can('admin', run.scope.workspaceId);
+  const deleteButton = !readOnly && deletes && (
     <Button variant="text" size="sm" onClick={onDelete}>
       Delete run…
     </Button>

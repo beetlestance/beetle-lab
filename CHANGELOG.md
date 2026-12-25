@@ -2,6 +2,49 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.22.0 — 2026-12-25
+
+### Upgrading from 3.21.0
+
+- The metadata schema changes to 76. Let every run and export finish, or cancel them, before you upgrade.
+- **Member** is now **Editor**, with everything Member had.
+- **Default role for new users** is gone. If it was Viewer, everyone who has signed in so far, but the Owner and Admins, becomes Viewer of
+  every organisation there is, so nobody sees less. People who sign in later, and organisations made later, start
+  without access.
+- **Audit entries older than 7 days are removed**, starting about a minute after the upgraded backend starts. To keep
+  them longer, first save the ones you need; then raise **Keep audit entries for** under **Settings > Run limits**.
+- For scripts: `getAccessMe` gives `organizations` in place of `defaultRole`, `getAccessSettings` and
+  `patchAccessSettings` are gone, and a workspace role is `viewer`, `executor` or `editor`.
+
+### Added
+
+- Roles on a whole organisation: Viewer, Executor, Editor and Admin. They hold in every workspace of it, later ones too.
+  A role on a single workspace can add to it.
+- **Executor**: starts, cancels, repeats and exports runs, and changes nothing else.
+- **Admin of an organisation**: manages its members, workspaces, environments, secrets, settings and retention, and
+  nothing outside it. Only the Owner or an installation Admin gives that role.
+- A **Members** page for each organisation: who is in it, their role, their workspaces and when they were last seen. An
+  Admin adds someone by the email they sign in with.
+- **Settings > Users** shows who has no access yet, and gives a role on an organisation from there.
+- **Keep audit entries for**, an installation setting of 7 to 3650 days, 7 unless you change it. Only the Owner or an
+  installation Admin changes it, in the browser; a token cannot. The Audit page says how long entries are kept.
+
+### Changed
+
+- The Access tab of a workspace is for the organisation's Admins too, and shows the roles that come from the organisation.
+- Of the 8 cleanup batches Beetle Lab keeps at once, the people of one organisation can hold at most 4, so others can
+  still clean up. The refusal says what to do.
+- A service account can have a role on an organisation. For a protected run Executor is enough.
+
+### Fixed
+
+- **Start run** no longer offers a heap snapshot that the start would refuse because the address belongs to a prod
+  environment; it says why. `previewRun` returns `snapshotRefusal`: `prod`, `prod_host` or null.
+- A service account no longer gets a protected environment back by itself. When an environment stops being protected or
+  is archived, every service account loses its permission for it, with an audit entry, and protecting it again needs a
+  new tick under **Protected runs**. The upgrade removes permissions left over from environments that are unprotected or
+  archived now.
+
 ## 3.21.0 — 2026-12-25
 
 ### Upgrading from 3.20.0

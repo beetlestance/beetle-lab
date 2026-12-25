@@ -80,7 +80,7 @@ function Listing({ organizationId, items }: { organizationId: string; items: rea
     </>
   );
 }
-/** Organisation -> Environments. Owners and admins change them; members see them. */
+/** Organisation -> Environments. Its Admins change them; everyone else in it sees them. */
 export function OrganizationEnvironments({ organizationId }: { organizationId: string }) {
   const environments = useOrganizationEnvironments(organizationId);
   return (

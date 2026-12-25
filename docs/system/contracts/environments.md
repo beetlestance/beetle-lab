@@ -46,7 +46,9 @@ message says so.
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
 problems, `refusal` (why this caller may not start it) and `digest`. It also takes the `budget` and `recordings` of
 the start, and `sizeProblems` says why that start would be refused for its size (`sizeLimits` in
-`contracts/src/run-plan`, the start's own rule); they do not change `problems` or `digest`. `createRun` takes `environmentId` and
+`contracts/src/run-plan`, the start's own rule); only a refused heap
+snapshot is a problem of its own. `snapshotRefusal` says whether one may be taken there, asked for or not: `prod`, `prod_host`
+(the address is on a host that a prod environment names, which is not said) or null. `createRun` takes `environmentId` and
 `expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.
 `GET …/runs/{runId}/config` returns what the run ran.
 
@@ -92,14 +94,14 @@ and then that. The sources are never changed. The bounds (64 requests, 64 variab
 
 ## Who may do what
 
-| Action                                    | Browser role                      | Token                      |
-| ----------------------------------------- | --------------------------------- | -------------------------- |
-| Read environments, preview, combine       | Viewer and above                  | Read                       |
-| Edit a suite's part                       | Member and above                  | Edit suites                |
-| Read and change one's own local values    | The person                        | The person's own, with Run |
-| Create, change, archive; workspace values | Owner, Admin                      | Never for a protected one  |
-| Run                                       | Member (Admin where `adminsOnly`) | Unprotected only, or below |
-| Retry                                     | Member (Admin where `adminsOnly`) | Never                      |
+| Action                                    | Browser role                                  | Token                      |
+| ----------------------------------------- | --------------------------------------------- | -------------------------- |
+| Read environments, preview, combine       | Viewer and above                              | Read                       |
+| Edit a suite's part                       | Editor and above                              | Edit suites                |
+| Read and change one's own local values    | The person                                    | The person's own, with Run |
+| Create, change, archive; workspace values | The organisation's Admin                      | Never for a protected one  |
+| Run                                       | Executor and above (Admin where `adminsOnly`) | Unprotected only, or below |
+| Retry                                     | Executor and above (Admin where `adminsOnly`) | Never                      |
 
 `putLocalValues` is the one change a token list may make on membership of the organisation alone; it writes only the
 caller's own document, for a `local` environment. `tools/check-permissions.ts` names it. A machine identity has no
@@ -108,18 +110,24 @@ local values and cannot change a protected environment.
 ## Protected runs by a service account
 
 [Decision 094](../../decisions.md#094-protected-runs-by-a-service-account). `PATCH` of a service account takes
-`protectedEnvironmentIds` (at most 32), in a browser session by an Owner or Admin only; each one added must be a current
+`protectedEnvironmentIds` (at most 32), in a browser session by the Owner or an installation Admin only; each one added must be a current
 protected environment. The list is replaced whole, so the request also names the one it was made from
 (`expectedProtectedEnvironmentIds`): left out is `invalid_value`, no longer current is `conflict`. A provider token of that account may then preview and `createRun` there, with `expectedDigest`,
-its workspace grant, `adminsOnly`, the limits, the prod-address rule and no personal agent. The storage worker checks
+its role in the workspace, `adminsOnly`, the limits, the prod-address rule and no personal agent. The storage worker checks
 registration, enablement and the list in the run's transaction. When the queued run is claimed it asks again, with the
-Member grant on the run's workspace and the environment's current `adminsOnly`, and a lost permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
-or deleting the account cancels those in protected or listed environments, and removing or lowering its workspace grant
-those in that workspace. One unfinished run started by service
+Executor role or higher in the run's workspace and the environment's current `adminsOnly`, and a lost permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
+or deleting the account cancels those in protected or listed environments, and losing the Executor role there, on the
+workspace or its organisation, those in that workspace. One unfinished run started by service
 accounts per protected environment: another is `conflict`. Each start is audited as `run.protected_start` in the same
 transaction, each list change as `service_account.environment_add` or `_remove` (deleting the account removes each
 listed one), and each cancellation above once as `run.protected_cancel`, by the system, with the reason, account and
 environment. Retry stays a browser operation.
+
+Ending an environment's protection or archiving it takes it off every account's list in the same transaction, audited as
+`service_account.environment_remove` for each account by whoever changed the environment. No run is cancelled by that
+alone: at claim the list counts only where the environment is protected then. So a run queued before its environment
+was unprotected still starts, one whose environment was protected again needs the account allowed again, and one in an
+archived protected environment is cancelled.
 
 ## Checks on every run
 

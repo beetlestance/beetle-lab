@@ -7,7 +7,7 @@ import { StorageError } from '../protocol.js';
 
 /**
  * Admins only when the environment is so now, or was when the run was created: neither opening it later nor closing
- * it later gives the file to a Member. Undefined for every other kind of file.
+ * it later gives the file to anyone but an Admin. Undefined for every other kind of file.
  */
 export function snapshotSource(db: SqlConnection, runId: string, kind: string): SnapshotSource | undefined {
   if (kind !== RECORDINGS.heapSnapshot.kind) return undefined;

@@ -3,6 +3,8 @@ import type { Draft, RowFacts } from './model.js';
 
 /** Request bodies nest under `patch`; settings refusals point into `values` or `overrides`. */
 const roots: ReadonlySet<string> = new Set(['patch', 'values', 'overrides']);
+/** Values that are a row by themselves, under their own name. */
+const single: ReadonlySet<string> = new Set(['engineProfile', 'administratorName', 'auditRetentionDays']);
 const groups: Readonly<Record<string, string>> = {
   budget: 'budget',
   pool: 'pool',
@@ -19,7 +21,7 @@ export function rowForPath(path: string): string | undefined {
   if (roots.has(parts[0] ?? '')) parts.shift();
   if (parts[0] === 'runDefaults') parts.shift();
   const [head, leaf] = parts;
-  if (head === 'engineProfile' || head === 'administratorName') return head;
+  if (head && single.has(head)) return head;
   if (head === 'retention') return 'retention.ageDays';
   const group = head ? groups[head] : undefined;
   return group && leaf ? `${group}.${leaf}` : undefined;

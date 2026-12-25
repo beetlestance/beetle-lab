@@ -33,7 +33,7 @@ function target(params: Record<string, unknown> | undefined): string | null {
 /**
  * Decision 077: hooks every route gets.
  * - Startup refuses a route under /api/v2 that has no permission (deny by default, checked again per request).
- * - `preHandler` runs the one permission that needs the parsed body (a folder's workspace).
+ * - `preHandler` runs the permissions that need the parsed body (a folder's workspace, an organisation's capacity).
  * - `onSend` records the acting principal of every successful change not already audited by the store.
  */
 export function registerAccessHooks(server: FastifyInstance, store: AccessStore | undefined): void {
@@ -47,7 +47,7 @@ export function registerAccessHooks(server: FastifyInstance, store: AccessStore 
   server.addHook('preHandler', async (request) => {
     const principal = principalOf(request);
     const route = routeNeed(request.method, request.routeOptions.url);
-    if (principal && route) enforceBody(principal, route.need, request);
+    if (principal && route) enforceBody(principal, route, request);
   });
   if (store) server.addHook('onSend', recordChange(store));
 }

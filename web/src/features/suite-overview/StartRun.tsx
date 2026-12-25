@@ -11,11 +11,11 @@ import { Checkbox, Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import type { RunValues } from '../execution-request/index.js';
 import { captureRequest, initialValues, namedLimits } from '../execution-request/index.js';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
-import { RecordingFields, useRecordings } from './RecordingChoice.js';
+import { noSnapshotIn, RecordingFields, useRecordings } from './RecordingChoice.js';
 import { SizeVerdict, useStartSize } from './SizeVerdict.js';
 import { EnvironmentChoice } from './EnvironmentChoice.js';
 import { useStartEnvironment } from './useStartEnvironment.js';
@@ -102,7 +102,7 @@ function StartForm({
   const revision = useSuiteRevision(suite, revisionId);
   const runOn = useRunOn(suite, !!revision.data?.environments);
   const environment = useStartEnvironment(suite, revision.data, runOn.choice, submit.message);
-  const recordings = useRecordings(runConfig(revision.data, environment), snapshotType(environment));
+  const recordings = useRecordings(revision.data?.config, noSnapshotIn(environment, revision.data));
   const options = withChosen(revisions, revision.data);
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
   const size = useStartSize({
@@ -183,14 +183,6 @@ function targetFor(revision: SuiteRevision | undefined, environment: StartEnviro
   if (environment.needed) return environment.address;
   return revision ? targetOf(revision.config) : null;
 }
-function runConfig(revision: SuiteRevision | undefined, environment: StartEnvironment) {
-  if (!revision || !environment.needed) return revision?.config;
-  return { ...revision.config, target: environment.address ?? undefined };
-}
-/** The chosen environment's type; null for a suite without environments, nothing until one is chosen. */
-function snapshotType(environment: StartEnvironment) {
-  return environment.needed ? environment.environment?.type : null;
-}
 function RunOptions({
   settings,
   values,
@@ -234,7 +226,7 @@ function SubmitBar({
   close: () => void;
 }) {
   const locked = submit.pending || submit.unknown;
-  const unauthorised = useWriteLocked();
+  const unauthorised = useRunLocked();
   return (
     <>
       {(error || submit.message) && (

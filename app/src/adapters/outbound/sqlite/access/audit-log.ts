@@ -1,5 +1,7 @@
+import type { InstallationValues } from '@beetle/contracts/api';
+import { auditRetentionDays } from '../../../../domain/settings/index.js';
 import type { SqlConnection, SqlRow } from '../connection.js';
-import type { AuditFilter, AuditRow } from '../../../../ports/access.js';
+import type { AuditFilter, AuditPrune, AuditRow } from '../../../../ports/access.js';
 import { num, str, strOrNull } from './common.js';
 
 const RUN_SUITE = 'SELECT s.name FROM runs r JOIN suites s ON s.id=r.suite_id WHERE r.id=a.target_id';
@@ -63,4 +65,18 @@ export function listAudit(db: SqlConnection, before: number | null, limit: numbe
     .prepare(`${SELECT}${where} ORDER BY a.seq DESC LIMIT ?`)
     .all(...used.map(([, value]) => value), limit)
     .map(auditRow);
+}
+
+const PRUNE_ROWS = 500;
+const DAY_MS = 86_400_000;
+/** Decision 101: removes at most one batch of the entries older than the installation's setting, oldest first. */
+export function pruneAudit(db: SqlConnection, now: string): AuditPrune {
+  const row = db.prepare("SELECT value_json FROM settings WHERE scope_key='installation'").get();
+  const keptDays = auditRetentionDays(row ? (JSON.parse(str(row, 'value_json')) as InstallationValues) : {});
+  const before = new Date(Date.parse(now) - keptDays * DAY_MS).toISOString();
+  const deleted = db
+    .prepare('DELETE FROM access_audit WHERE seq IN (SELECT seq FROM access_audit WHERE at<? ORDER BY at LIMIT ?)')
+    .run(before, PRUNE_ROWS);
+  const removed = Number(deleted.changes);
+  return { removed, more: removed === PRUNE_ROWS, keptDays };
 }

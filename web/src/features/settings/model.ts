@@ -168,6 +168,9 @@ export function retentionRow(data: SettingsData): RowFacts {
   };
 }
 
+/** Decision 101: what the service applies while no number was chosen. */
+export const auditDays = (values: { auditRetentionDays?: number }): number => values.auditRetentionDays ?? 7;
+
 export function installationRows(data: Extract<SettingsData, { values: unknown }>) {
   const here = { origin: 'Set here', setHere: true, canInherit: false };
   const pool = poolOrder.map((key) => fixedRow(`pool.${key}`, poolCopy[key], data.values.pool[key], here));
@@ -182,7 +185,16 @@ export function installationRows(data: Extract<SettingsData, { values: unknown }
     text: data.values.administratorName ?? '',
     ...(data.values.administratorName ? here : { ...here, origin: 'Not set; shown as Administrator' }),
   };
-  return { pool, ceilings, admin };
+  const audit: RowFacts = {
+    id: 'auditRetentionDays',
+    label: 'Keep audit entries for',
+    help: 'Older entries of the audit list are removed for good, without a preview. Changed here only, never by a token.',
+    unit: units.days,
+    text: String(auditDays(data.values)),
+    ...here,
+    origin: data.values.auditRetentionDays === undefined ? 'Default' : here.origin,
+  };
+  return { pool, ceilings, admin, audit };
 }
 
 /** A ceiling saved above a lowered pool is kept; say what applies meanwhile. */
@@ -220,6 +232,7 @@ function numericRange(data: SettingsData, id: string): [number, number] {
     return [range.minimum, range.maximum];
   }
   if (group === 'retention') return [1, 365_000];
+  if (group === 'auditRetentionDays') return [7, 3650];
   return [key === 'freeSpaceReserveBytes' ? 0 : 1, Number.MAX_SAFE_INTEGER];
 }
 

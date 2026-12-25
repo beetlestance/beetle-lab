@@ -20,7 +20,7 @@ are the same API with the same rules below, and take no token from you.
    (the suite schema). Keep them on disk; extract only the operations and `$ref`
    definitions you need. Use only operations marked `implementation: implemented`.
 3. Ask for the user's token file (one `Authorization: Bearer …` line, mode 600, created under Profile › My tokens); send it as `curl -H @FILE` and never print it. Token permissions, within its
-   owner's roles: read; run (`createRun`, `cancelRun`, `createExport`, `createRunExport`); edit suites and inputs;
+   owner's roles (Viewer, Executor, Editor or Admin of an organisation, or up to Editor on a workspace): read; run (`createRun`, `cancelRun`, `createExport`, `createRunExport`); edit suites and inputs;
    settings; agents (`createAgent` returns a join token: never print it). `getAccessMe` lists them. On a 403 naming
    a missing one, ask for such a token. Never work around it.
 4. `listOrganizations`, then `listWorkspaces`; use the workspace the user names.
@@ -130,7 +130,7 @@ Omit `runOn` for the suite's default. Else `{"kind":"any"}`, `{"kind":"label","l
 `http://host.docker.internal:3000` or `localhost` means the chosen agent's own machine: to test the user's local build,
 name their personal agent (`personal: true`; `host.docker.internal`, not `localhost`, reaches the host from an engine). Do
 not pick another agent on your own. If they have none, they add one in the app under **My agents**; if it is
-not listed, the workspace may not allow personal agents, which an Owner or Admin turns on in its settings. A queued run shows
+not listed, the workspace may not allow personal agents, which an Admin of its organisation turns on in its settings. A queued run shows
 `chosen_agent_offline`, `chosen_agent_draining` or `chosen_agent_unavailable`: report it.
 
 ### Compare runs
@@ -199,7 +199,8 @@ the Node.js example in <https://www.beetlestance.com/lab/docs/guides/profiles/> 
 <https://www.beetlestance.com/lab/docs/guides/go-profiles/>: off by default,
 never public, ending by themselves, nothing written to disk. A heap snapshot (`heapSnapshot`) copies the
 service's memory, passwords and user data included, and can pause it for many seconds or get it killed for lack of memory: ask for one, or add its route, only when the user asks for
-a heap snapshot by name. It works only for Node.js, in a local or stage environment and never in a prod one; a suite
+a heap snapshot by name. It works only for Node.js, in a local or stage environment and never in a prod one or from a host that one names
+(`snapshotRefusal` in `previewRun` is null where allowed); a suite
 without environments needs a target on the agent's own machine. You cannot read the file.
 
 ### Export a standalone script

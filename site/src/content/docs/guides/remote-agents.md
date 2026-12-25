@@ -11,7 +11,7 @@ host that runs load engines. It dials your backend, so it needs no inbound port.
 
 ## Before you start
 
-- You are an Owner or Admin. To add only [your own machine](/guides/run-on/#personal-agents), being able to run tests is enough.
+- You are the Owner or an installation Admin. To add only [your own machine](/guides/run-on/#personal-agents), being able to run tests is enough.
 - The new host has Docker with Compose and can reach your backend. It needs no access to your
   S3 store, if you use one: the backend sends each run's input files.
 
@@ -30,7 +30,7 @@ docker compose -f docker-compose.yml -f compose.agents.yml up -d
 you have installed:
 
 ```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.21.0/compose.agents.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.0/compose.agents.yml
 ```
 
 The port speaks TLS 1.3 only. Open it to your agent hosts and nothing else, with a firewall: the
@@ -57,7 +57,7 @@ workspace by claiming more capacity than it has.
 2. On the new host, download `compose.agent.yml` from the same release into an empty directory:
 
    ```sh
-   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.21.0/compose.agent.yml
+   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.0/compose.agent.yml
    ```
 
    Create `.env` beside it with the lines from the dialog.

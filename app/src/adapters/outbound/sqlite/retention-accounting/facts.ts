@@ -7,9 +7,12 @@ import {
   RETENTION_SNAPSHOT_BYTES,
   RETENTION_SNAPSHOT_LIMIT,
   RETENTION_SNAPSHOT_BODY_BYTES,
+  retentionSnapshotFits,
 } from '../../../../domain/retention/index.js';
 import type { RetentionSnapshot } from '../../../../domain/retention/index.js';
 import { storageFits } from '../../../../domain/settings/index.js';
+import { actingActor } from '../access/attribution.js';
+import { requireAdmin } from '../access/common.js';
 import { claimableUsage } from '../agents/charge.js';
 import { StorageError } from '../protocol.js';
 import { storedInteger, storedJson, storedRecord, storedUuid } from '../stored-values.js';
@@ -98,13 +101,22 @@ function bindSettings(db: SqlConnection, input: RetentionSnapshot) {
   requireFact(encodeCanonicalJson(basis.policySource, 256) === encodeCanonicalJson(input.policySource, 256));
   return basis.pool;
 }
+/** Decision 100: one organisation's people cannot hold every place, see `retentionSnapshotFits`. */
+function requireRoom(db: SqlConnection, organizationId: string, total: number): void {
+  const row = db
+    .prepare('SELECT count(*) AS held FROM retention_snapshots WHERE organization_id=?')
+    .get(organizationId);
+  const administrator = requireAdmin(db, actingActor(db));
+  if (!retentionSnapshotFits({ total, organization: storedInteger(row?.held), administrator }))
+    throw new StorageError('retention_previews_full');
+}
 export function prepareReservation(db: SqlConnection, proposal: unknown, now: number) {
   requireFact(db.isTransaction);
   const snapshot = captureRetentionSnapshot(proposal);
   const stats = accounting(db);
   requireFact(Number.isSafeInteger(now) && now >= stats.clock_ms && now <= 8640000000000000);
   requireFact(Date.parse(snapshot.capturedAt) <= now && Date.parse(snapshot.expiresAt) > now);
-  requireFact(stats.snapshot_count < RETENTION_SNAPSHOT_LIMIT, 'capacity_unavailable');
+  requireRoom(db, snapshot.scope.organizationId, stats.snapshot_count);
   const pool = bindSettings(db, snapshot);
   const epoch = db
     .prepare('SELECT epoch FROM retention_workspace_epochs WHERE workspace_id=? AND organization_id=?')

@@ -31,6 +31,6 @@ editing starts a new save. A 409 opens "Changed elsewhere" and reads the level o
 (`conflict.ts`) to show each drafted value as "yours …, now …"; Reload shows that read, keeps
 the draft, and the next save uses the new version. No "a moment ago": settings carry no save time. Parent saves invalidate descendant settings.
 Names come only from namespace data already cached; no read just for a label.
-Installation adds an Upgrade view (`?view=upgrade`, ../upgrade) and, for Owners and Admins only, the access views Users, Service accounts and Audit (`?view=users|service-accounts|audit`, ../access, decision 077). Everyone else reads Settings without edit controls or retention/retire panels. Workspace retention
+Installation adds an Upgrade view (`?view=upgrade`, ../upgrade) and, for the Owner and installation Admins only, the access views Users, Service accounts and Audit (`?view=users|service-accounts|audit`, ../access, decision 077). An organization's Admin edits its level and its workspaces' (all but the organization's capacity rows); everyone else reads Settings without edit controls or retention/retire panels. Workspace retention
 controls are in ../retention; Retire workspace is in ../namespace-deletion.
 Check: vitest run web/src/app/settings*.test.tsx web/src/features/settings.

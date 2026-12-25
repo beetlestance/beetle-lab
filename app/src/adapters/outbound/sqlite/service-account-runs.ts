@@ -8,7 +8,8 @@ import { isProtected } from '../../../domain/environments/index.js';
 import type { EnvironmentSettings } from '../../../domain/environments/index.js';
 import { actingServiceAccount } from './access/attribution.js';
 import { accountMayRun } from './access/environments.js';
-import { audit, SYSTEM } from './access/common.js';
+import { audit, SYSTEM, workspaceRoleOf } from './access/common.js';
+import { allows } from '../../../domain/access/index.js';
 import type { SqlConnection } from './connection.js';
 import { Entities } from './entities.js';
 import { StorageError } from './protocol.js';
@@ -34,7 +35,9 @@ function protectedThenOrNow(db: SqlConnection, environmentId: string, version: u
 }
 
 /**
- * What a new start would ask too: the list, the Member role on the run's workspace, and no `adminsOnly` as it is now.
+ * What a new start would ask too: the list where the environment is protected now, a role that runs tests in the run's
+ * workspace, and no `adminsOnly` as it is now. Ending the protection empties the list and stops no run; protected again,
+ * the account must be allowed again.
  * Returns why it would be refused, or null.
  */
 function lostPermission(
@@ -46,14 +49,6 @@ function lostPermission(
   const account = db.prepare('SELECT disabled FROM access_service_accounts WHERE id=?').get(accountId);
   if (!account) return 'the service account was deleted';
   if (Number(account.disabled) !== 0) return 'the service account is disabled';
-  if (!accountMayRun(db, accountId, environmentId)) return 'the environment is no longer allowed for the account';
-  const granted = db
-    .prepare(
-      `SELECT 1 AS granted FROM access_grants
-       WHERE principal_kind='service_account' AND principal_id=? AND workspace_id=? AND role='member'`,
-    )
-    .get(accountId, workspaceId.toLowerCase());
-  if (!granted) return 'the account no longer has the Member role in the workspace';
   const current = db
     .prepare(
       `SELECT v.document_json FROM environments e
@@ -61,8 +56,12 @@ function lostPermission(
     )
     .get(environmentId);
   if (!current) return 'the environment cannot be read';
-  const { adminsOnly } = JSON.parse(current.document_json as string) as EnvironmentSettings;
-  return adminsOnly ? 'the environment is now for admins only' : null;
+  const settings = JSON.parse(current.document_json as string) as EnvironmentSettings;
+  if (isProtected(settings) && !accountMayRun(db, accountId, environmentId))
+    return 'the environment is no longer allowed for the account';
+  if (!allows(workspaceRoleOf(db, 'service_account', accountId, workspaceId), 'run'))
+    return 'the account no longer has a role that runs tests in the workspace';
+  return settings.adminsOnly ? 'the environment is now for admins only' : null;
 }
 
 export interface RunAt {
@@ -111,7 +110,7 @@ export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boole
 }
 
 /**
- * After an account is disabled, deleted, or loses an environment or a workspace: asks the same question of each of its unfinished
+ * After an account is disabled, deleted, or loses an environment or a role: asks the same question of each of its unfinished
  * runs, so the ones in a protected environment it may no longer run are cancelled.
  */
 export function cancelDisallowedAccountRuns(db: SqlConnection, accountId: string): void {

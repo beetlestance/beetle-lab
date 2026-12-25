@@ -15,3 +15,4 @@ UTC timestamps, scope-bound policy source, checked prefix/membership/counts and 
 progress error codes. Storage allocation and epoch guards (migration 025,
 `adapters/outbound/sqlite/retention-*`) and public routes (`adapters/inbound/http/retention`)
 are built outside this module.
+`retentionSnapshotFits` shares the 8 kept pages between organisations (dec. 100); the store asks it on each reservation.

@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { SqlConnection } from '../connection.js';
 import type { PrincipalRecord } from '../../../../domain/access/index.js';
 import type { Identity, MachineClaims, NewSession, OwnerClaim, SignInResult } from '../../../../ports/access.js';
-import { audit, loadPrincipal, num, str, strOrNull, SYSTEM } from './common.js';
+import { audit, emailKey, loadPrincipal, num, str, strOrNull, SYSTEM } from './common.js';
 import { permissionsOf, PLAIN_ONLY } from './permissions.js';
 import { PROVIDER_PERMISSIONS } from '../../../../domain/access/index.js';
 
@@ -100,12 +100,12 @@ export function ensureLocalOwner(db: SqlConnection, now: string): PrincipalRecor
 /**
  * Decisions 079 and 081: with sign-in on a provider, permissions beyond Read and Run tests stay only on a token made
  * in a signed-in session. One made while anyone on this machine was the Owner loses them at every such start,
- * whoever owns it by then; the audit log, which is never pruned, says how each token was made.
+ * whoever owns it by then; `session_made` says how each token was made, since the audit list forgets (decision 101).
  */
 export function dropLocalManage(db: SqlConnection, now: string): void {
   const tokens = db
     .prepare(
-      "SELECT t.id FROM access_tokens t WHERE (t.can_edit=1 OR t.can_settings=1 OR t.can_agents=1) AND NOT EXISTS (SELECT 1 FROM access_audit a WHERE a.action='token.create' AND a.target_id=t.id AND a.via='session')",
+      'SELECT t.id FROM access_tokens t WHERE t.session_made=0 AND (t.can_edit=1 OR t.can_settings=1 OR t.can_agents=1)',
     )
     .all();
   for (const token of tokens) {
@@ -177,20 +177,22 @@ function upsertUser(
   identity: Identity,
   now: string,
 ): { id: string; created: boolean; disabled: boolean } {
+  // The last verified address stays for display; only one this sign-in verified can be added to an organisation.
   const email = identity.emailVerified ? identity.email : null;
+  const key = email === null ? null : emailKey(email);
   const row = db
     .prepare('SELECT id,disabled FROM access_users WHERE issuer=? AND subject=?')
     .get(identity.issuer, identity.subject);
   if (row) {
     db.prepare(
-      'UPDATE access_users SET email=COALESCE(?,email),name=COALESCE(?,name),last_sign_in_at=? WHERE id=?',
-    ).run(email, identity.name, now, str(row, 'id'));
+      'UPDATE access_users SET email=COALESCE(?,email),email_key=?,name=COALESCE(?,name),last_sign_in_at=? WHERE id=?',
+    ).run(email, key, identity.name, now, str(row, 'id'));
     return { id: str(row, 'id'), created: false, disabled: num(row, 'disabled') !== 0 };
   }
   const id = crypto.randomUUID();
   db.prepare(
-    "INSERT INTO access_users(id,issuer,subject,email,name,role,disabled,created_at,last_sign_in_at) VALUES(?,?,?,?,?,'none',0,?,?)",
-  ).run(id, identity.issuer, identity.subject, email, identity.name, now, now);
+    "INSERT INTO access_users(id,issuer,subject,email,email_key,name,role,disabled,created_at,last_sign_in_at) VALUES(?,?,?,?,?,?,'none',0,?,?)",
+  ).run(id, identity.issuer, identity.subject, email, key, identity.name, now, now);
   return { id, created: true, disabled: false };
 }
 

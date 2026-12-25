@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
-import { isAdmin } from '../../../../domain/access/index.js';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { AccessStore } from '../../../../ports/access.js';
 import type { PublishedArtifactRead } from '../../../../ports/run-artifacts.js';
@@ -18,16 +17,15 @@ interface Download {
 }
 /**
  * Decisions 084 and 099: a heap snapshot holds the service's data, so reading the run is not enough. It needs what
- * starting a run needs, of the person's role and of a token's permissions, and an Owner or Admin where the run's
- * environment is for admins only. Undefined for every other kind of file.
+ * starting a run needs, of the person's role and of a token's permissions, and an Admin of the
+ * organisation where the run's environment is for admins only. Undefined for every other kind of file.
  */
 export function snapshotCaller(request: FastifyRequest, published: PublishedArtifactRead): Principal | undefined {
   const { snapshot } = published;
   if (!snapshot) return undefined;
   const principal = principalOf(request);
   if (!principal) throw new ApiFault('forbidden');
-  enforce(principal, { name: 'createRun', need: 'ws:run' }, request);
-  if (snapshot.adminsOnly && !isAdmin(principal)) throw new ApiFault('forbidden');
+  enforce(principal, { name: 'createRun', need: snapshot.adminsOnly ? 'ws:admin' : 'ws:run' }, request);
   return principal;
 }
 /**

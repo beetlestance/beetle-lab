@@ -34,11 +34,18 @@ function organizationFields(org?: Organization): EditorField[] {
   ];
 }
 
+function renamed(org: Organization, values: Readonly<Record<string, string>>, isAdmin: boolean) {
+  if (!isAdmin) return { name: values.name! };
+  // Omit an unchanged name so an organisation created before the 48-character limit can still change its slug.
+  return { slug: values.slug!, ...(values.name!.trim() === org.name ? {} : { name: values.name! }) };
+}
+
 /**
  * Create and rename share one dialog. A created organization opens its overview, so the
  * header switcher is the only organization list the app needs.
  */
 export function useOrganizationEditor() {
+  const { isAdmin } = useAccess();
   const api = useApi();
   const client = useQueryClient();
   const editor = useEditor();
@@ -72,16 +79,15 @@ export function useOrganizationEditor() {
     editor.open({
       title: 'Rename organization',
       path: pathname,
-      fields: organizationFields(org),
+      // The address is unique in the installation, so only its Owner and Admins change it (decision 100).
+      fields: organizationFields(org).filter((field) => isAdmin || field.name !== 'slug'),
       submit: (values, requestId) =>
         api.patchOrganization({
           params: { organizationId: org.id },
           body: {
             requestId,
             scope: { kind: 'installation' },
-            slug: values.slug!,
-            // Omit an unchanged name so an organisation created before the 48-character limit can still change its slug.
-            ...(values.name!.trim() === org.name ? {} : { name: values.name! }),
+            ...renamed(org, values, isAdmin),
             expectedVersion: org.version,
           },
         }),
@@ -123,7 +129,8 @@ function FirstOrganization() {
     return (
       <section className="content-section">
         <EmptyState headingLevel={1} title="No workspaces yet">
-          You do not have access to any workspace yet. Ask an administrator to give you access.
+          You are signed in, but have no role yet. Ask an administrator of this Beetle Lab, or of your organization, to
+          add you.
         </EmptyState>
       </section>
     );

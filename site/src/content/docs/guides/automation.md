@@ -27,8 +27,8 @@ showing it, so it stays out of your shell history:
 - Each user has their own tokens; revoke one at any time. Only a signed-in browser session can
   create or revoke tokens: a token cannot mint or read tokens.
 - A token can do at most what its owner can do now: if the owner is a Viewer in a workspace, the
-  token cannot start runs there, and if the owner is disabled the token stops working. Owners
-  and admins see and revoke every token under **Settings › Users**.
+  token cannot start runs there, and if the owner is disabled the token stops working. The Owner
+  and installation admins see and revoke every token under **Settings › Users**.
 - The installation keeps only the token's SHA-256 digest, never the token, and never
   writes it to a log. Store it in your CI's secret store, not in a repository.
 - It works the same on a loopback installation and on one with OpenID Connect sign-in. The token
@@ -45,20 +45,21 @@ You choose a token's permissions when you create it. They cannot be changed late
 token instead. **Read and run tests** are ticked to start with, and both token lists show what each
 token has. A permission your own role cannot use is shown, but cannot be ticked.
 
-| Permission          | What the token may do                                                                                                                                                  | API name   |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| **Read**            | Always on. Read what a member reads: organisations, workspaces, suites, revisions, inputs, runs, results, events, artefacts, exports, their settings, and compare runs | `read`     |
-| **Run tests**       | Start and cancel runs, and ask for an export                                                                                                                           | `run`      |
-| **Edit suites**     | Create and rename workspaces; create and edit suites and revisions; upload inputs; choose the agents a workspace or suite requires                                     | `edit`     |
-| **Change settings** | Read and change installation settings, change organisation and workspace settings, and change the CPU and memory pool                                                  | `settings` |
-| **Manage agents**   | List, add, change, pause and revoke agents                                                                                                                             | `agents`   |
+| Permission          | What the token may do                                                                                                                                                   | API name   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Read**            | Always on. Read what its owner reads: organisations, workspaces, suites, revisions, inputs, runs, results, events, artefacts, exports, their settings, and compare runs | `read`     |
+| **Run tests**       | Start and cancel runs, and ask for an export                                                                                                                            | `run`      |
+| **Edit suites**     | Create and rename workspaces; create and edit suites and revisions; upload inputs; choose the agents a workspace or suite requires                                      | `edit`     |
+| **Change settings** | Read and change installation settings, change organisation and workspace settings, and change the CPU and memory pool                                                   | `settings` |
+| **Manage agents**   | List, add, change, pause and revoke agents                                                                                                                              | `agents`   |
 
 A call needs both: the permission on the token, and a role that allows it at the time of the call.
-A Viewer's token with **Edit suites** changes nothing.
+A Viewer's or Executor's token with **Edit suites** changes nothing, and **Change settings** of an organisation's
+Admin reaches that organisation only.
 
 Tick **Edit suites**, **Change settings** or **Manage agents** only for a script or agent that
 needs it, with a short expiry. A change of settings includes the retention policy; no token can
-apply retention or delete runs. Adding an agent answers with that agent's join token: send the
+apply retention, delete runs or change how long audit entries are kept. Adding an agent answers with that agent's join token: send the
 reply to a file only you can read, not to a log or a chat.
 
 Over the API, `createAccessToken` takes `permissions`, a list of the API names. Without it a token

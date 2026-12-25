@@ -17,8 +17,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     listUsers: () => c('listUsers'),
     patchUser: (actor, userId, change, now) => c('patchUser', { actor, userId, change, now }),
     transferOwnership: (actor, userId, now) => c('transferOwnership', { actor, userId, now }),
-    getSettings: () => c('getSettings'),
-    patchSettings: (actor, defaultRole, now) => c('patchSettings', { actor, defaultRole, now }),
+    ownerClaimed: () => c('ownerClaimed'),
     listServiceAccounts: () => c('listServiceAccounts'),
     createServiceAccount: (actor, input, id, now) => c('createServiceAccount', { actor, input, id, now }),
     patchServiceAccount: (actor, id, change, now) => c('patchServiceAccount', { actor, id, change, now }),
@@ -27,6 +26,11 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     listWorkspaceAccess: (workspaceId) => c('listWorkspaceAccess', { workspaceId }),
     putGrant: (actor, grant, now) => c('putGrant', { actor, grant, now }),
     deleteGrant: (actor, grant, now) => c('deleteGrant', { actor, grant, now }),
+    listMembers: (organizationId) => c('listMembers', { organizationId }),
+    addMember: (actor, organizationId, email, change, now) =>
+      c('addMember', { actor, organizationId, email, change, now }),
+    changeMember: (actor, member, change, now) => c('changeMember', { actor, member, change, now }),
+    removeMember: (actor, member, now) => c('removeMember', { actor, member, now }),
     listTokens: (userId) => c('listTokens', { userId }),
     createToken: (actor, token, now) => c('createToken', { actor, token, now }),
     revokeToken: (actor, tokenId, onlyUserId, now) => c('revokeToken', { actor, tokenId, onlyUserId, now }),
@@ -34,6 +38,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     createConnection: (actor, connection, now) => c('createConnection', { actor, connection, now }),
     refreshConnection: (refresh, now) => c('refreshConnection', { refresh, now }),
     recordAudit: (actor, entry, now) => c('recordAudit', { actor, entry, now }),
+    pruneAudit: (now) => c('pruneAudit', { now }),
     listAudit: (before, limit, filter) => c('listAudit', { before, limit, filter }),
   };
   return Object.freeze(store);

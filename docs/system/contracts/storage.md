@@ -165,6 +165,8 @@ List and history reads use fixed covering indexes and bounded cursors.
 
 `app/src/adapters/inbound/http/session/` owns one administrator session; the metadata worker
 persists it (`local-session/`, migrations 014 and 048). Shapes are in `contracts/src/api/`. Users, roles, sessions, tokens and the audit list (`access_*`, migration 061, which supersedes `oidc_owner` of 052 and `automation_token` of 053; both stay unused) are in [OIDC sign-in](oidc-sign-in.md#users-owner-and-roles).
+The metadata worker removes audit entries older than `auditRetentionDays` (7 to 3650, absent means 7), 500 per pass, by the index
+`access_audit_at` ([decision 101](../../decisions.md#101-how-long-the-audit-list-is-kept)).
 
 | Rule             | Value                                                                                                                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

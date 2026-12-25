@@ -3,7 +3,8 @@ import type { Environment } from '@beetle/contracts/api';
 import { foldedName, nextVersion, requireRule } from '../../../../domain/namespaces/index.js';
 import { canonicalSettings, clip, isProtected, valueIssues } from '../../../../domain/environments/index.js';
 import type { EnvironmentSettings } from '../../../../domain/environments/index.js';
-import { actingCaller, actingPerson } from '../access/attribution.js';
+import { actingActor, actingCaller, actingPerson } from '../access/attribution.js';
+import { forgetEnvironment } from '../access/environments.js';
 import type { SqlConnection } from '../connection.js';
 import { StorageError } from '../protocol.js';
 import { lower } from '../input-values.js';
@@ -88,6 +89,7 @@ export function updateEnvironment(context: ChangeContext, id: string, request: U
   const folded = freeName(db, organization, settings.name, previous.id);
   db.prepare('UPDATE environments SET version=?,folded_name=? WHERE id=?').run(version, folded, previous.id);
   writeVersion(context, organization, previous.id, version, document);
+  if (!isProtected(settings)) forgetEnvironment(db, actingActor(db), previous.id, 'no longer protected');
   return readEnvironment(db, organization, previous.id);
 }
 /** Archived, not deleted: finished runs and old suite revisions keep naming it. */
@@ -99,5 +101,6 @@ export function archiveEnvironment(
   const previous = current(context.db, id, request);
   requirePerson(settingsOf(previous));
   context.db.prepare('UPDATE environments SET archived_at=? WHERE id=?').run(new Date().toISOString(), previous.id);
+  forgetEnvironment(context.db, actingActor(context.db), previous.id, 'archived');
   return readEnvironment(context.db, request.scope.organizationId, previous.id);
 }

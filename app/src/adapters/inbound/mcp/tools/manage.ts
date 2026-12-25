@@ -39,7 +39,7 @@ const content: Tool[] = [
     {
       name: 'create_workspace',
       title: 'Create a workspace',
-      description: 'Creates a workspace. Needs the Edit suites permission and the Owner or Admin role.',
+      description: 'Creates a workspace. Needs the Edit suites permission and the Admin role of the organisation.',
       annotations: adds,
       run: (lab, args) => {
         const params = { organizationId: str(args, 'organizationId') };
@@ -137,7 +137,7 @@ const configuration: Tool[] = [
       needs: 'settings',
       title: 'Change settings',
       description:
-        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an installation per-run ceiling or an organisation capacity cancels queued runs created with more. A retention policy can later delete results. Confirm either with the user first.',
+        'Changes installation, organisation (organizationId) or workspace (both IDs) settings; the audit log records old and new values. To change the installation CPU or memory use set_capacity. Lowering an installation per-run ceiling or an organisation capacity cancels queued runs created with more. A retention policy can later delete results. auditRetentionDays is changed in the browser only. Confirm either with the user first.',
       annotations: alters,
       run: updateSettings,
     },

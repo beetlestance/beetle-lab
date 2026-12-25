@@ -321,7 +321,7 @@ the size is rejected, one over the count is refused `overflow`, and neither reac
 ## Access and users
 
 `BEETLE_ACCESS=local` (the default) is one implicit Owner on a loopback address. `BEETLE_ACCESS=network` needs OpenID
-Connect sign-in; anyone the provider admits may sign in, with per-workspace roles, per-user tokens and registered machine
+Connect sign-in; anyone the provider admits may sign in, with roles on organisations and workspaces ([decision 100](../../decisions.md#100-roles-on-an-organisation)), per-user tokens and registered machine
 identities ([decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities), [OIDC sign-in](oidc-sign-in.md)). Settings: `BEETLE_OIDC_ISSUER`, `BEETLE_OIDC_CLIENT_ID`,
 `BEETLE_OIDC_CLIENT_SECRET` or `_FILE`, `BEETLE_OIDC_OWNER_EMAIL` (claims the one Owner), `BEETLE_OIDC_BACKCHANNEL_ORIGIN` and
 `BEETLE_OIDC_API_AUDIENCE` (audience required of provider-issued bearer tokens; unset refuses them, and it must differ from the client ID so an ID token never passes). Switching an

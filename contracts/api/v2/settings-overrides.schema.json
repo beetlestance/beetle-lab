@@ -87,7 +87,8 @@
         "supportedProfiles": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/InstallationValues/properties/supportedProfiles" },
         "runDefaults": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RunDefaults" },
         "retention": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" },
-        "administratorName": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AdministratorName" }
+        "administratorName": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AdministratorName" },
+        "auditRetentionDays": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AuditRetentionDays" }
       },
       "additionalProperties": false
     }

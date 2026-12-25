@@ -113,7 +113,7 @@ const ARCHIVE_OWNER: PrincipalRecord = {
   name: null,
   email: null,
   installationRole: 'owner',
-  defaultRole: 'none',
+  organizations: [],
   grants: [],
 };
 function localPrincipal(options: LocalSessionOptions): Principal {

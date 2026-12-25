@@ -34,7 +34,7 @@ measurements live in evidence.
   service a run in a local or stage environment may also take a heap snapshot, which is a download only; a prod one
   never does, and a suite without environments only on the agent's own machine
   ([decision 098](../decisions.md#098-heap-snapshots-by-environment-type)). Each download is audited, and one from an
-  admins-only environment is for Owners and Admins ([decision 099](../decisions.md#099-who-may-download-a-heap-snapshot)).
+  admins-only environment is for the organisation's Admins ([decision 099](../decisions.md#099-who-may-download-a-heap-snapshot)).
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles.
 - The live page and the result show one line per endpoint over time with a sortable table of every endpoint
   ([results contract](contracts/results.md)).
@@ -72,11 +72,13 @@ measurements live in evidence.
   `blt_` bearer tokens (SHA-256 digest, an expiry, revocable) and provider-issued tokens of registered machine identities
   read and start, cancel, compare and export runs within their owner's roles; the Owner's session also runs the data-volume
   storage check over HTTP.
-- Multi-user access with network access (decision 077): anyone the OpenID Connect provider admits can sign in; Owner and
-  Admin are installation-wide, Member and Viewer are per workspace; Owner and Admin manage users, workspace access,
-  machine identities, tokens and read an audit list; a new user sees nothing until granted (or a "default role" is set).
+- Multi-user access with network access (decisions 077 and [100](../decisions.md#100-roles-on-an-organisation)): anyone the
+  OpenID Connect provider admits can sign in and sees nothing until given a role. Viewer, Executor and Editor are held on
+  an organisation or on single workspaces, Admin on an organisation, whose members, workspaces, environments and settings
+  it manages. The Owner and installation Admins manage everything, machine identities, tokens and the audit list included.
   A personal token has permissions (decision 081): read, run tests, edit suites, change settings and manage agents,
-  within its owner's roles; the audit list names the token.
+  within its owner's roles; the audit list names the token and keeps entries for 7 days unless set longer
+  ([decision 101](../decisions.md#101-how-long-the-audit-list-is-kept)).
 - An MCP server at `/mcp` (decision 080) offers agents a tool set over the public API with the caller's own token.
 - Browser sign-in for MCP (decision 082): a program connects with the URL alone; the person signs in and picks
   permissions, and lists and revokes connections beside tokens.

@@ -25,6 +25,7 @@ import { registerAgents } from './agent-routes.js';
 import type { AgentLinkSettings } from './remote-agents/index.js';
 import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
 import type { RuntimePollerState } from './runtime-poller.js';
+import { startAuditCleanup } from '../application/audit-cleanup/index.js';
 import { closeApplicationStore, throwCloseFailures } from './application-close.js';
 import { downloadRoutes } from './download-routes.js';
 import { metricRoutes } from './metric-routes.js';
@@ -112,6 +113,7 @@ class ApplicationOwner {
   private remoteAgents: RemoteAgents | undefined;
   private vault!: SecretVault;
   private metricHttp: ReturnType<typeof metricRoutes> | undefined;
+  private auditCleanup: ReturnType<typeof startAuditCleanup> | undefined;
   private artifactHttp: { close(): Promise<void> } | undefined;
   private historicalInputs: ReturnType<HistoricalOptions['openInputs']>;
   private inputRuntime: InputRuntime | undefined;
@@ -135,8 +137,8 @@ class ApplicationOwner {
   private closeSession() {
     return this.session?.close();
   }
-  private closeMetrics() {
-    return this.metricHttp?.close();
+  private async closeMetrics() {
+    throwCloseFailures(await Promise.allSettled([this.auditCleanup?.close(), this.metricHttp?.close()]));
   }
   private closeArtifacts() {
     return this.artifactHttp?.close();
@@ -276,7 +278,9 @@ class ApplicationOwner {
   }
   /** Decision 077: the access operations exist only where there are users to manage (not in a history viewer). */
   private registerAccess(authorize: onRequestAsyncHookHandler, store: Metadata): void {
-    if (!this.mode.historical) registerAccessRoutes(this.server, authorize, store.access);
+    if (this.mode.historical) return;
+    registerAccessRoutes(this.server, authorize, store.access);
+    this.auditCleanup = startAuditCleanup(store.access);
   }
   private async finish(store: Metadata, session: LocalSession, gate: UpgradeGate): Promise<Application> {
     const storage = () =>

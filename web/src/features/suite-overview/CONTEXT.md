@@ -16,5 +16,7 @@ there is no second note mutation. start-run.css owns the 620 px dialog/phone she
 Length, budget and target share one facts list; settings supply real limits.
 `SizeVerdict.tsx` says before start that the size refuses the run, or that its chart history will end early, with `sizeLimits` (contracts `run-plan`), the
 server's rule: from the preview's `sizeProblems` in an environment, else from the saved revision (`planned.ts`).
+`RecordingChoice.tsx` offers a heap snapshot in an environment by its preview's `snapshotRefusal` (dec. 098), read from the preview that is
+asked without the recordings, so clearing the choice asks nothing again; while it loads or after it failed none is offered.
 Suite controls preserve read-only access: no run, metadata or revision mutations.
 Tests: plan.test.ts (projection, budget, time copy) and ui.test.tsx (recent runs, scope).

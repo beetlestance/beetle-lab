@@ -3,8 +3,8 @@ import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { TOKEN_PERMISSIONS } from '@beetle/contracts/api';
 import type { AccessMe, AccessToken, AuditEntry } from '@beetle/contracts/api';
 import { isAdmin, PLAIN_PERMISSIONS } from '../../../../domain/access/index.js';
-import type { Principal, TokenPermission } from '../../../../domain/access/index.js';
-import type { AccessStore, Actor, Refused, TokenRow } from '../../../../ports/access.js';
+import type { Principal, PrincipalKind, TokenPermission } from '../../../../domain/access/index.js';
+import type { AccessStore, Actor, MemberChange, MemberRow, Refused, TokenRow } from '../../../../ports/access.js';
 import { ApiFault, InvalidFields } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
 import { newToken, TOKEN_PREFIX, tokenDigest } from './bearer.js';
@@ -48,7 +48,7 @@ function me(principal: Principal): AccessMe {
     ...(principal.via === 'token' || principal.via === 'idp_token'
       ? { tokenPermissions: [...(principal.permissions ?? [])], tokenCanManage: canManage(principal.permissions ?? []) }
       : {}),
-    defaultRole: principal.defaultRole,
+    organizations: principal.organizations.map((grant) => ({ ...grant })),
     grants: principal.grants.map((grant) => ({ ...grant })),
   };
 }
@@ -94,14 +94,42 @@ function registerPeople(server: FastifyInstance, store: AccessStore): void {
   registerApiOperation(server, 'transferOwnership', async ({ principal, body }) =>
     accepted(await store.transferOwnership(actorOf(principal), body.userId, now())),
   );
-  registerApiOperation(server, 'getAccessSettings', async () => {
-    const { defaultRole } = await store.getSettings();
-    return { defaultRole };
+}
+interface ChangeBody {
+  readonly role?: MemberChange['role'] | undefined;
+  readonly workspaces?: MemberChange['workspaces'] | undefined;
+}
+const changeOf = ({ role, workspaces }: ChangeBody): MemberChange => ({
+  ...(role === undefined ? {} : { role }),
+  ...(workspaces === undefined
+    ? {}
+    : { workspaces: workspaces.map((entry) => ({ ...entry, workspaceId: entry.workspaceId.toLowerCase() })) }),
+});
+const memberOf = (params: { organizationId: string; principalKind: PrincipalKind; principalId: string }) => ({
+  kind: params.principalKind,
+  principalId: params.principalId.toLowerCase(),
+  organizationId: params.organizationId.toLowerCase(),
+});
+const memberView = (row: MemberRow) => ({ ...row, workspaces: row.workspaces.map((entry) => ({ ...entry })) });
+/** Decision 100: the store asks again whose Admin is calling and whom it may change. */
+function registerMembers(server: FastifyInstance, store: AccessStore): void {
+  registerApiOperation(server, 'listOrganizationMembers', async ({ params }) => {
+    const { items, truncated } = await store.listMembers(params.organizationId.toLowerCase());
+    return { items: items.map(memberView), truncated };
   });
-  registerApiOperation(server, 'patchAccessSettings', async ({ principal, body }) => {
-    const current = await store.getSettings();
-    return accepted(await store.patchSettings(actorOf(principal), body.defaultRole ?? current.defaultRole, now()));
+  registerApiOperation(server, 'addOrganizationMember', async ({ principal, params, body }) => {
+    const organizationId = params.organizationId.toLowerCase();
+    const email = body.email.trim();
+    return memberView(
+      accepted(await store.addMember(actorOf(principal), organizationId, email, changeOf(body), now())),
+    );
   });
+  registerApiOperation(server, 'patchOrganizationMember', async ({ principal, params, body }) =>
+    memberView(accepted(await store.changeMember(actorOf(principal), memberOf(params), changeOf(body), now()))),
+  );
+  registerApiOperation(server, 'deleteOrganizationMember', async ({ principal, params }) =>
+    accepted(await store.removeMember(actorOf(principal), memberOf(params), now())),
+  );
 }
 function registerMachines(server: FastifyInstance, store: AccessStore): void {
   registerApiOperation(server, 'listServiceAccounts', async () => store.listServiceAccounts());
@@ -206,6 +234,7 @@ export function registerAccessRoutes(
   server.register(async (scoped) => {
     scoped.addHook('onRequest', authorize);
     registerPeople(scoped, store);
+    registerMembers(scoped, store);
     registerMachines(scoped, store);
     registerTokens(scoped, store);
   });

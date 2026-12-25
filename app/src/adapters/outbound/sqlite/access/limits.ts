@@ -6,3 +6,5 @@ export interface AccessOperation {
 }
 export const ACCESS_MESSAGE_BYTES = 16384;
 export const ACCESS_REPLY_BYTES = 1_048_576;
+/** The workspaces one change of a member may name; a change is of what differs, so a longer list is sent in parts. */
+export const MEMBER_WORKSPACES = 100;

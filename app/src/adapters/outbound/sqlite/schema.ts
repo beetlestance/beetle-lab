@@ -33,6 +33,7 @@ import { migration070 } from './migration070.js';
 import { migrate071 } from './migration071.js';
 import { migration074 } from './migration074.js';
 import { migration075 } from './migration075.js';
+import { migration076 } from './migration076.js';
 import { migration073 } from './migration073.js';
 import { migration072 } from './migration072.js';
 import { migrate048 } from './migration048.js';
@@ -88,7 +89,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { SqlConnection } from './connection.js';
 import { StorageError } from './protocol.js';
 
-export const METADATA_SCHEMA_VERSION = 75;
+export const METADATA_SCHEMA_VERSION = 76;
 
 // Application migration 001; independent of the agent journal schema.
 export const migration001 = `
@@ -166,96 +167,95 @@ export function initialize(path: string, onProgress: () => void = () => undefine
   }
 }
 
+/** Each schema step in version order: SQL as it is, or a function where SQL alone cannot do it. */
+const MIGRATIONS: readonly (string | ((db: DatabaseSync) => void))[] = [
+  migration001,
+  migration002,
+  migrate003,
+  migration004,
+  migration005,
+  migration006,
+  migration007,
+  migrate008,
+  migration009,
+  migration010,
+  migration011,
+  migration012,
+  migration013,
+  migration014,
+  migration015,
+  migration016,
+  migration017,
+  migration018,
+  migration019,
+  migrate020,
+  migration021,
+  migration022,
+  migration023,
+  migration024,
+  migrate025,
+  migration026,
+  migration027,
+  migration028,
+  migration029,
+  migration030,
+  migration031,
+  migration032,
+  migration033,
+  migration034,
+  migration035,
+  migration036,
+  migration037,
+  migration038,
+  migration039,
+  migration040,
+  migration041,
+  migration042,
+  migration043,
+  migration044,
+  migration045,
+  migration046,
+  migration047,
+  migrate048,
+  migration049,
+  migration050,
+  migration051,
+  migration052,
+  migration053,
+  migration054,
+  migration055,
+  migration056,
+  migration057,
+  migration058,
+  migrate059,
+  migration060,
+  migration061,
+  migration062,
+  migrate063,
+  migration064,
+  migration065,
+  migration066,
+  migration067,
+  migration068,
+  migration069,
+  migration070,
+  migrate071,
+  migration072,
+  migration073,
+  migration074,
+  migration075,
+  migration076,
+];
+
 /**
  * Each schema step retains its own atomic boundary and original version ordering.
  * `onProgress` runs after each commit; the parent renews its no-progress startup
  * deadline on it (decision 041).
  */
 function applyMigrations(db: DatabaseSync, version: number, onProgress: () => void): void {
-  const steps: readonly (() => void)[] = [
-    () => db.exec(migration001),
-    () => db.exec(migration002),
-    () => migrate003(db),
-    () => db.exec(migration004),
-    () => db.exec(migration005),
-    () => db.exec(migration006),
-    () => db.exec(migration007),
-    () => migrate008(db),
-    () => db.exec(migration009),
-    () => db.exec(migration010),
-    () => db.exec(migration011),
-    () => db.exec(migration012),
-    () => db.exec(migration013),
-    () => db.exec(migration014),
-    () => db.exec(migration015),
-    () => db.exec(migration016),
-    () => db.exec(migration017),
-    () => db.exec(migration018),
-    () => db.exec(migration019),
-    () => migrate020(db),
-    () => db.exec(migration021),
-    () => db.exec(migration022),
-    () => db.exec(migration023),
-    () => db.exec(migration024),
-    () => migrate025(db),
-    () => db.exec(migration026),
-    () => db.exec(migration027),
-    () => db.exec(migration028),
-    () => db.exec(migration029),
-    () => db.exec(migration030),
-    () => db.exec(migration031),
-    () => db.exec(migration032),
-    () => db.exec(migration033),
-    () => db.exec(migration034),
-    () => db.exec(migration035),
-    () => db.exec(migration036),
-    () => db.exec(migration037),
-    () => db.exec(migration038),
-    () => db.exec(migration039),
-    () => db.exec(migration040),
-    () => db.exec(migration041),
-    () => db.exec(migration042),
-    () => db.exec(migration043),
-    () => db.exec(migration044),
-    () => db.exec(migration045),
-    () => db.exec(migration046),
-    () => db.exec(migration047),
-    () => migrate048(db),
-    () => db.exec(migration049),
-    () => db.exec(migration050),
-    () => db.exec(migration051),
-    () => db.exec(migration052),
-    () => db.exec(migration053),
-    () => db.exec(migration054),
-    () => db.exec(migration055),
-    () => db.exec(migration056),
-    () => db.exec(migration057),
-    () => db.exec(migration058),
-    () => migrate059(db),
-    () => db.exec(migration060),
-    () => db.exec(migration061),
-    () => db.exec(migration062),
-    () => migrate063(db),
-    () => db.exec(migration064),
-    () => db.exec(migration065),
-    () => db.exec(migration066),
-    () => db.exec(migration067),
-    () => db.exec(migration068),
-    () => db.exec(migration069),
-    () => db.exec(migration070),
-    () => migrate071(db),
-    () => db.exec(migration072),
-    () => db.exec(migration073),
-    () => db.exec(migration074),
-    () => db.exec(migration075),
-  ];
-  applyFrom(db, steps, version, onProgress);
-}
-
-function applyFrom(db: DatabaseSync, steps: readonly (() => void)[], version: number, onProgress: () => void): void {
-  steps.forEach((step, index) => {
+  MIGRATIONS.forEach((step, index) => {
     if (version > index) return;
-    transaction(db, step);
+    transaction(db, () => (typeof step === 'string' ? db.exec(step) : step(db)));
     onProgress();
   });
 }

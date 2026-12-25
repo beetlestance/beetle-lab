@@ -61,15 +61,15 @@ function copyFor(kind: UserChange['kind'], who: string): { title: string; action
   switch (kind) {
     case 'admin':
       return {
-        title: `Make ${who} an Admin?`,
+        title: `Make ${who} an installation Admin?`,
         action: 'Make Admin',
-        body: 'An Admin sees and changes everything in every workspace, including settings, users, service accounts and tokens. Only an Owner can take that back.',
+        body: 'An installation Admin sees and changes everything in every organization, including settings, users, service accounts and tokens. Only an Owner can take that back.',
       };
     case 'none':
       return {
         title: `Remove Admin from ${who}?`,
         action: 'Remove Admin',
-        body: 'They keep any Member or Viewer role granted per workspace, and lose access to everything else.',
+        body: 'They keep only the roles they hold in organizations and workspaces. With none, they see nothing until someone gives them one.',
       };
     case 'disable':
       return {

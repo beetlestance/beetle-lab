@@ -8,14 +8,14 @@ const upgradeIntro =
 const capacityIntro =
   'Capacity every run on this installation shares. A run that does not fit waits in the queue; nothing running is ever stopped to make room.';
 const usersIntro =
-  'Everyone who signed in through the identity provider. Anyone the provider admits can sign in; what they can see is granted here, per workspace.';
+  'Everyone who signed in through the identity provider. Anyone the provider admits can sign in; they see nothing until someone gives them a role in an organization.';
 const serviceAccountsIntro =
   'Machine identities of the identity provider that scripts and CI use. Register one here to let its tokens in; Lab issues no tokens for them.';
 const agentsIntro =
   'The machines that run load engines. The bundled agent is part of this installation; a remote agent runs on another host and dials in, so that host needs no inbound port.';
 const auditIntro = 'Who changed access, tokens and settings, and who was refused. Newest first.';
-/** Shown to everyone who is not an Owner or Admin: Settings are read-only for them. */
-export const readOnlyNote = 'Only an Owner or an Admin can change settings. You can read them here.';
+/** Shown to everyone who does not administer this level: its settings are read-only for them. */
+export const readOnlyNote = 'Only an Admin of the organization can change settings. You can read them here.';
 
 /** Installation views that manage access; only an Owner or Admin sees them. */
 export const accessViews = ['agents', 'users', 'service-accounts', 'audit'] as const;

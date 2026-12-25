@@ -37,6 +37,12 @@ than**, in days; empty means off. Count and storage rules are set through the
 [HTTP API](/reference/api/); when a policy has them, the settings page says so
 under the age rule.
 
+## Audit entries
+
+**Settings > Run limits > Keep audit entries for** says how many days the audit list goes back: 7 unless you change
+it, 3650 at most. Older entries are removed for good on their own, without a preview. Only the Owner or an
+installation Admin changes it, in the browser. A restored backup keeps the entries it had.
+
 ## Preview, then apply
 
 Retention never runs on its own. In the workspace's **Settings** tab, open the

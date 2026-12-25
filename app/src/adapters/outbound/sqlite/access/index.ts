@@ -4,13 +4,24 @@ import { StorageError } from '../protocol.js';
 import type { AccessOperation } from './wire.js';
 import * as principals from './principals.js';
 import * as directory from './directory.js';
+import * as grants from './grants.js';
+import * as members from './members.js';
 import * as serviceAccounts from './service-accounts.js';
 import * as tokens from './tokens.js';
 import * as connections from './connections.js';
-import { listAudit } from './audit-log.js';
+import { listAudit, pruneAudit } from './audit-log.js';
 import { audit, loadPrincipal } from './common.js';
-import type { Actor, AuditFilter, Identity, MachineClaims, NewSession, OwnerClaim } from '../../../../ports/access.js';
-import type { DefaultRole, PrincipalKind, WorkspaceRole } from '../../../../domain/access/index.js';
+import type {
+  Actor,
+  AuditFilter,
+  Identity,
+  MachineClaims,
+  MemberChange,
+  MemberRef,
+  NewSession,
+  OwnerClaim,
+} from '../../../../ports/access.js';
+import type { PrincipalKind, WorkspaceRole } from '../../../../domain/access/index.js';
 
 export {
   accessOperation,
@@ -38,8 +49,7 @@ const handlers: Record<string, Handler> = {
   listUsers: (db) => directory.listUsers(db),
   patchUser: (db, a) => directory.patchUser(db, as<Actor>(a.actor), as(a.userId), as(a.change), as(a.now)),
   transferOwnership: (db, a) => directory.transferOwnership(db, as<Actor>(a.actor), as(a.userId), as(a.now)),
-  getSettings: (db) => directory.getSettings(db),
-  patchSettings: (db, a) => directory.patchSettings(db, as<Actor>(a.actor), as<DefaultRole>(a.defaultRole), as(a.now)),
+  ownerClaimed: (db) => directory.ownerClaimed(db),
   listServiceAccounts: (db) => serviceAccounts.listServiceAccounts(db),
   createServiceAccount: (db, a) =>
     serviceAccounts.createServiceAccount(db, as<Actor>(a.actor), as(a.input), as(a.id), as(a.now)),
@@ -47,21 +57,39 @@ const handlers: Record<string, Handler> = {
     serviceAccounts.patchServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.change), as(a.now)),
   deleteServiceAccount: (db, a) => serviceAccounts.deleteServiceAccount(db, as<Actor>(a.actor), as(a.id), as(a.now)),
   listSeenMachines: (db) => serviceAccounts.listSeenMachines(db),
-  listWorkspaceAccess: (db, a) => directory.listWorkspaceAccess(db, as(a.workspaceId)),
+  listWorkspaceAccess: (db, a) => grants.listWorkspaceAccess(db, as(a.workspaceId)),
   putGrant: (db, a) =>
-    directory.putGrant(
+    grants.putGrant(
       db,
       as<Actor>(a.actor),
       as<{ kind: PrincipalKind; principalId: string; workspaceId: string; role: WorkspaceRole }>(a.grant),
       as(a.now),
     ),
   deleteGrant: (db, a) =>
-    directory.deleteGrant(
+    grants.deleteGrant(
       db,
       as<Actor>(a.actor),
       as<{ kind: PrincipalKind; principalId: string; workspaceId: string }>(a.grant),
       as(a.now),
     ),
+  listMembers: (db, a) => members.listMembers(db, as(a.organizationId)),
+  addMember: (db, a) =>
+    members.addMember(
+      db,
+      { actor: as<Actor>(a.actor), now: as(a.now) },
+      as(a.organizationId),
+      as(a.email),
+      as<MemberChange>(a.change),
+    ),
+  changeMember: (db, a) =>
+    members.changeMember(
+      db,
+      { actor: as<Actor>(a.actor), now: as(a.now) },
+      as<MemberRef>(a.member),
+      as<MemberChange>(a.change),
+    ),
+  removeMember: (db, a) =>
+    members.removeMember(db, { actor: as<Actor>(a.actor), now: as(a.now) }, as<MemberRef>(a.member)),
   listTokens: (db, a) => tokens.listTokens(db, as(a.userId)),
   createToken: (db, a) => tokens.createToken(db, as<Actor>(a.actor), as(a.token), as(a.now)),
   revokeToken: (db, a) => tokens.revokeToken(db, as<Actor>(a.actor), as(a.tokenId), as(a.onlyUserId), as(a.now)),
@@ -69,6 +97,7 @@ const handlers: Record<string, Handler> = {
   createConnection: (db, a) => connections.createConnection(db, as<Actor>(a.actor), as(a.connection), as(a.now)),
   refreshConnection: (db, a) => connections.refreshConnection(db, as(a.refresh), as(a.now)),
   recordAudit: (db, a) => audit(db, as<Actor>(a.actor), as(a.entry), as(a.now)),
+  pruneAudit: (db, a) => pruneAudit(db, as(a.now)),
   listAudit: (db, a) => listAudit(db, as(a.before), as(a.limit), as<AuditFilter>(a.filter)),
 };
 
@@ -81,8 +110,8 @@ const noRunsHere: AccountRuns = () => {
 /** The service account whose permission a command may take away, if it is such a command. */
 function accountChanged({ command, args }: AccessOperation): string | null {
   if (command === 'patchServiceAccount' || command === 'deleteServiceAccount') return args.id as string;
-  if (command !== 'putGrant' && command !== 'deleteGrant') return null;
-  const grant = args.grant as { kind: PrincipalKind; principalId: string };
+  const grant = (args.grant ?? args.member) as { kind: PrincipalKind; principalId: string } | undefined;
+  if (!grant) return null;
   return grant.kind === 'service_account' ? grant.principalId : null;
 }
 const refused = (result: unknown): boolean => !!result && typeof result === 'object' && 'refused' in result;

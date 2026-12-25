@@ -363,13 +363,13 @@ Handover. The recorder removes a run's interim history once the attempt's files 
 
 ## 077. Many users, per-workspace roles, per-user tokens and registered machine identities
 
-Amends 058 and 059 and delivers the multi-user part of roadmap R7 (22 December 2026). Beetle Lab keeps `BEETLE_ACCESS=local` as one implicit Owner; everything here applies to `BEETLE_ACCESS=network`.
+Amends 058 and 059 and delivers the multi-user part of roadmap R7 (22 December 2026). [Decision 100](#100-roles-on-an-organisation) replaces its workspace roles, its default role and "no organisation-level role": Member is now Editor. Beetle Lab keeps `BEETLE_ACCESS=local` as one implicit Owner; everything here applies to `BEETLE_ACCESS=network`.
 
 Who signs in. Anyone the OpenID Connect provider admits. Lab keeps no invite list: inviting, removing and approving people is the provider's job. A user record is created on first sign-in, keyed by issuer and `sub`; email and name are display only and refreshed on each sign-in. An Owner or Admin can disable a user, which ends their sessions and revokes their tokens at once.
 
 Roles. Owner (exactly one, claimed from `BEETLE_OIDC_OWNER_EMAIL` as in 058, transferred only by the Owner), Admin (everything except changing the Owner; installation-wide), Member (per workspace: create and edit suites, inputs and folders, start and cancel runs, pin, export) and Viewer (per workspace: read only). A new user has no grants and sees an empty state. One optional setting, "default role for new users" (`none`, the default, or `viewer` in every workspace), changes that. Access is per workspace; there is no organisation-level role. The organisation overview and every installation, retention, capacity and upgrade control are Admin and Owner only.
 
-Enforcement. One check per route, deny by default: every `/api/v2` route maps to a permission in `contracts/src/api/permissions.ts`, the backend refuses to start with a route that has none, and `npm run check:permissions` fails the build. Roles are read from the store on every request (no cache), so a change applies on the next request. A workspace the caller has no role in is `not_found`, never `forbidden`; a role too small for the action is `forbidden`. Lists, search, overviews, streams, downloads and chart history are filtered by the same grants; an open event stream re-checks the principal every 15 s. Installation settings are Owner and Admin only; installation status and the engine catalogue (the health and engine facts a person needs before a run) need at least one visible workspace. Admins can manage other Admins (the Owner decided that an Admin manages users except the Owner). The generic audit row of a successful change is written after the handler's own transaction; if that write fails the response is `503 storage_unavailable` saying the change was applied but not recorded, so it is never mistaken for a plain success. Attribution: the acting principal of every change is recorded in an append-only audit list (`access_audit`) that Owner and Admin can read (input chunk uploads are the exception: the `createInput` and `sealInput` rows record the upload). Runs, suites, revisions, inputs and exports also keep the ids of who created them (`access_attribution`, migration 062) and show that principal's current name, with the token's name when a token acted; older rows and loopback access read as the administrator.
+Enforcement. One check per route, deny by default: every `/api/v2` route maps to a permission in `contracts/src/api/permissions.ts`, the backend refuses to start with a route that has none, and `npm run check:permissions` fails the build. Roles are read from the store on every request (no cache), so a change applies on the next request. A workspace the caller has no role in is `not_found`, never `forbidden`; a role too small for the action is `forbidden`. Lists, search, overviews, streams, downloads and chart history are filtered by the same grants; an open event stream re-checks the principal every 15 s. Installation settings are Owner and Admin only; installation status and the engine catalogue (the health and engine facts a person needs before a run) need at least one visible workspace. Admins can manage other Admins (the Owner decided that an Admin manages users except the Owner). The generic audit row of a successful change is written after the handler's own transaction; if that write fails the response is `503 storage_unavailable` saying the change was applied but not recorded, so it is never mistaken for a plain success. Attribution: the acting principal of every change is recorded in an audit list (`access_audit`) that nobody can edit, kept for as long as [decision 101](#101-how-long-the-audit-list-is-kept) says, and that Owner and Admin can read (input chunk uploads are the exception: the `createInput` and `sealInput` rows record the upload). Runs, suites, revisions, inputs and exports also keep the ids of who created them (`access_attribution`, migration 062) and show that principal's current name, with the token's name when a token acted; older rows and loopback access read as the administrator.
 
 Tokens. Per-user tokens replace the installation token. Format `blt_` plus 43 URL-safe characters; only the SHA-256 is stored, compared in constant time; the plaintext is shown once. A name and an expiry (90 days by default, 365 at most; only the migrated installation token has none). A token's power is the intersection of its owner's current roles and the automation surface, so it drops when the role drops and dies with a disabled user. Owner and Admin can list and revoke any token. Failed attempts (a valid but unregistered provider token counts) are rate limited, checked before any lookup. Failed bearer attempts are limited per client address, not globally: a Lab token is never limited, provider-token verification and malformed values are, 60 failures a minute per address (the bundled proxy passes its socket address as `X-Beetle-Client`; no forwarded header is trusted), and the same bad token five times is refused without verification. One client's failures never refuse another's bearer, and a stream's re-check is exempt.
 
@@ -459,7 +459,7 @@ its join token, so the reply is `no-store`, never logged, and audited with the t
 
 Existing tokens keep what they had (SQLite 068, PostgreSQL step 68): `run` for all, `edit` and `settings` where "Can
 manage" was on, `agents` for none. With provider sign-in, every start still takes all but `read` and `run` from each
-token the audit log does not show as made in a signed-in session.
+token that was not made in a signed-in session (since schema 76 the token itself says so, decision 101).
 
 Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
 `canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
@@ -795,6 +795,15 @@ saved the revision.** What is decided instead is which machine may send traffic 
 - Taking an environment off the list cancels the account's unfinished runs there; disabling or deleting the account
   cancels its unfinished protected runs, and losing the Member role on a workspace cancels those in that workspace. A
   queued run whose environment became `adminsOnly` is cancelled when it is claimed.
+- An environment that stops being protected, or is archived, leaves every account's list in the same transaction, with
+  an audit row for each account (added in 3.22.0). Before, the entry stayed unseen and the permission came back when the
+  environment was protected again. Now an Owner or installation Admin must allow the account again. Unprotecting
+  or archiving does not itself cancel a run of an account, queued or running. A queued one starts if the environment is
+  still unprotected when it is claimed, and is cancelled if it was protected again and the account not allowed again. A
+  running one goes on; but if the environment is protected again, or was archived while protected, a later change to the account, such as saving its list,
+  its role or disabling it, can cancel it, since the environment is not on the list then. A queued run of an archived protected
+  environment is cancelled when it is claimed. Metadata schema 76 clears the entries left from before.
+- A person's queued and running runs are not checked again when their role is lowered or taken away (unchanged).
 - At most one unfinished run started by service accounts per protected environment. People are not limited.
 - Starting such a run, cancelling one that lost its permission, and changing a list write audit rows in the same
   transaction. A change of the list names the list it was made from, so an old page cannot bring an environment back.
@@ -874,7 +883,9 @@ machine, which left out a shared stage and let through a `prod` environment whos
 - A suite without environments keeps the earlier rule, since nobody said what its target is.
 - The type is the stored environment's and is fixed when it is created. No request states it, and the offer does not
   carry it: the backend decides before an agent gets the run, so agents and engines are unchanged.
-- One rule in `@beetle/contracts/recordings` serves creation, retry, preview and the page. A queued run from an earlier
+- One rule, on `@beetle/contracts/recordings` and the stored addresses, serves creation, retry and preview. The preview
+  says in `snapshotRefusal` whether a snapshot may be taken, whether or not one is asked for, and the page offers it by
+  that; a suite without environments has no preview and the page asks the shared part itself. A queued run from an earlier
   version is asked again when it is claimed.
 - A snapshot is also refused from a host that a `prod` environment names, whatever the scheme or port. The addresses are
   those of the prod-address rule: the organization's, this workspace's and this suite's. On the agent's own machine only
@@ -904,3 +915,67 @@ from an environment only an Owner or Admin may run, and nothing recorded it.
 - `getRunProfiles` says `adminsOnly` on a stored snapshot, so the page can explain instead of offering a link that fails.
 
 Not chosen: refusing tokens altogether, since a token acts for its owner and the row names it.
+
+## 100. Roles on an organisation
+
+Amends 077, 083, 094 and 099 (25 December 2026). A role could only be given one workspace at a time, "Viewer in every
+workspace" was the only wider choice, and whoever should run one organisation had to be made Admin of everything.
+
+- Four roles, each with what the one before it may do. **Viewer** reads. **Executor** starts, cancels, retries and
+  exports runs, and connects a personal agent. **Editor** changes suites, inputs, folders, notes and pins, and deletes a
+  suite, as Member did. **Admin** deletes runs and manages one organisation: its members, workspaces, environments, secrets, workspace values,
+  required agent labels, personal agents, settings, retention and overview, and its admins-only environments.
+- A role is held on an organisation, where it reaches every workspace, later ones too, or on one workspace. A workspace
+  gives at most Editor. Where both apply the higher counts, so a workspace adds to the organisation's role and never
+  takes from it. The Owner and installation Admins stay above all of this and need no such role.
+- Only the Owner or an installation Admin gives, changes or takes away an organisation's Admin role. An organisation's
+  Admin changes everyone else in it, and neither itself nor another Admin.
+- Still the Owner's and installation Admins' alone: creating and deleting organisations, an organisation's address
+  (unique in the installation, so trying one would tell whether another organisation has it), an organisation's share of the
+  capacity, installation settings, shared agents, storage, upgrades, the audit list, everybody's tokens, disabling
+  people, and registering service accounts with the protected environments they may run.
+- Lab sends no invitations and keeps no list of invited emails: the identity provider already decides who may sign in,
+  and a second list in each product would only repeat it. Whoever signs in has no access until given a role. The Owner
+  and installation Admins see them under Users as "No access yet". An organisation's Admin sees only its own members and
+  adds a person by their exact verified email; unknown, ambiguous, disabled and installation-wide people all get the
+  same `not_found`. The answer still tells that Admin whether an email can be added.
+- An email matches only the address the person's last sign-in verified, A to Z in either case. A later sign-in without a
+  verified address ends the match; the old one is still shown. A role the Admin may not give is refused before the email
+  is looked up.
+- At most 8 cleanup batches (previews, and pages being removed or removed in the last 15 minutes) are kept in the
+  installation. An organisation's own people hold at most 4, a second only while 4 more stay free, and never the last,
+  which is for the Owner and installation Admins; they are not limited but by the 8.
+- A change names only the roles that change, at most 100 workspaces at a time, so a cut or stale list never takes a role
+  away.
+- A service account may be Viewer, Executor or Editor, never Admin. An organisation's Admin changes one that already has
+  a role there; only an installation administrator gives it the first. A protected run (094) needs Executor or higher in
+  its workspace, whichever role gives it, and losing that cancels the account's unfinished protected runs.
+- Roles are read on each request and become one role for each workspace, at most 5000; past that a workspace stays
+  hidden. Routes and the store check separately who may change whom.
+- A token still does only what its permissions and its owner's roles allow in that place, so "Change settings" of an
+  organisation's Admin reaches that organisation and nothing else. No token reads or changes members.
+- "Default role for new users" is gone. Metadata schema 76 turns each Member into Editor. Where the default was Viewer,
+  everyone but the Owner and installation Admins gets Viewer on every organisation there is, which is what they could see;
+  a higher workspace role still counts. People who sign in later, and organisations made later, start with nothing.
+
+Not chosen: an Admin of one workspace, since environments and members belong to the organisation; and a role that lowers
+the organisation's in one workspace, since "who can see this" would then need two lists to answer.
+
+## 101. How long the audit list is kept
+
+Amends 077 and 081 (25 December 2026). Nothing ever left the audit list, so it only grew.
+
+- One installation setting, `auditRetentionDays`: 7 to 3650 days, 7 unless chosen, for new and existing installations
+  alike. At least a week, so that a change made just before a weekend or a short absence can still be looked up.
+- Only the Owner or an installation Admin changes it, in a browser session. A token with "Change settings" may change
+  the other installation settings but not this one: a shorter time erases the record of what a token did. The route
+  refuses it, and so does the store. The change is an audit entry with the old and the new number.
+- The backend removes older entries by itself, 500 at a time, one second apart while more are due and hourly otherwise.
+  An index on the entry's time finds them. A pass that removed something writes one log line with the count, not an
+  audit entry. A restored backup changes nothing, so there the list stays as it was.
+- Entries go for good, without a preview: unlike run retention there is nothing to choose between.
+- One rule read old entries: at a start with provider sign-in, a token keeps more than Read and Run tests only if it was
+  made in a signed-in session. Schema 76 keeps that on the token (`session_made`), taken from the entries that exist.
+
+Not chosen: keeping entries of some actions longer, and removing by count, which a busy script could use to push out
+what somebody else did.

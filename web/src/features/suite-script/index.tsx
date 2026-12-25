@@ -1,6 +1,6 @@
 import { ScriptNamespace } from './ScriptNamespace.js';
 import { ScriptBreadcrumbs } from './ScriptBreadcrumbs.js';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -110,7 +110,7 @@ function RunRevision({
   workspaceName: string;
 }) {
   const [open, setOpen] = useState(false);
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   return (
     <>
       <Button disabled={readOnly} onClick={() => setOpen(true)}>

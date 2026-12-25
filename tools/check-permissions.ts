@@ -11,8 +11,8 @@ const failures: string[] = [];
 const reachable: Readonly<Record<string, ReadonlySet<Need>>> = {
   read: new Set<Need>(['public', 'any', 'filtered', 'seen', 'org', 'ws:read']),
   run: new Set<Need>(['ws:run']),
-  edit: new Set<Need>(['ws:write', 'admin']),
-  settings: new Set<Need>(['admin']),
+  edit: new Set<Need>(['ws:write', 'org:admin', 'ws:admin']),
+  settings: new Set<Need>(['admin', 'org:admin', 'ws:admin']),
   agents: new Set<Need>(['admin']),
 };
 /**
@@ -21,8 +21,9 @@ const reachable: Readonly<Record<string, ReadonlySet<Need>>> = {
  */
 const FORBIDDEN: readonly string[] = `
   openLocalBrowserSession pairBrowserSession getBrowserSession logoutBrowserSession listAccessUsers patchAccessUser
-  transferOwnership getAccessSettings patchAccessSettings listServiceAccounts createServiceAccount
-  patchServiceAccount deleteServiceAccount listSeenMachineIdentities listWorkspaceAccess putWorkspaceAccess
+  transferOwnership listServiceAccounts createServiceAccount
+  patchServiceAccount deleteServiceAccount listSeenMachineIdentities listOrganizationMembers addOrganizationMember
+  patchOrganizationMember deleteOrganizationMember listWorkspaceAccess putWorkspaceAccess
   deleteWorkspaceAccess listMyTokens listAllTokens createAccessToken revokeAccessToken getOAuthRequest decideOAuthRequest listAuditLog getUpgradeStatus startUpgradeDrain cancelUpgradeDrain activateUpgrade
   listMyAgents createMyAgent revokeMyAgent
   checkInstallationStorage deleteOrganization deleteWorkspace getWorkspaceRetirementPreview previewRunDeletion

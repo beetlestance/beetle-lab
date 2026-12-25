@@ -75,8 +75,9 @@ creates and revokes in the app (an expiry, at most 365 days), kept only as a SHA
 can read, and start, cancel, compare and export runs within what its owner may do, but cannot
 change settings, suites, inputs or itself; see
 [Automate from CI](/guides/automation/#what-the-token-may-do). With network access, people
-sign in through your identity provider and get a role per workspace (Owner, Admin, Member,
-Viewer); a workspace a person has no role in is invisible to them. Machines use their own
+sign in through your identity provider and see nothing until they get a role (Viewer, Executor,
+Editor or Admin) on an organisation, or up to Editor on single workspaces; a workspace a person has no role in is
+invisible to them. Machines use their own
 provider tokens, registered as service accounts; see
 [Sign in with your identity provider](/guides/sign-in-oidc/#people-and-roles).
 

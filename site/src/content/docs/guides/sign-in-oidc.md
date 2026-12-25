@@ -92,17 +92,29 @@ The UI names the reason; the provider's own messages are never shown.
 
 ## People and roles
 
-| Role   | Scope        | What it can do                                                                            |
-| ------ | ------------ | ----------------------------------------------------------------------------------------- |
-| Owner  | Installation | Everything, and the only one who can transfer ownership. There is exactly one             |
-| Admin  | Installation | Everything except changing the owner: users, access, settings, retention, upgrades, audit |
-| Member | Workspace    | Create and edit suites, inputs and folders, start and cancel runs, pin, export            |
-| Viewer | Workspace    | Read only                                                                                 |
+Signing in gives no access. Until someone gives them a role, a new person sees no organisation and no workspace.
 
-A new user sees no workspace until an Owner or Admin gives them a role in **Workspace > Access**
-(or you set **Settings > Users > Default role** to Viewer, which gives every new user read access
-to every workspace). **Settings > Users** disables people, makes admins and moves ownership.
-**Settings > Audit** lists who changed what. A role change applies on the person's next request.
+| Role     | Held on                   | What it can do                                                                                   |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Viewer   | Organisation or workspace | Read suites, inputs, runs and results                                                            |
+| Executor | Organisation or workspace | Viewer, and start, cancel, repeat and export runs, and connect a personal agent                  |
+| Editor   | Organisation or workspace | Executor, and change suites, inputs, folders, notes and pins                                     |
+| Admin    | Organisation              | Editor, and delete runs and manage its members, workspaces, environments, secrets and settings   |
+| Admin    | Installation              | Everything in every organisation, and users, service accounts, shared agents, upgrades and audit |
+| Owner    | Installation              | The same, and the only one who can transfer ownership. There is exactly one                      |
+
+A role on an organisation holds in every workspace of it, also in ones made later. A role on a single workspace can only
+add to it: the higher of the two counts.
+
+- **Members** of an organisation (a button under its workspaces) is where its Admins add people, choose their role, or
+  give roles on chosen workspaces only. They add someone by the exact email that person signs in with, after a first
+  sign-in. Beetle Lab sends no invitations: who may sign in is decided at your identity provider.
+- **Settings > Users** lists everyone who signed in, for the Owner and installation Admins. **No access yet** marks who
+  is waiting, and **Give access** gives a role on an organisation. It also disables people, makes installation Admins
+  and moves ownership.
+- Only the Owner or an installation Admin makes someone Admin of an organisation, or takes that away.
+- An organisation's Admin does not change how much of the shared capacity it may use, nor its address.
+- **Settings > Audit** lists who changed what in the last 7 days, or as long as **Keep audit entries for** says. A role change applies on the person's next request.
 
 ### Tokens for scripts
 
@@ -110,7 +122,7 @@ Every user can create tokens under **Profile > My tokens**: a name and an expiry
 default, 365 at most). A token is shown once, starts with `blt_`, can be revoked, and can do only
 what you tick among its [permissions](/guides/automation/#permissions) and what your role allows.
 It loses power when its owner's role drops and stops when the user is disabled.
-Owners and admins can see and revoke every token. The single installation token of earlier
+The Owner and installation Admins can see and revoke every token. The single installation token of earlier
 releases became a token of the Owner. An AI agent can also
 [sign in through the browser](/guides/connect-an-agent/#sign-in-through-the-browser), with no
 token file.
@@ -124,9 +136,9 @@ Beetle Lab does not issue tokens for machines; your provider does. Create a clie
 accounts enabled (in Keycloak, "Client authentication" on and "Service accounts roles" on), add an
 audience mapper so its access token carries `BEETLE_OIDC_API_AUDIENCE`, a value of your choosing that is not the web client's ID (Keycloak: the client's
 dedicated scope, "Add mapper", "Audience", included client audience, add to access token), then
-register it under **Settings > Service accounts** by its subject (the `sub` of its service-account user; the list of "seen" tokens shows it after one refused call) and give it Member or
-Viewer on chosen workspaces. A machine can never be an admin, mint tokens or manage access. It runs a
-protected environment only where an Owner or Admin [allows that environment](/guides/run-from-ci/). Until
+register it under **Settings > Service accounts** by its subject (the `sub` of its service-account user; the list of "seen" tokens shows it after one refused call) and give it Viewer, Executor or
+Editor under an organisation's **Members**. A machine can never be an Admin, mint tokens or manage access. It runs a
+protected environment only where the Owner or an installation Admin [allows that environment](/guides/run-from-ci/). Until
 it is registered, its token is refused and appears under "seen" so you can register it.
 
 ```sh

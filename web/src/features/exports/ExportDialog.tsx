@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { routes } from '../../app/routes.js';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import type { ExportJob, SuiteRevision } from '@beetle/contracts/api';
 import { Button, buttonClass } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
@@ -76,7 +76,7 @@ function ReadyDialog({
   flow,
   zip,
 }: StateProps & { name: string; filename: string; zip: boolean }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   const artifact = job.artifact!;
   return (
     <Dialog
@@ -218,7 +218,7 @@ function ExportState({
   }
 }
 function StartNotes({ job, flow }: { job: ExportJob | undefined; flow: RevisionExport }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   const errors = [flow.inputsFailed ? 'Could not read the workspace settings.' : '', flow.problem].filter(Boolean);
   return (
     <>
@@ -258,7 +258,7 @@ function StartState({
   close: () => void;
   closeButton: ReactNode;
 }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   const ended = endedTitle[job?.state ?? ''];
   return (
     <Dialog

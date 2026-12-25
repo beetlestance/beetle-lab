@@ -6,17 +6,22 @@ import { permissionGroups, permissionHints } from './model.js';
 
 /** What the signed-in person's role can use at all: the rest is shown, explained and cannot be ticked. */
 export function useUsablePermissions(): TokenPermission[] {
-  const { isAdmin, me } = useAccess();
-  return usablePermissions({ admin: isAdmin, writes: me?.grants.some((grant) => grant.role === 'member') ?? false });
+  const { isAdmin, holds } = useAccess();
+  return usablePermissions({ installation: isAdmin, holds });
 }
+
+const neededRole: Record<Exclude<TokenPermission, 'read'>, string> = {
+  run: 'Executor or higher in a workspace',
+  edit: 'Editor or higher in a workspace',
+  settings: 'Admin of an organization',
+  agents: 'the Owner or an installation Admin',
+};
 
 /** Why a box cannot be changed, or nothing when it can. */
 function fixed(permission: TokenPermission, usable: readonly TokenPermission[]): string | undefined {
   if (permission === 'read') return 'Always on.';
   if (usable.includes(permission)) return undefined;
-  return permission === 'run' || permission === 'edit'
-    ? 'Your role cannot use this: it needs Member of a workspace, or Owner or Admin.'
-    : 'Your role cannot use this: it needs Owner or Admin.';
+  return `Your role cannot use this: it needs ${neededRole[permission]}.`;
 }
 
 /**

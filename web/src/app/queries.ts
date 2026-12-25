@@ -44,6 +44,7 @@ export const queryKeys = {
     [...queryKeys.inputs(org, workspace), id.toLowerCase()] as const,
   environments: (org: string, workspace: string) => [...queryKeys.workspace(org, workspace), 'environments'] as const,
   organizationEnvironments: (org: string) => [...queryKeys.organization(org), 'environments'] as const,
+  organizationMembers: (org: string) => [...queryKeys.organization(org), 'members'] as const,
   runPreview: (org: string, workspace: string, revision: string, environment: string, runOn = '') =>
     [
       ...queryKeys.workspace(org, workspace),
@@ -77,7 +78,6 @@ export const queryKeys = {
   runAgent: (runId: string) => ['installation', 'run-agent', runId.toLowerCase()] as const,
   accessMe: ['access', 'me'] as const,
   accessUsers: ['access', 'users'] as const,
-  accessSettings: ['access', 'settings'] as const,
   serviceAccounts: ['access', 'service-accounts'] as const,
   seenMachines: ['access', 'machine-identities'] as const,
   myTokens: ['access', 'tokens', 'mine'] as const,

@@ -17,7 +17,7 @@ export function accountMayRun(db: SqlConnection, accountId: string, environmentI
   return row !== undefined;
 }
 
-/** An environment that was archived takes no run again, so it is not listed. */
+/** Only protected environments that take runs are stored: `forgetEnvironment` removes the others as they change. */
 export function accountEnvironments(db: SqlConnection, accountId: string): string[] {
   return db
     .prepare(
@@ -29,8 +29,8 @@ export function accountEnvironments(db: SqlConnection, accountId: string): strin
     .map((row) => str(row, 'environment_id'));
 }
 
-/** The name of a current protected environment, else null. */
-function protectedName(db: SqlConnection, id: string): string | null {
+/** Not archived, and protected as it is now. */
+function takesProtectedRuns(db: SqlConnection, id: string): boolean {
   const row = db
     .prepare(
       `SELECT v.document_json FROM environments e
@@ -38,14 +38,11 @@ function protectedName(db: SqlConnection, id: string): string | null {
        WHERE e.id=? AND e.archived_at IS NULL`,
     )
     .get(id);
-  if (!row) return null;
-  const settings = JSON.parse(str(row, 'document_json')) as EnvironmentSettings;
-  return isProtected(settings) ? settings.name : null;
+  return row !== undefined && isProtected(JSON.parse(str(row, 'document_json')) as EnvironmentSettings);
 }
-/** Every environment added must be a current protected one; one already listed may stay. */
-export function mayList(db: SqlConnection, accountId: string, ids: readonly string[]): boolean {
-  const listed = new Set(accountEnvironments(db, accountId));
-  return ids.every((id) => listed.has(id) || protectedName(db, id) !== null);
+/** Every environment listed must be a current protected one. */
+export function mayList(db: SqlConnection, ids: readonly string[]): boolean {
+  return ids.every((id) => takesProtectedRuns(db, id));
 }
 
 interface Change {
@@ -53,7 +50,7 @@ interface Change {
   readonly account: string;
   readonly now: string;
 }
-function record(db: SqlConnection, { actor, account, now }: Change, change: 'add' | 'remove', id: string) {
+function record(db: SqlConnection, { actor, account, now }: Change, change: 'add' | 'remove', id: string, why = '') {
   const name = db
     .prepare(
       `SELECT v.document_json FROM environments e
@@ -69,7 +66,7 @@ function record(db: SqlConnection, { actor, account, now }: Change, change: 'add
       targetKind: 'service_account',
       targetId: account,
       workspaceId: null,
-      detail: `environment ${id} (${called})`,
+      detail: `environment ${id}${why} (${called})`,
     },
     now,
   );
@@ -83,7 +80,6 @@ export function setAccountEnvironments(
   ids: readonly string[],
   now: string,
 ): void {
-  // Archived ones too: the list does not show them, and a run queued before the archive still asks for its row.
   const listed = db
     .prepare('SELECT environment_id FROM access_service_account_environments WHERE service_account_id=?')
     .all(accountId)
@@ -102,4 +98,23 @@ export function setAccountEnvironments(
     ).run(accountId, id, now);
     record(db, change, 'add', id);
   }
+}
+
+/**
+ * Called in the transaction that archives an environment or ends its protection. No account keeps a permission nobody
+ * sees any more: protecting it again starts with none, until an Owner or installation Admin allows an account.
+ */
+export function forgetEnvironment(
+  db: SqlConnection,
+  actor: Actor,
+  environmentId: string,
+  why: 'archived' | 'no longer protected',
+): void {
+  const now = new Date().toISOString();
+  const accounts = db
+    .prepare('SELECT service_account_id FROM access_service_account_environments WHERE environment_id=? ORDER BY 1')
+    .all(environmentId)
+    .map((row) => str(row, 'service_account_id'));
+  db.prepare('DELETE FROM access_service_account_environments WHERE environment_id=?').run(environmentId);
+  for (const account of accounts) record(db, { actor, account, now }, 'remove', environmentId, ` ${why}`);
 }

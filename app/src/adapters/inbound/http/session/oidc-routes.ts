@@ -80,7 +80,7 @@ export function registerOidcRoutes(server: FastifyInstance, options: OidcRoutesO
   const callback = new URL(`${OIDC_PATH}/callback`, site);
   registerSignInFacts(server, options.origin, {
     provider: options.provider,
-    owned: async () => (await options.store.getSettings()).ownerClaimed,
+    owned: async () => (await options.store.ownerClaimed()).ownerClaimed,
   });
   server.get(`${OIDC_PATH}/start`, async (request, reply) => {
     const query = navigation(request, reply, options.origin, 'start').searchParams;

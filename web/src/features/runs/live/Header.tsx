@@ -2,7 +2,7 @@ import { RunAgentName } from '../../agents/index.js';
 import { RunRequester } from '../RunRequester.js';
 import { RetryOf } from '../RetryOf.js';
 import { useWorkspaceSnapshot } from '../../../app/overview.js';
-import { useWriteLocked } from '../../../app/access.js';
+import { useRunLocked } from '../../../app/access.js';
 import { useSessionAccess } from '../../../app/session.js';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -165,7 +165,7 @@ export function LiveCancelButton({
   early,
 }: Pick<HeaderProps, 'run' | 'cancel' | 'readOnly' | 'early'>) {
   const terminal = ['finished', 'cancelled', 'errored'].includes(run.state);
-  const locked = useWriteLocked(run.scope.workspaceId);
+  const locked = useRunLocked(run.scope.workspaceId);
   if (terminal || readOnly || locked || run.state === 'finalizing') return null;
   const variant = early ? 'secondary' : 'inverse';
   if (cancelRequested(run, cancel))

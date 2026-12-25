@@ -54,7 +54,14 @@ function requireNewValues(
     });
 }
 
+/** Decision 101: a token cannot shorten the record of what tokens did. The route refuses it before. */
+function requirePersonForAudit({ request, actor }: SettingsCommand): void {
+  const bearer = actor?.via === 'token' || actor?.via === 'idp_token';
+  requireRule(!bearer || !('auditRetentionDays' in request.patch));
+}
+
 export function decideSettingsChange(command: SettingsCommand, evidence: SettingsEvidence): SettingsChange {
+  requirePersonForAudit(command);
   const { chain, current, next } = updatedChain(command, evidence.chain);
   const effective = resolveEffectiveSettings({ scope: command.request.scope, chain, runtime: evidence.runtime });
   requireNewValues(current, next, { chain, evidence });

@@ -178,7 +178,7 @@ function ShellNav({
 }) {
   const { recall } = useNavMemory();
   const access = useAccess();
-  // Engines needs a visible workspace; Settings outside an organization is the installation's, for Owners and Admins.
+  // Engines needs a visible workspace; Settings outside an organization is the installation's, for the Owner and its Admins.
   const offered = (item: NavItem) => {
     if (item.key === 'engines') return access.seesAny;
     if (item.key !== 'settings' || access.isAdmin || !access.ready) return true;

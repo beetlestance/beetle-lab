@@ -21,8 +21,8 @@ export function searchContext(pathname: string): SearchContext {
   const org = matchPath({ path: routes.organizationPattern + '/*', end: false }, pathname)?.params.organizationId;
   return validId(org) ? { organizationId: org.toLowerCase() } : {};
 }
-/** Only what the person can open: installation settings are for Owners and Admins. */
-export function navigation(context: SearchContext, admin: boolean): CommandItem[] {
+/** Only what the person can open: installation settings are for the Owner and its Admins, members for the organization's. */
+export function navigation(context: SearchContext, admin: boolean, manages: boolean): CommandItem[] {
   const item = (label: string, path: string): CommandItem => ({
     id: 'nav:' + path,
     label,
@@ -39,6 +39,7 @@ export function navigation(context: SearchContext, admin: boolean): CommandItem[
       item('Organization settings', routes.organizationSettings(org)),
     );
   }
+  if (org && manages) items.push(item('Members', routes.organizationMembers(org)));
   if (org && workspace)
     items.push(
       item('Workspace overview', routes.workspaceOverview(org, workspace)),

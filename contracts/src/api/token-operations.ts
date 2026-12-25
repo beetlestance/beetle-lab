@@ -18,10 +18,23 @@ export const TOKEN_PERMISSION_LABELS: Readonly<Record<TokenPermission, string>> 
   agents: 'Manage agents',
 };
 
-/** Which permissions a role can use at all: `admin` is Owner or Admin, `writes` a Member of some workspace. */
-export function usablePermissions(role: { readonly admin: boolean; readonly writes: boolean }): TokenPermission[] {
-  const writes = role.admin || role.writes;
-  const usable = { read: true, run: writes, edit: writes, settings: role.admin, agents: role.admin };
+/**
+ * Which permissions a person can use at all: `installation` is the Owner or an installation Admin, `holds` whether
+ * they have at least that role anywhere. Where a permission reaches is decided on each call by the role held there,
+ * so an organisation Admin's "Change settings" stays inside that organisation.
+ */
+export function usablePermissions(person: {
+  readonly installation: boolean;
+  readonly holds: (least: 'executor' | 'editor' | 'admin') => boolean;
+}): TokenPermission[] {
+  const { installation, holds } = person;
+  const usable = {
+    read: true,
+    run: installation || holds('executor'),
+    edit: installation || holds('editor'),
+    settings: installation || holds('admin'),
+    agents: installation,
+  };
   return TOKEN_PERMISSIONS.filter((permission) => usable[permission]);
 }
 
@@ -143,13 +156,15 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'listAccessUsers',
   'patchAccessUser',
   'transferOwnership',
-  'getAccessSettings',
-  'patchAccessSettings',
   'listServiceAccounts',
   'createServiceAccount',
   'patchServiceAccount',
   'deleteServiceAccount',
   'listSeenMachineIdentities',
+  'listOrganizationMembers',
+  'addOrganizationMember',
+  'patchOrganizationMember',
+  'deleteOrganizationMember',
   'listWorkspaceAccess',
   'putWorkspaceAccess',
   'deleteWorkspaceAccess',

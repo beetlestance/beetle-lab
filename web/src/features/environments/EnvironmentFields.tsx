@@ -7,6 +7,9 @@ import { ValuesField } from './ValuesField.js';
 
 type Change = (patch: Partial<EnvironmentForm>) => void;
 type Props = { form: EnvironmentForm; change: Change };
+/** Decision 094: said where the protection is turned off. */
+const ENDS_PROTECTION =
+  'Service accounts allowed to run it lose that permission, and need it again if you turn this back on.';
 const rules: Record<Environment['type'], string> = {
   local:
     'People’s own machines. Each person can set their own values, and may run it on their own agent. Access tokens can run it.',
@@ -59,7 +62,7 @@ function Limits({ form, change }: Props) {
     </div>
   );
 }
-function Protection({ form, change }: Props) {
+function Protection({ form, change, wasProtected }: Props & { wasProtected: boolean }) {
   return (
     <fieldset className="environment-rows">
       <legend>Who may run it</legend>
@@ -67,6 +70,7 @@ function Protection({ form, change }: Props) {
         <>
           <Checkbox
             label="Ask for the environment’s name before a run"
+            hint={wasProtected && !form.confirm ? ENDS_PROTECTION : undefined}
             checked={form.confirm}
             onChange={(event) => change({ confirm: event.target.checked })}
           />
@@ -78,14 +82,19 @@ function Protection({ form, change }: Props) {
         </>
       )}
       <Checkbox
-        label="Only owners and admins may run it"
+        label="Only admins of the organisation may run it"
         checked={form.adminsOnly}
         onChange={(event) => change({ adminsOnly: event.target.checked })}
       />
     </fieldset>
   );
 }
-export function EnvironmentFields({ form, change, fixed }: Props & { fixed: boolean }) {
+export function EnvironmentFields({
+  form,
+  change,
+  fixed,
+  wasProtected,
+}: Props & { fixed: boolean; wasProtected: boolean }) {
   return (
     <>
       <Identity form={form} change={change} fixed={fixed} />
@@ -103,7 +112,7 @@ export function EnvironmentFields({ form, change, fixed }: Props & { fixed: bool
         named={form.type === 'local'}
       />
       <Limits form={form} change={change} />
-      <Protection form={form} change={change} />
+      <Protection form={form} change={change} wasProtected={wasProtected} />
     </>
   );
 }

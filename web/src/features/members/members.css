@@ -1,0 +1,68 @@
+/* Members of an organization. The colours and spacing are the app's tokens. */
+.role-menu {
+  width: min(360px, calc(100vw - var(--s-32)));
+  padding: var(--s-8);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
+}
+/* Under its button where the browser can anchor; in the middle of the screen where it cannot. */
+@supports (position-area: block-end) {
+  .role-menu {
+    margin: var(--s-4) 0;
+    inset: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+  }
+}
+.role-option {
+  display: grid;
+  gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-8) var(--s-12);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.role-option span {
+  color: var(--mute);
+}
+.role-option:hover:not(:disabled),
+.role-option[aria-pressed='true'] {
+  background: var(--line);
+}
+.role-option:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+.members-workspaces {
+  height: auto;
+  max-width: 44ch;
+  white-space: normal;
+  text-align: left;
+}
+.workspace-picks {
+  display: grid;
+  gap: var(--s-8);
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.workspace-picks li {
+  display: flex;
+  gap: var(--s-12);
+  align-items: center;
+  justify-content: space-between;
+}
+.workspace-picks li > span {
+  overflow-wrap: anywhere;
+}

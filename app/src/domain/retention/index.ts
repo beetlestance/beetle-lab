@@ -11,6 +11,7 @@ export {
   RETENTION_SNAPSHOT_BODY_BYTES,
   RETENTION_PROGRESS_BODY_BYTES,
   RETENTION_SNAPSHOT_LIMIT,
+  retentionSnapshotFits,
   RETENTION_SNAPSHOT_LIFETIME_MS,
 } from './snapshot-types.js';
 export type {

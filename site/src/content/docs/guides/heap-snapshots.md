@@ -17,7 +17,8 @@ take one:
 | A suite without environments | Only from a target on the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is refused |
 
 Beetle Lab goes by the type of the [environment](/guides/environments/). Register your production addresses in
-a prod environment: Beetle Lab then refuses them, and a snapshot from their hosts, in every other one.
+a prod environment: Beetle Lab then refuses them, and a snapshot from their hosts, in every other one. The Start run
+dialog says so and does not offer the snapshot there.
 
 It is taken last, after the cooldown, and pauses the service while it is written. On a shared stage,
 everyone who uses the service waits.
@@ -42,10 +43,10 @@ if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method
   In the measurements below a 50 MB heap of small objects fitted and a 280 MB one did not, while
   280 MB of long strings did.
 - The service has 120 s to send it, less when the run has less time left.
-- It is kept as long as the run. Only an Owner or Admin can delete the run, and an S3 bucket with
+- It is kept as long as the run. Only an Admin of the organisation can delete the run, and an S3 bucket with
   versioning may keep an old copy.
 - Downloading it needs permission to run tests. If the run's environment is marked **admins only**,
-  now or when the run was started, only an Owner or Admin can download it.
+  now or when the run was started, only an Admin of the organisation can download it.
 - Every download is written to **Settings > Audit** before the file is sent: who took it, with which
   token if any, from which run and environment. A download that cannot be recorded is refused, so a
   [restored backup](/guides/backup-and-restore/) gives no snapshots.

@@ -107,7 +107,7 @@ export function WorkspaceSection({
   if (view === 'exports') return <WorkspaceExports organizationId={organizationId} workspaceId={workspaceId} />;
   if (view === 'access')
     return (
-      <AdminOnly>
+      <AdminOnly workspaceId={workspaceId}>
         <WorkspaceAccess organizationId={organizationId} workspaceId={workspaceId} />
       </AdminOnly>
     );
@@ -115,15 +115,15 @@ export function WorkspaceSection({
   return <FramedWorkspace view={view} inputId={inputId} />;
 }
 
-/** The Access tab is for Owners and Admins; anyone else who opens its address is told so. */
-function AdminOnly({ children }: { children: ReactNode }) {
-  const { canManageAccess, ready } = useAccess();
+/** The Access tab is for the organization's Admins; anyone else who opens its address is told so. */
+function AdminOnly({ workspaceId, children }: { workspaceId: string; children: ReactNode }) {
+  const { can, ready } = useAccess();
   if (!ready) return <LoadingState label="Checking your access…" />;
-  if (canManageAccess) return children;
+  if (can('admin', workspaceId)) return children;
   return (
     <section className="content-section">
-      <EmptyState compact title="Only Owners and Admins manage access">
-        Ask an administrator if you need a different role in this workspace.
+      <EmptyState compact title="Only the organization’s Admins manage access">
+        Ask one if you need a different role in this workspace.
       </EmptyState>
     </section>
   );

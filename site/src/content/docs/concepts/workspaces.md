@@ -15,7 +15,8 @@ Installation
             └── Suites and inputs
 ```
 
-These levels are for organising work. They are not accounts or permissions.
+These levels organise work. With sign-in they also carry roles: a person has a role on a whole organisation or on
+single workspaces, see [People and roles](/guides/sign-in-oidc/#people-and-roles).
 
 ## Finding your way in the app
 
@@ -53,7 +54,7 @@ A run keeps the workspace of the suite it ran. Moving a suite to another folder
 never changes its existing runs. Runs can only be compared with other runs in the
 same workspace.
 
-An Owner or Admin also sets, for one workspace, a required agent label that every run on a shared agent must follow, and
+An Admin of the organisation also sets, for one workspace, a required agent label that every run on a shared agent must follow, and
 whether its runs may go to [personal agents](/guides/run-on/#personal-agents) (off in a new workspace).
 
 ## Folders

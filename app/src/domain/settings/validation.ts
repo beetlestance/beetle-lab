@@ -44,6 +44,11 @@ export function validateRetention(policy: RetentionPolicy, path?: string): void 
   if (policy.ageDays !== undefined) refuse(policy.ageDays <= 365000, field(path, 'out_of_range'));
 }
 
+/** Decision 101: days an audit entry is kept; an installation that never chose keeps it for the default. */
+const AUDIT_DAYS = { default: 7, minimum: 7, maximum: 3650 };
+export const auditRetentionDays = (values: Pick<InstallationValues, 'auditRetentionDays'>): number =>
+  values.auditRetentionDays ?? AUDIT_DAYS.default;
+
 /** Pointers for one budget check: the value leaf, the limit leaf, and why the value is too high. */
 export interface BudgetPaths {
   value?: ((key: BudgetKey) => string | undefined) | undefined;
@@ -149,6 +154,11 @@ export function validateInstallationPolicy(values: InstallationValues, locate = 
   validateProfiles(values.supportedProfiles, locate);
   validateRunDefaults(values.runDefaults, values, paths);
   validateRetention(values.retention, locate ? '/values/retention' : undefined);
+  const days = auditRetentionDays(values);
+  refuse(
+    positive(days, AUDIT_DAYS.minimum) && days <= AUDIT_DAYS.maximum,
+    field(locate ? '/values/auditRetentionDays' : undefined, 'out_of_range'),
+  );
 }
 
 /** Effective settings and policy edits must still fit the current runtime. */
