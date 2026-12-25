@@ -33,11 +33,7 @@ export interface UserRow {
   /** Organisations they have any role in; with none they see nothing yet. */
   readonly organizationCount: number;
   /** The first 3 by name; the role is null when it is held on some workspaces only. */
-  readonly organizations: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly role: OrganizationRole | null;
-  }[];
+  readonly organizations: { readonly id: string; readonly name: string; readonly role: OrganizationRole | null }[];
 }
 export interface ServiceAccountRow {
   readonly id: string;

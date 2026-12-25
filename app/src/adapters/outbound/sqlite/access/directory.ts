@@ -30,7 +30,7 @@ const NAMED = `WITH reach AS (
  SELECT user_id,id,name,role FROM held WHERE position<=3`;
 function namedOrganizations(db: SqlConnection, userId?: string): Map<string, Named> {
   const query = db.prepare(`${NAMED}${userId === undefined ? '' : ' AND user_id=?'} ORDER BY user_id,position`);
-  const named = new Map<string, Named[number][]>();
+  const named = new Map<string, Named>();
   for (const row of userId === undefined ? query.all() : query.all(userId)) {
     const entry = { id: str(row, 'id'), name: str(row, 'name'), role: strOrNull(row, 'role') as Named[number]['role'] };
     const user = str(row, 'user_id');
