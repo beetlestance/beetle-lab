@@ -39,8 +39,12 @@ function transport(address: string): { host: string; port: number; servername?: 
   const { host, port } = target;
   return { host, port, ...(isIP(host) ? {} : { servername: host }) };
 }
-/** Resolves only once the peer proved it holds the pinned key; nothing is sent before that. */
-export function dial(backend: Backend): Promise<TLSSocket> {
+/**
+ * Resolves only once the peer proved it holds the pinned key; nothing is sent before that. `signal` ends a dial
+ * that is still under way; the caller owns the socket once it has it.
+ */
+export function dial(backend: Backend, signal?: AbortSignal): Promise<TLSSocket> {
+  if (signal?.aborted) return Promise.reject(new Error('link_closed'));
   const carrier = transport(backend.address);
   const web = 'socket' in carrier ? carrier.socket : undefined;
   return new Promise((resolve, reject) => {
@@ -50,6 +54,8 @@ export function dial(backend: Backend): Promise<TLSSocket> {
       // The join token's pin is the trust anchor, not a certificate authority or a name.
       rejectUnauthorized: false,
     });
+    // For as long as it lives; the first error also rejects the dial.
+    socket.on('error', () => socket.destroy());
     // Closing either layer closes both.
     web?.on('error', (error) => socket.destroy(error));
     web?.once('close', () => socket.destroy());
@@ -57,20 +63,25 @@ export function dial(backend: Backend): Promise<TLSSocket> {
     // The web form opens a WebSocket first, so it has twice as long.
     const limit = web ? 2 * LINK_HANDSHAKE_MS : LINK_HANDSHAKE_MS;
     const timer = setTimeout(() => socket.destroy(new Error('link_timeout')), limit);
-    const failed = (error: Error) => {
+    const abort = () => socket.destroy(new Error('link_closed'));
+    signal?.addEventListener('abort', abort);
+    const settled = () => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      socket.off('error', failed).off('close', closed);
+    };
+    const failed = (error: Error) => {
+      settled();
       socket.destroy();
       reject(error);
     };
     const closed = () => failed(new Error('link_closed'));
     socket.once('error', failed).once('close', closed);
     socket.once('secureConnect', () => {
-      clearTimeout(timer);
-      socket.off('error', failed).off('close', closed);
-      socket.on('error', () => socket.destroy());
       const der = socket.getPeerCertificate().raw;
       const spki = new X509Certificate(der).publicKey.export({ type: 'spki', format: 'der' }) as Buffer;
       if (!samePin(publicKeyPin(spki), backend.pin)) return failed(new LinkRefused('pin'));
+      settled();
       resolve(socket);
     });
   });

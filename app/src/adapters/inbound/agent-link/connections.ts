@@ -16,12 +16,13 @@ export interface ConnectionLimits {
 }
 export const CONNECTION_LIMITS: ConnectionLimits = Object.freeze({
   /** More than one full share, so that one source cannot take the room of everyone else. */
-  pending: 512,
+  pending: 192,
   /**
-   * Every agent behind one proxy or connector has one address. After a cut, each of the 95 remote agents an
-   * installation can hold (decision 083) opens four connections at once; this is just above that.
+   * Every agent behind one proxy or connector has one address. An agent dials two at a time and a proof takes
+   * milliseconds, so the 95 remote agents an installation can have (decision 083) pass this; the few it closes try
+   * again after a random wait. Not higher, since each unproven connection costs about 150 KB.
    */
-  pendingPerAddress: 384,
+  pendingPerAddress: 128,
   /** Sixty-four agents and more, each with its parked and its working connections. */
   admitted: 1024,
   proofMs: 10_000,
@@ -34,6 +35,8 @@ interface Entry {
   readonly socket: Duplex;
   timer: NodeJS.Timeout | undefined;
   admitted: boolean;
+  /** Told once, when the peer has proved itself. */
+  readonly proven?: (() => void) | undefined;
 }
 const keyOf = (socket: Socket) => `${socket.remoteAddress}|${socket.remotePort}`;
 
@@ -55,16 +58,16 @@ export class Connections {
     server.on('connection', (socket: Socket) => this.accept(socket, socket.remoteAddress, keyOf(socket)));
   }
   /** A connection from the web address: the same room and limits, the source as the proxy named it. */
-  arrive(socket: TLSSocket, address: string): void {
+  arrive(socket: TLSSocket, address: string, proven: () => void): void {
     const key = `web|${++this.streams}`;
     this.named.set(socket, key);
-    this.accept(socket, address, key);
+    this.accept(socket, address, key, proven);
   }
-  private accept(socket: Duplex, address: string | undefined, key: string): void {
+  private accept(socket: Duplex, address: string | undefined, key: string, proven?: () => void): void {
     if (!address) return void socket.destroy();
     this.makeRoom(address);
     const timer = setTimeout(() => socket.destroy(), this.limits.proofMs);
-    const entry: Entry = { address, socket, timer, admitted: false };
+    const entry: Entry = { address, socket, timer, admitted: false, proven };
     this.pending.set(key, entry);
     this.shares.set(address, (this.shares.get(address) ?? 0) + 1);
     socket.once('close', () => {
@@ -104,6 +107,7 @@ export class Connections {
     this.leave(key, entry);
     entry.admitted = true;
     this.admitted += 1;
+    entry.proven?.();
     return true;
   }
   /**

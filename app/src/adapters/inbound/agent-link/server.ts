@@ -154,8 +154,11 @@ async function serve(admission: LinkAdmission, socket: TLSSocket, held: Connecti
 export interface LinkServer {
   /** The agent port; the caller decides whether it listens. */
   readonly server: Server;
-  /** Takes a byte stream that arrived another way; `address` is the source its limits count against. */
-  accept(stream: Duplex, address: string): void;
+  /**
+   * Takes a byte stream that arrived another way; `address` is the source its limits count against, and `proven`
+   * is told when the peer has proved itself. The returned socket closes when the connection is dropped.
+   */
+  accept(stream: Duplex, address: string, proven: () => void): TLSSocket;
 }
 export function createLinkServer(
   tls: { key: string; cert: string },
@@ -175,7 +178,7 @@ export function createLinkServer(
   held.guard(server);
   server.on('tlsClientError', (_error, socket) => socket.destroy());
   const secureContext = createSecureContext({ ...tls, minVersion: 'TLSv1.3' });
-  const accept = (stream: Duplex, address: string) => {
+  const accept = (stream: Duplex, address: string, proven: () => void) => {
     const socket = new TLSSocket(stream, { isServer: true, secureContext });
     const timer = setTimeout(() => socket.destroy(), LINK_HANDSHAKE_MS);
     socket.on('error', () => socket.destroy());
@@ -190,7 +193,8 @@ export function createLinkServer(
       clearTimeout(timer);
       connected(socket);
     });
-    held.arrive(socket, address);
+    held.arrive(socket, address, proven);
+    return socket;
   };
   return { server, accept };
 }

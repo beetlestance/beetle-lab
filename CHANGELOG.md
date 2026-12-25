@@ -17,8 +17,8 @@ previous release.
 
 ### Changed
 
-- The backend holds up to 512 unproven agent connections, 384 from one address (before: 128 and 16), and agents wait a
-  randomised time before they reconnect.
+- The backend holds up to 192 unproven agent connections, 128 from one address (before: 128 and 16). Agents dial two
+  connections at a time and wait a randomised time before they reconnect.
 
 ## 3.22.1 — 2026-12-25
 

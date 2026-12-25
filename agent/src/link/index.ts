@@ -15,6 +15,11 @@ export { newKeys, readLinkState, writeLinkState } from './state.js';
 export type { AgentKeys, LinkState } from './state.js';
 
 const PARKED = 4;
+/**
+ * Dials under way at once. Every agent behind one proxy shares the backend's limit on unproven connections, so a
+ * whole installation cut off together must stay under it.
+ */
+const DIALS = 2;
 const ROTATE_MS = 30 * 86_400_000;
 const BACKOFF_MS = [1000, 2000, 5000, 10_000, 30_000];
 
@@ -31,6 +36,7 @@ const publicOf = (privateKey: string): string => {
 
 class AgentLink {
   private readonly sockets = new Set<TLSSocket>();
+  private readonly stop = new AbortController();
   private opening = 0;
   private parked = 0;
   private failures = 0;
@@ -45,7 +51,7 @@ class AgentLink {
   fill(): void {
     if (this.closed || this.retry) return;
     const target = this.failures || this.rotationDue() ? 1 : PARKED;
-    while (this.parked + this.opening < target) void this.open();
+    while (this.parked + this.opening < target && this.opening < DIALS) void this.open();
   }
   private rotationDue(): boolean {
     return this.state.nextPrivateKey !== undefined || Date.now() - this.state.rotatedAtMs > ROTATE_MS;
@@ -82,7 +88,7 @@ class AgentLink {
     }
   }
   private async present(privateKey: string, next: string | undefined): Promise<TLSSocket> {
-    const socket = await dial({ address: this.state.backend, pin: this.state.pin });
+    const socket = await dial({ address: this.state.backend, pin: this.state.pin }, this.stop.signal);
     this.sockets.add(socket);
     socket.once('close', () => this.sockets.delete(socket));
     // A dial that ends after `close` must not stay open.
@@ -161,6 +167,7 @@ class AgentLink {
   close(): void {
     this.closed = true;
     clearTimeout(this.retry);
+    this.stop.abort();
     for (const socket of this.sockets) socket.destroy();
   }
 }

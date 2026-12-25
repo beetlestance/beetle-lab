@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import { MetricReadError } from '../../../ports/run-metrics.js';
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
@@ -324,6 +325,11 @@ function sendFailure(error: unknown, reply: FastifyReply, options: ApiErrorOptio
 }
 
 export interface ApiServerOptions extends ApiErrorOptions {
+  /**
+   * Which upgrade requests leave ordinary HTTP for the server's `upgrade` listener (decision 102). Absent, Node's
+   * own rule: those with a listener attached.
+   */
+  readonly takesUpgrade?: (request: IncomingMessage) => boolean;
   bodyLimit?: number;
 }
 /** Constructor-level routing errors bypass setErrorHandler. Product bootstrap must
@@ -342,6 +348,7 @@ export function createApiServer(options: ApiServerOptions = {}): FastifyInstance
     requestTimeout: 30_000,
     keepAliveTimeout: 5000,
     routerOptions: { maxParamLength: 128 },
+    ...(options.takesUpgrade ? { http: { shouldUpgradeCallback: options.takesUpgrade } } : {}),
     frameworkErrors: (error, _request, reply) => sendFailure(error, reply, options),
   });
   server.server.maxConnections = 64;

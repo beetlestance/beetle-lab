@@ -3,7 +3,7 @@
  * `http(s)://host[:port]/agent`, a WebSocket on the backend's web address with the same TLS link inside it.
  */
 export const LINK_WEB_PATH = '/agent';
-/** The largest WebSocket message either end takes; the link writes TLS records, which are far smaller. */
+/** The largest WebSocket message either end takes; a sender splits what is larger (`splitWrites`). */
 export const LINK_WEB_MESSAGE_BYTES = 262_144;
 
 export type LinkAddress =

@@ -21,7 +21,7 @@ import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
 import { captureAgentRuntime, agentMetadata, openAgentRuntime } from './agent-runtime.js';
 import { RemoteAgents } from './remote-agents/index.js';
-import { serveUpgrades } from './remote-agents/upgrades.js';
+import { agentUpgrade, serveUpgrades } from './remote-agents/upgrades.js';
 import { registerAgents } from './agent-routes.js';
 import type { AgentLinkSettings } from './remote-agents/index.js';
 import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
@@ -133,7 +133,8 @@ class ApplicationOwner {
     this.agent =
       requestedAgent === undefined ? undefined : captureAgentRuntime(requestedAgent, metadataOptions, inputsDirectory);
     this.configuredMetadata = agentMetadata(metadataOptions, this.agent);
-    this.server = createApiServer(metadataErrorOptions);
+    const upgrades = options.agentLink?.web && this.agent ? { takesUpgrade: agentUpgrade } : {};
+    this.server = createApiServer({ ...metadataErrorOptions, ...upgrades });
   }
   private closeSession() {
     return this.session?.close();

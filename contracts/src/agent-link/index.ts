@@ -10,6 +10,7 @@ import type { TLSSocket } from 'node:tls';
 export * from './address.js';
 export * from './input-transfer.js';
 export * from './secret-transfer.js';
+export * from './split-writes.js';
 
 export const LINK_VERSION = 1;
 export const LINK_MESSAGE_BYTES = 4096;
