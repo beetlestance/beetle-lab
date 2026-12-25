@@ -2,6 +2,18 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.23.1 — 2026-12-25
+
+### Upgrading from 3.23.0
+
+- The metadata schema does not change.
+
+### Fixed
+
+- After many agents reconnected at once, some kept fewer than four spare connections until an old one was replaced.
+- The web server refused a request whose long URL, cookies and bearer token together needed more than two 8 KiB buffers.
+  It now takes three.
+
 ## 3.23.0 — 2026-12-25
 
 ### Upgrading from 3.22.1
