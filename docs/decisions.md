@@ -983,3 +983,22 @@ Amends 077 and 081 (25 December 2026). Nothing ever left the audit list, so it o
 
 Not chosen: keeping entries of some actions longer, and removing by count, which a busy script could use to push out
 what somebody else did.
+
+## 102. Agents may dial the web address
+
+Amends 078 (25 December 2026). The agent listener needs its own published port, and behind a tunnel or proxy that
+serves web addresses, a second address.
+
+- `https://host/agent` is an address agents may dial: a WebSocket on the public web server, one path for all agents.
+  The link runs inside it unchanged, so the TLS stays end to end between agent and backend, and the pin, not the outer
+  certificate, is what the agent trusts. The proxy in between sees ciphertext.
+- The web address in `BEETLE_AGENT_LINK_URL` turns it on; no agent port is then needed. With the port set too, both
+  are served, which is how agents move over. They keep their keys and do not join again.
+- The unproven-connection limits are 192 in all and 128 per source (from 128 and 16), since a proxy gives every agent
+  one source, and an agent dials two connections at a time. A stranger reaches `/agent` with no more than the web
+  address, so an upgraded connection may send 32 KiB before it has proved itself and is dropped without a closing
+  handshake, and only 256 connections may be waiting to finish their first request.
+- With the link not on the web address the public server answers upgrade offers as it did before.
+
+Not chosen: a path or a host name per agent (the key already names it), and speaking the runner protocol over the
+proxy's own TLS (the proxy would see it, and the pin and channel binding would be gone).

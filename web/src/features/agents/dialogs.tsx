@@ -140,6 +140,10 @@ function JoinInstructions({ created, onClose }: { created: AgentEnrolment; onClo
         over with <code>docker save</code> and <code>docker load</code>.
       </p>
       <pre className="agents-commands">{environment}</pre>
+      <p className="access-note">
+        <code>BEETLE_BACKEND</code> is how the agent host reaches this backend: a web address ending <code>/agent</code>
+        , or <code>host:port</code>. Change it if that host needs another one.
+      </p>
       <pre className="agents-commands">docker compose -f compose.agent.yml up -d</pre>
     </Dialog>
   );

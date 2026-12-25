@@ -1,11 +1,18 @@
-/** Decision 078: the backend's remote agents and, when configured, the listener they dial. */
+/** Decision 078: the backend's remote agents and, when configured, the link they dial. */
 import { randomBytes, randomUUID, X509Certificate } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import type { Server } from 'node:tls';
 import { join } from 'node:path';
 import { joinToken, publicKeyPin, tokenDigest } from '@beetle/contracts/agent-link';
-import { createLinkServer, generatedCertificate } from '../../adapters/inbound/agent-link/index.js';
-import type { LinkAdmission } from '../../adapters/inbound/agent-link/index.js';
+import {
+  createLinkServer,
+  createWebLink,
+  generatedCertificate,
+  refuseUpgrade,
+} from '../../adapters/inbound/agent-link/index.js';
+import type { LinkAdmission, WebLink } from '../../adapters/inbound/agent-link/index.js';
 import type { AgentRoute } from '../../adapters/outbound/runner/index.js';
 import type { Metadata } from '../../adapters/outbound/sqlite/index.js';
 import type { AgentRecord } from '../../ports/agents.js';
@@ -23,6 +30,8 @@ export interface RemoteAgentsOptions {
   readonly dataRoot: string;
   readonly release?: string | undefined;
   readonly link?: AgentLinkSettings | undefined;
+  /** The HTTP listener serves only the bundled proxy, which names each client (decision 035). */
+  readonly behindProxy: boolean;
   /** What the bundled agent, and never a remote one, last reported about the backend's own images. */
   readonly bundled: () => AgentStatusView | null;
   /** Remote agents have no shared disk: a run's inputs are read here and sent to them. */
@@ -38,6 +47,7 @@ export class RemoteAgents {
   private readonly seen = new Map<string, number>();
   private readonly revoked = new Set<string>();
   private server: Server | undefined;
+  private web: WebLink | undefined;
   private pin = '';
   private readonly inputs: RunnerInputSource;
   private constructor(private readonly options: RemoteAgentsOptions) {
@@ -81,12 +91,23 @@ export class RemoteAgents {
       ? { cert: await readFile(link.tlsFiles.cert, 'utf8'), key: await readFile(link.tlsFiles.key, 'utf8') }
       : await generatedCertificate(join(this.options.dataRoot, 'agent-link.key'));
     this.pin = publicKeyPin(new X509Certificate(tls.cert).publicKey.export({ type: 'spki', format: 'der' }) as Buffer);
-    const server = createLinkServer(tls, this.admission());
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(link.port, link.host, resolve);
-    });
-    this.server = server;
+    const { server, accept } = createLinkServer(tls, this.admission());
+    if (link.port !== undefined) {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(link.port, link.host, resolve);
+      });
+      this.server = server;
+    }
+    if (link.web) this.web = createWebLink(accept, this.options.behindProxy);
+  }
+  servesWeb(): boolean {
+    return this.options.link?.web === true;
+  }
+  /** An upgrade request on the public HTTP server; refused unless the link is served there and it is `/agent`. */
+  upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
+    if (this.web) this.web.upgrade(request, socket, head);
+    else refuseUpgrade(socket);
   }
   /** Why no agent can be added here, or null. */
   enrolmentRefusal(): 'link_disabled' | null {
@@ -164,6 +185,7 @@ export class RemoteAgents {
     return this.options.metadata.agents.list();
   }
   async close(): Promise<void> {
+    this.web?.close();
     this.server?.close();
     await Promise.allSettled([...this.agents.values()].map((entry) => entry.remote.close()));
   }

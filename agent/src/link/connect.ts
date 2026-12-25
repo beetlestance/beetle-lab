@@ -1,12 +1,14 @@
-/** One connection to the backend's agent listener (decision 078): pinned TLS 1.3, then a signed hello. */
+/** One connection to the backend's agent link (decisions 078 and 102): pinned TLS 1.3, then a signed hello. */
 import { createPrivateKey, sign, X509Certificate } from 'node:crypto';
 import { isIP } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { connect } from 'node:tls';
 import type { TLSSocket } from 'node:tls';
 import {
   LINK_BUNDLE_BYTES,
   LINK_HANDSHAKE_MS,
   LINK_VERSION,
+  linkAddress,
   proofMessage,
   publicKeyPin,
   readMessage,
@@ -15,6 +17,7 @@ import {
 } from '@beetle/contracts/agent-link';
 import type { AgentProof } from '@beetle/contracts/agent-link';
 import packageJson from '../../package.json' with { type: 'json' };
+import { webStream } from './web.js';
 
 export const AGENT_RELEASE: string = packageJson.version;
 
@@ -24,44 +27,61 @@ export class LinkRefused extends Error {
   }
 }
 export interface Backend {
-  /** `host:port`, as the operator gave it. */
+  /** `host:port` or `https://host[:port]/agent`, as the operator gave it. */
   readonly address: string;
   readonly pin: string;
 }
-export function backendAddress(address: string): { host: string; port: number } {
-  const at = address.lastIndexOf(':');
-  const host = address.slice(0, at).replace(/^\[|\]$/g, '');
-  const port = Number(address.slice(at + 1));
-  if (at < 1 || !host || !Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error('Invalid backend address');
-  return { host, port };
+/** Where TLS runs: over TCP to the agent listener, or inside a WebSocket on the web address. */
+function transport(address: string): { host: string; port: number; servername?: string } | { socket: Duplex } {
+  const target = linkAddress(address);
+  if (!target) throw new Error('Invalid backend address');
+  if (target.kind === 'web') return { socket: webStream(target.url) };
+  const { host, port } = target;
+  return { host, port, ...(isIP(host) ? {} : { servername: host }) };
 }
-/** Resolves only once the peer proved it holds the pinned key; nothing is sent before that. */
-export function dial(backend: Backend): Promise<TLSSocket> {
-  const { host, port } = backendAddress(backend.address);
+/**
+ * Resolves only once the peer proved it holds the pinned key; nothing is sent before that. `signal` ends a dial
+ * that is still under way; the caller owns the socket once it has it.
+ */
+export function dial(backend: Backend, signal?: AbortSignal): Promise<TLSSocket> {
+  if (signal?.aborted) return Promise.reject(new Error('link_closed'));
+  const carrier = transport(backend.address);
+  const web = 'socket' in carrier ? carrier.socket : undefined;
   return new Promise((resolve, reject) => {
     const socket = connect({
-      host,
-      port,
+      ...carrier,
       minVersion: 'TLSv1.3',
       // The join token's pin is the trust anchor, not a certificate authority or a name.
       rejectUnauthorized: false,
-      ...(isIP(host) ? {} : { servername: host }),
     });
-    const timer = setTimeout(() => socket.destroy(new Error('link_timeout')), LINK_HANDSHAKE_MS);
-    const failed = (error: Error) => {
+    // For as long as it lives; the first error also rejects the dial.
+    socket.on('error', () => socket.destroy());
+    // Closing either layer closes both.
+    web?.on('error', (error) => socket.destroy(error));
+    web?.once('close', () => socket.destroy());
+    if (web) socket.once('close', () => web.destroy());
+    // The web form opens a WebSocket first, so it has twice as long.
+    const limit = web ? 2 * LINK_HANDSHAKE_MS : LINK_HANDSHAKE_MS;
+    const timer = setTimeout(() => socket.destroy(new Error('link_timeout')), limit);
+    const abort = () => socket.destroy(new Error('link_closed'));
+    signal?.addEventListener('abort', abort);
+    const settled = () => {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      socket.off('error', failed).off('close', closed);
+    };
+    const failed = (error: Error) => {
+      settled();
       socket.destroy();
       reject(error);
     };
-    socket.once('error', failed);
+    const closed = () => failed(new Error('link_closed'));
+    socket.once('error', failed).once('close', closed);
     socket.once('secureConnect', () => {
-      clearTimeout(timer);
-      socket.off('error', failed);
-      socket.on('error', () => socket.destroy());
       const der = socket.getPeerCertificate().raw;
       const spki = new X509Certificate(der).publicKey.export({ type: 'spki', format: 'der' }) as Buffer;
       if (!samePin(publicKeyPin(spki), backend.pin)) return failed(new LinkRefused('pin'));
+      settled();
       resolve(socket);
     });
   });

@@ -150,7 +150,7 @@ Built-in plugins are installed manifests plus immutable engine image digests.
 Adding an engine requires conformance tests, schemas, resource profile, exit/result
 mapping and documentation. No runtime marketplace or automatic plugin download.
 
-More hosts: one backend drives several agents. A remote agent dials the backend over TLS and
+More hosts: one backend drives several agents. A remote agent dials the backend over TLS, on its own port or through the web address, and
 runs only the engines of the runs it is given; labels choose the agent
 ([remote agents](contracts/remote-agents.md), decision 078). There is one backend, never several.
 

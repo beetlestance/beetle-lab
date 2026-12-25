@@ -21,6 +21,7 @@ import type { OidcSettings } from '../adapters/inbound/http/session/oidc-client.
 import { captureLocalAccess, captureOriginAccess } from './local-access.js';
 import { captureAgentRuntime, agentMetadata, openAgentRuntime } from './agent-runtime.js';
 import { RemoteAgents } from './remote-agents/index.js';
+import { agentUpgrade, serveUpgrades } from './remote-agents/upgrades.js';
 import { registerAgents } from './agent-routes.js';
 import type { AgentLinkSettings } from './remote-agents/index.js';
 import type { AgentRuntime, AgentRuntimeOptions } from './agent-runtime.js';
@@ -70,7 +71,7 @@ export interface ApplicationOptions {
   readonly agent?: AgentRuntimeOptions;
   /** Decision 088: the key file for secrets; `provided`: the operator named it, so Lab never creates it. */
   readonly secretsKey?: { readonly path: string; readonly provided: boolean };
-  /** Decision 078: the listener remote agents dial; absent, there is none. */
+  /** Decision 078: the link remote agents dial; absent, there is none. */
   readonly agentLink?: AgentLinkSettings;
   /** Canonical installation-owned child of the private data directory. */
   readonly inputsDirectory?: string;
@@ -132,7 +133,8 @@ class ApplicationOwner {
     this.agent =
       requestedAgent === undefined ? undefined : captureAgentRuntime(requestedAgent, metadataOptions, inputsDirectory);
     this.configuredMetadata = agentMetadata(metadataOptions, this.agent);
-    this.server = createApiServer(metadataErrorOptions);
+    const upgrades = options.agentLink?.web && this.agent ? { takesUpgrade: agentUpgrade } : {};
+    this.server = createApiServer({ ...metadataErrorOptions, ...upgrades });
   }
   private closeSession() {
     return this.session?.close();
@@ -178,6 +180,7 @@ class ApplicationOwner {
       // Decision 064: a clearance reaches the running deletion lanes at once, without a restart.
       const clearances = createSetAsideClearanceSignal();
       await this.openAgents(store, clearances);
+      serveUpgrades(this.server, this.remoteAgents);
       this.dataRoot = await this.openDataRoot();
       registerAccessHooks(this.server, this.mode.historical ? undefined : store.access);
       this.session.registerRoutes(this.server);
@@ -246,6 +249,7 @@ class ApplicationOwner {
       dataRoot: agent.dataRoot,
       release: this.options.release,
       link: this.options.agentLink,
+      behindProxy: this.options.ingress === 'loopback-proxy',
       bundled: () => this.agentRuntime?.agentStatus?.() ?? null,
       inputs: this.inputRuntime?.inputs,
       secrets: this.vault,

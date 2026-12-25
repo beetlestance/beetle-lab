@@ -35,7 +35,7 @@ const columns = [
 ];
 const unavailable: Record<Exclude<AgentList['enrolment'], 'available'>, string> = {
   link_disabled:
-    'To add a remote agent, start the backend with compose.agents.yml and set BEETLE_AGENT_LINK_URL to the address agents can reach.',
+    'To add a remote agent, set BEETLE_AGENT_LINK_URL and restart the backend. Use the address agents reach, ending /agent (https://lab.example.com/agent), or host:port with compose.agents.yml.',
 };
 
 /** Settings / Installation / Agents (decision 078). */

@@ -5,7 +5,9 @@ unprivileged NGINX image. Port8080, uid/gid 101, read-only rootfs and bounded wr
 /tmp belong to deployment. No Node/backend/agent runtime shares this container.
 
 /api/v2/, /mcp, the OAuth paths and their three metadata documents (decision 082) proxy to private backend:4311
-through Docker DNS, all with backend-proxy.conf. Original Host,
+through Docker DNS, all with backend-proxy.conf. /agent, the remote agents' WebSocket (decision 102), proxies
+there too, with upgrade headers, an hour's read and send timeouts and the same X-Beetle-Client; the backend ignores its Host. worker_connections (2048)
+is sized for 95 remote agents with 8 connections each, and request header buffers are bounded. Original Host,
 Origin, Cookie and CSRF headers reach existing backend authorization. No automatic
 upstream retries or proxy/request buffering; native HTTP transfer failures retain
 their meaning. Backend deadlines remain authoritative. /healthz proves only the

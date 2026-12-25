@@ -53,6 +53,8 @@ The proxy must:
 - not buffer responses, so live reads and downloads arrive promptly;
 - accept request bodies of at least 2 MiB, the largest request (a suite revision);
 - keep idle connections open for at least 35 seconds;
+- for [remote agents on the web address](/guides/remote-agents/), pass WebSocket connections on `/agent` and keep
+  idle ones open for at least 90 seconds;
 - serve one hostname per installation, at the root path, not under a sub-path.
 
 With Caddy:
@@ -85,6 +87,18 @@ server {
         proxy_buffering off;
         proxy_request_buffering off;
         proxy_read_timeout 60s;
+    }
+
+    # Only for remote agents on the web address.
+    location = /agent {
+        proxy_pass http://127.0.0.1:4567;
+        proxy_set_header Host $http_host;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
     }
 }
 ```

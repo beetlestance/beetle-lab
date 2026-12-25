@@ -1,6 +1,6 @@
 {
   "name": "beetle-lab",
-  "version": "3.22.1",
+  "version": "3.23.0",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {
@@ -60,6 +60,7 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
     "eslint": "10.14.0",
     "eslint-plugin-jsx-a11y-x": "0.2.1",
     "prettier": "3.10.1",

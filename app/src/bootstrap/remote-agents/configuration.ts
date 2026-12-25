@@ -1,5 +1,9 @@
-/** `BEETLE_AGENT_LINK_*` (decision 078). With no port set there is no listener and no join token. */
+/**
+ * `BEETLE_AGENT_LINK_*` (decisions 078 and 102). With neither a port nor a web address set there is no link and
+ * no join token.
+ */
 import { join } from 'node:path';
+import { linkAddress } from '@beetle/contracts/agent-link';
 import { selectInstalledConfiguration } from '@beetle/contracts/installation-generation';
 import { PrivateFileReader, nativeFiles } from '../agent-config/private-file.js';
 import { receiptDigest } from '../installation-receipt.js';
@@ -8,7 +12,10 @@ export interface AgentLinkEnvironment {
   readonly BEETLE_AGENT_LINK_PORT?: string;
   /** Default 0.0.0.0. */
   readonly BEETLE_AGENT_LINK_HOST?: string;
-  /** `host:port` as agents reach the listener; required when the port is set. */
+  /**
+   * As agents reach the link: `host:port` of the listener, which needs the port set, or
+   * `https://host[:port]/agent`, which serves it on the web address. With both set, both are served.
+   */
   readonly BEETLE_AGENT_LINK_URL?: string;
   /** An operator-supplied certificate and key; absent, one is generated in the data root. */
   readonly BEETLE_AGENT_LINK_TLS_CERT_FILE?: string;
@@ -16,8 +23,11 @@ export interface AgentLinkEnvironment {
 }
 export interface AgentLinkSettings {
   readonly host: string;
-  readonly port: number;
+  /** The agent port; absent, nothing listens there. */
+  readonly port?: number;
   readonly url: string;
+  /** Whether `/agent` on the web address takes agents. */
+  readonly web: boolean;
   readonly tlsFiles?: Readonly<{ cert: string; key: string }>;
   /** What every remote agent is configured from: the installation's engine catalogue. */
   readonly catalogue: Readonly<{ engines: unknown; minimumFreeBytes: number }>;
@@ -27,14 +37,26 @@ export interface AgentLinkSettings {
 function fail(): never {
   throw new Error('Invalid agent link configuration');
 }
-function address(environment: AgentLinkEnvironment): Pick<AgentLinkSettings, 'host' | 'port' | 'url'> {
-  const port = Number(environment.BEETLE_AGENT_LINK_PORT);
+type Address = Pick<AgentLinkSettings, 'host' | 'port' | 'url' | 'web'>;
+/** The API contract's bound on the address a join dialog carries. */
+const URL_LENGTH = 260;
+function listener(environment: AgentLinkEnvironment): Pick<Address, 'host' | 'port'> {
   const host = environment.BEETLE_AGENT_LINK_HOST || '0.0.0.0';
-  const url = environment.BEETLE_AGENT_LINK_URL ?? '';
+  if (!environment.BEETLE_AGENT_LINK_PORT) return { host };
+  const port = Number(environment.BEETLE_AGENT_LINK_PORT);
   if (!Number.isInteger(port) || port < 1 || port > 65535) fail();
   if (!['127.0.0.1', '::1', '0.0.0.0', '::'].includes(host)) fail();
-  if (!/^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]{1,253}):[1-9][0-9]{0,4}$/.test(url)) fail();
-  return { host, port, url };
+  return { host, port };
+}
+function address(environment: AgentLinkEnvironment): Address | undefined {
+  const url = environment.BEETLE_AGENT_LINK_URL ?? '';
+  const web = url.includes('://');
+  if (!web && !environment.BEETLE_AGENT_LINK_PORT) return undefined;
+  const valid = web
+    ? linkAddress(url) !== null
+    : /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]{1,253}):[1-9][0-9]{0,4}$/.test(url);
+  if (!valid || url.length > URL_LENGTH) fail();
+  return { ...listener(environment), url, web };
 }
 function tlsFiles(environment: AgentLinkEnvironment): Pick<AgentLinkSettings, 'tlsFiles'> {
   const cert = environment.BEETLE_AGENT_LINK_TLS_CERT_FILE || undefined;
@@ -74,6 +96,7 @@ export async function agentLinkSettings(
   configDirectory: string,
   receipt: unknown,
 ): Promise<AgentLinkSettings | undefined> {
-  if (!environment.BEETLE_AGENT_LINK_PORT) return undefined;
-  return { ...address(environment), ...tlsFiles(environment), ...(await catalogue(configDirectory, receipt)) };
+  const served = address(environment);
+  if (!served) return undefined;
+  return { ...served, ...tlsFiles(environment), ...(await catalogue(configDirectory, receipt)) };
 }

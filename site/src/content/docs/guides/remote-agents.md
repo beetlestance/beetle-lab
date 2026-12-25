@@ -17,34 +17,51 @@ host that runs load engines. It dials your backend, so it needs no inbound port.
 
 ## Let agents connect
 
-Put the address the new host can reach into `.env`, then start with the override file:
+Both ways below carry the same TLS 1.3 link, and the agent trusts only the backend key named in its join token. Set
+one address in `.env`:
 
 ```sh
-# .env
+# .env: the web address (recommended). Then: docker compose up -d
+BEETLE_AGENT_LINK_URL=https://lab.example.com/agent
+
+# .env: or the agent port. Then: docker compose -f docker-compose.yml -f compose.agents.yml up -d
 BEETLE_AGENT_LINK_URL=lab.example.com:4570
-
-docker compose -f docker-compose.yml -f compose.agents.yml up -d
 ```
 
-`compose.agents.yml` comes with each release from 3.8.0. Download it beside `docker-compose.yml`, from the release
-you have installed:
+**On the web address**, one path serves every agent, so there is no extra port and no address per agent. Agent hosts
+must be able to reach it: an installation that listens only on `127.0.0.1`, the default, needs
+[network access](/guides/private-network/) first. A proxy or tunnel in front must pass WebSockets for `/agent`, keep
+an idle one open for 90 seconds and ask for no sign-in of its own there. It sees only ciphertext, so the agent does
+not check its certificate. `http://` works too, where there is no TLS in front.
+
+**On its own port**, use `compose.agents.yml`, which comes with each release from 3.8.0. Download it beside
+`docker-compose.yml`, from the release you have installed:
 
 ```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.1/compose.agents.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.23.0/compose.agents.yml
 ```
 
-The port speaks TLS 1.3 only. Open it to your agent hosts and nothing else, with a firewall: the
-backend limits how many unproven connections it holds, but anyone who can reach the port can use that
-room up. Where Docker forwards the port through its own proxy (Docker Desktop, for one), every
-connection seems to come from one address, so that limit is shared too.
+Open the port to your agent hosts and nothing else, with a firewall: anyone who can reach it can use up the room the
+backend has for unproven connections. To publish it the backend joins one more network, which does not translate
+outbound addresses. On Linux that leaves a backend with `BEETLE_BACKEND_INTERNAL_ONLY=true` no way out beyond name
+lookups and the host itself; Docker Desktop translates the addresses anyway, so there it can reach outside.
 
-A certificate of your own is optional: set `BEETLE_AGENT_LINK_TLS_CERT_FILE` and
-`BEETLE_AGENT_LINK_TLS_KEY_FILE` to two files on the backend host, the key readable by user 1000. Agents pin
-the certificate through their join token, so add them again after you change it.
+A certificate of your own is optional: set `BEETLE_AGENT_LINK_TLS_CERT_FILE` and `BEETLE_AGENT_LINK_TLS_KEY_FILE` to
+two files on the backend host, the key readable by user 1000. Agents pin it through their join token, so add them
+again after you change it. It reaches the backend through `compose.agents.yml`, for the web address too.
 
-To publish the port the backend joins one more network, which does not translate outbound addresses.
-On Linux that leaves a backend with `BEETLE_BACKEND_INTERNAL_ONLY=true` no way out beyond name lookups
-and the host itself; Docker Desktop translates the addresses anyway, so there it can reach outside.
+### Move agents to the web address
+
+Agents keep their keys and do not join again.
+
+1. Set `BEETLE_AGENT_LINK_URL` to the web address and keep `compose.agents.yml` in the start command. The backend
+   now serves both.
+2. For each agent: drain it and wait for its runs, set `BEETLE_BACKEND` to the web address in the `.env` on its
+   host, run `docker compose -f compose.agent.yml up -d` and resume it. The host needs the `compose.agent.yml` of
+   the backend's release.
+3. When no agent uses the port, start without the override and close the port. With a certificate of your own, keep
+   the override, or the backend makes a new key and refuses every agent; `BEETLE_AGENT_LINK_BIND=127.0.0.1` stops
+   publishing the port.
 
 ## Only add hosts you trust
 
@@ -57,7 +74,7 @@ workspace by claiming more capacity than it has.
 2. On the new host, download `compose.agent.yml` from the same release into an empty directory:
 
    ```sh
-   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.1/compose.agent.yml
+   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.23.0/compose.agent.yml
    ```
 
    Create `.env` beside it with the lines from the dialog.
