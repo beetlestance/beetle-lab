@@ -10,7 +10,7 @@ import { dial, hello, LinkRefused, reply } from './connect.js';
 import { newKeys, readLinkState, writeLinkState } from './state.js';
 import type { LinkState } from './state.js';
 
-export { AGENT_RELEASE, backendAddress, dial, hello, LinkRefused, reply, signature } from './connect.js';
+export { AGENT_RELEASE, dial, hello, LinkRefused, reply, signature } from './connect.js';
 export { newKeys, readLinkState, writeLinkState } from './state.js';
 export type { AgentKeys, LinkState } from './state.js';
 
@@ -85,6 +85,8 @@ class AgentLink {
     const socket = await dial({ address: this.state.backend, pin: this.state.pin });
     this.sockets.add(socket);
     socket.once('close', () => this.sockets.delete(socket));
+    // A dial that ends after `close` must not stay open.
+    if (this.closed) socket.destroy();
     try {
       const facts = {
         credential: this.options.credential,
@@ -143,10 +145,13 @@ class AgentLink {
       this.options.log('This agent was revoked. It will take no more work; set up a new agent to use this host.');
       return this.close();
     }
-    if (this.failures === 0)
-      this.options.log(refused ? `The backend refused this agent (${refused}).` : 'Cannot reach the backend.');
+    if (this.failures === 0) {
+      const unreachable = `Cannot reach the backend (${(error as Error).message}).`;
+      this.options.log(refused ? `The backend refused this agent (${refused}).` : unreachable);
+    }
     this.connected = false;
-    const wait = BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)]!;
+    // Half to all of the step, so that agents cut off together do not come back together.
+    const wait = BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)]! * (0.5 + Math.random() / 2);
     this.failures++;
     this.retry ??= setTimeout(() => {
       this.retry = undefined;

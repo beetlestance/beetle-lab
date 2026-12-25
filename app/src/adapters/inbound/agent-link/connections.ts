@@ -5,6 +5,7 @@
  * counts against the agents' own room, which strangers therefore cannot fill.
  */
 import type { Server, Socket } from 'node:net';
+import type { Duplex } from 'node:stream';
 import type { TLSSocket } from 'node:tls';
 
 export interface ConnectionLimits {
@@ -14,9 +15,14 @@ export interface ConnectionLimits {
   readonly proofMs: number;
 }
 export const CONNECTION_LIMITS: ConnectionLimits = Object.freeze({
-  pending: 128,
-  pendingPerAddress: 16,
-  /** Sixty-four agents, each with its parked and its working connections. */
+  /** More than one full share, so that one source cannot take the room of everyone else. */
+  pending: 512,
+  /**
+   * Every agent behind one proxy or connector has one address. After a cut, each of the 95 remote agents an
+   * installation can hold (decision 083) opens four connections at once; this is just above that.
+   */
+  pendingPerAddress: 384,
+  /** Sixty-four agents and more, each with its parked and its working connections. */
   admitted: 1024,
   proofMs: 10_000,
 });
@@ -25,7 +31,7 @@ const LINGER_MS = 5000;
 
 interface Entry {
   readonly address: string;
-  readonly socket: Socket;
+  readonly socket: Duplex;
   timer: NodeJS.Timeout | undefined;
   admitted: boolean;
 }
@@ -37,19 +43,26 @@ export class Connections {
   private readonly shares = new Map<string, number>();
   /** The one waiting join connection of each token digest. */
   private readonly joins = new Map<string, TLSSocket>();
+  /** Connections that have no address and port of their own: the ones that came through the web address. */
+  private readonly named = new WeakMap<Duplex, string>();
+  private streams = 0;
   private admitted = 0;
   constructor(private readonly limits: ConnectionLimits = CONNECTION_LIMITS) {}
   /** Listens ahead of TLS: a client that never starts a handshake is counted too. */
   guard(server: Server): void {
     // One more than the two totals, so that a newcomer is still seen and can take the oldest unproven place.
     server.maxConnections = this.limits.pending + this.limits.admitted + 1;
-    server.on('connection', (socket) => this.accept(socket));
+    server.on('connection', (socket: Socket) => this.accept(socket, socket.remoteAddress, keyOf(socket)));
   }
-  private accept(socket: Socket): void {
-    const address = socket.remoteAddress;
+  /** A connection from the web address: the same room and limits, the source as the proxy named it. */
+  arrive(socket: TLSSocket, address: string): void {
+    const key = `web|${++this.streams}`;
+    this.named.set(socket, key);
+    this.accept(socket, address, key);
+  }
+  private accept(socket: Duplex, address: string | undefined, key: string): void {
     if (!address) return void socket.destroy();
     this.makeRoom(address);
-    const key = keyOf(socket);
     const timer = setTimeout(() => socket.destroy(), this.limits.proofMs);
     const entry: Entry = { address, socket, timer, admitted: false };
     this.pending.set(key, entry);
@@ -82,7 +95,7 @@ export class Connections {
   }
   /** The peer proved itself. False, and the socket is destroyed, when the agents' room is full. */
   admit(socket: TLSSocket): boolean {
-    const key = keyOf(socket);
+    const key = this.named.get(socket) ?? keyOf(socket);
     const entry = this.pending.get(key);
     if (!entry || this.admitted >= this.limits.admitted) {
       socket.destroy();
@@ -110,8 +123,9 @@ export class Connections {
 }
 
 /** Every last message: flush it, then close, whether or not the peer ever closes its side. */
-export function finish(socket: TLSSocket): void {
+export function finish(socket: Duplex, last?: string): void {
   const timer = setTimeout(() => socket.destroy(), LINGER_MS);
   socket.once('close', () => clearTimeout(timer));
-  socket.end(() => socket.destroy());
+  if (last) socket.end(last, () => socket.destroy());
+  else socket.end(() => socket.destroy());
 }

@@ -1,10 +1,12 @@
 /**
- * The agent listener (decision 078): TLS 1.3 only, off unless configured, and apart from the public API. It
- * authenticates each connection and hands it on; what an agent may learn or become is the caller's `admission`.
+ * The agent link (decision 078): TLS 1.3 only, off unless configured, on its own port or inside a WebSocket on
+ * the web address (decision 102). It authenticates each connection and hands it on; what an agent may learn or
+ * become is the caller's `admission`.
  */
 import { randomBytes, verify, createPublicKey } from 'node:crypto';
-import { createServer } from 'node:tls';
-import type { Server, TLSSocket } from 'node:tls';
+import type { Duplex } from 'node:stream';
+import { createSecureContext, createServer, TLSSocket } from 'node:tls';
+import type { Server } from 'node:tls';
 import {
   LINK_HANDSHAKE_MS,
   LINK_VERSION,
@@ -149,19 +151,46 @@ async function serve(admission: LinkAdmission, socket: TLSSocket, held: Connecti
   socket.destroy();
 }
 
+export interface LinkServer {
+  /** The agent port; the caller decides whether it listens. */
+  readonly server: Server;
+  /** Takes a byte stream that arrived another way; `address` is the source its limits count against. */
+  accept(stream: Duplex, address: string): void;
+}
 export function createLinkServer(
   tls: { key: string; cert: string },
   admission: LinkAdmission,
   limits?: ConnectionLimits,
-): Server {
+): LinkServer {
   const held = new Connections(limits);
-  const server = createServer({ ...tls, minVersion: 'TLSv1.3', handshakeTimeout: LINK_HANDSHAKE_MS }, (socket) => {
-    socket.on('error', () => socket.destroy());
+  const connected = (socket: TLSSocket) => {
     socket.setTimeout(75_000, () => socket.destroy());
     // Refusals are sent above; anything else is a broken or hostile peer.
     void serve(admission, socket, held).catch(() => socket.destroy());
+  };
+  const server = createServer({ ...tls, minVersion: 'TLSv1.3', handshakeTimeout: LINK_HANDSHAKE_MS }, (socket) => {
+    socket.on('error', () => socket.destroy());
+    connected(socket);
   });
   held.guard(server);
   server.on('tlsClientError', (_error, socket) => socket.destroy());
-  return server;
+  const secureContext = createSecureContext({ ...tls, minVersion: 'TLSv1.3' });
+  const accept = (stream: Duplex, address: string) => {
+    const socket = new TLSSocket(stream, { isServer: true, secureContext });
+    const timer = setTimeout(() => socket.destroy(), LINK_HANDSHAKE_MS);
+    socket.on('error', () => socket.destroy());
+    stream.on('error', () => socket.destroy());
+    // Closing either layer closes both.
+    stream.once('close', () => socket.destroy());
+    socket.once('close', () => {
+      clearTimeout(timer);
+      stream.destroy();
+    });
+    socket.once('secure', () => {
+      clearTimeout(timer);
+      connected(socket);
+    });
+    held.arrive(socket, address);
+  };
+  return { server, accept };
 }

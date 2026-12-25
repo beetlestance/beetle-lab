@@ -120,7 +120,7 @@ async function setup(environment: Environment): Promise<string> {
   const statePath = join(data, 'agent/journal/link.json');
   const state = await readLinkState(statePath);
   const address = environment.BEETLE_BACKEND || state?.backend;
-  if (!address) throw new SetupRefusal('Set BEETLE_BACKEND=host:port.');
+  if (!address) throw new SetupRefusal('Set BEETLE_BACKEND to host:port or https://host/agent.');
   const known = state ? await enrolledCatalogue(state, address) : null;
   const token = environment.BEETLE_JOIN_TOKEN;
   if (!known && !token) throw new SetupRefusal('Set BEETLE_JOIN_TOKEN to a new join token from Settings, Agents.');

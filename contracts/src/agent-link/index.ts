@@ -7,6 +7,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Socket } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 
+export * from './address.js';
 export * from './input-transfer.js';
 export * from './secret-transfer.js';
 

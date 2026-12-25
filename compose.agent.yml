@@ -3,7 +3,7 @@
 #   docker compose -f compose.agent.yml up -d
 # The engine images must be the backend's own release, on any processor. Images built from source come from a
 # registry both hosts use, or with `docker save` and `docker load` between hosts of the same kind.
-# .env needs BEETLE_BACKEND (host:port), BEETLE_JOIN_TOKEN (first start only, from Settings, Agents),
+# .env needs BEETLE_BACKEND (host:port or https://host/agent), BEETLE_JOIN_TOKEN (first start only, from Settings, Agents),
 # BEETLE_HOME and BEETLE_INSTANCE as the backend has them. The backend sends each run's input files, so
 # this host needs no store and no store key. It needs no inbound port either.
 name: beetle-agent-${BEETLE_INSTANCE:-lab}
@@ -96,6 +96,8 @@ services:
     environment:
       BEETLE_AGENT_CONFIG_FILE: ${BEETLE_HOME}/data/config/agent.json
       BEETLE_AGENT_LINK_FILE: ${BEETLE_HOME}/data/agent/journal/link.json
+      # Unused here: a change recreates the service, so Compose stops it before setup stores the new address.
+      BEETLE_BACKEND:
     volumes:
       - *socket
       - type: volume
