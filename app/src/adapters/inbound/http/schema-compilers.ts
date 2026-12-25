@@ -1,6 +1,6 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
-import type { AnySchema, AnySchemaObject } from 'ajv';
+import type { AnySchema, AnySchemaObject, ErrorObject, ValidateFunction } from 'ajv';
 import type { FastifyInstance } from 'fastify';
 
 export interface SchemaCompilerOptions {
@@ -36,6 +36,22 @@ function responseText(input: unknown, encodeJson: SchemaCompilerOptions['encodeJ
   }
 }
 
+type LazyValidator = ((data: unknown) => boolean) & { errors?: ErrorObject[] | null };
+/**
+ * Compiled on first use: compiling every route's schemas before listening was the longest
+ * main-thread hold of a start. Fastify reads `errors` from the function it called.
+ */
+function lazyValidator(ajv: Ajv2020, schema: AnySchema): LazyValidator {
+  let compiled: ValidateFunction | undefined;
+  const validate: LazyValidator = (data) => {
+    compiled ??= ajv.compile(schema);
+    const valid = compiled(data);
+    validate.errors = compiled.errors ?? null;
+    return valid;
+  };
+  return validate;
+}
+
 /** Configure before routes. Validates replies when Fastify invokes its JSON serializer. */
 export function configureSchemaCompilers(server: FastifyInstance, options: SchemaCompilerOptions): void {
   const maximum = responseLimit(options.maximumResponseBytes);
@@ -51,9 +67,9 @@ export function configureSchemaCompilers(server: FastifyInstance, options: Schem
   const addFormats = addFormatsModule as unknown as (instance: Ajv2020) => void;
   addFormats(ajv);
   for (const schema of options.schemas) ajv.addSchema(schema);
-  server.setValidatorCompiler<AnySchema>(({ schema }) => ajv.compile(schema));
+  server.setValidatorCompiler<AnySchema>(({ schema }) => lazyValidator(ajv, schema));
   server.setSerializerCompiler<AnySchema>(({ schema }) => {
-    const validate = ajv.compile(schema);
+    const validate = lazyValidator(ajv, schema);
     return (input: unknown): string => {
       const text = responseText(input, encodeJson, maximum);
       let json: unknown;

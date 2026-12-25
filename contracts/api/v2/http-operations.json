@@ -334,6 +334,17 @@
     "implementation": "implemented"
   },
   {
+    "name": "deleteSuite",
+    "method": "DELETE",
+    "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}",
+    "response": "DeletionReceipt",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "SuiteParams",
+    "request": "DeleteSuiteRequest",
+    "implementation": "implemented"
+  },
+  {
     "name": "listSuiteRevisions",
     "method": "GET",
     "path": "/api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/revisions",

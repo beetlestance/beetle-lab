@@ -19,8 +19,8 @@ Lab shows what differs before anything is saved:
 A result is offered only when it resolves, in every environment, to what that copy ran. Save it as a new revision of the
 first suite or as a new suite. If the first suite was edited meanwhile, the save is refused: combine again.
 
-The other suites and their run history stay as they are; rename or move the copies you no longer need. Before you
-combine:
+The other suites and their run history stay as they are; a copy that has no runs and no script exports
+left can be deleted on its own page. Before you combine:
 
 - Each environment needs the secrets its copy uses, under the same names and pointing where the copy's did.
 - Input files that differ between copies need to be uploaded under different names.

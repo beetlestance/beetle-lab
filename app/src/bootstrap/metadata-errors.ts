@@ -31,6 +31,7 @@ const codes = {
   organization_slug_conflict: 'conflict',
   workspace_name_conflict: 'conflict',
   suite_name_conflict: 'conflict',
+  suite_not_empty: 'conflict',
   folder_depth: 'invalid_value',
   suite_input_total: 'invalid_value',
   suite_too_large: 'invalid_value',
@@ -63,6 +64,7 @@ const reasons = {
   organization_has_active_workspaces: 'active',
   namespace_unfinished: 'unfinished',
   namespace_not_empty: 'not_empty',
+  suite_not_empty: 'not_empty',
   run_pinned: 'pinned',
   cleanup_in_progress: 'cleanup_in_progress',
 } as const satisfies Partial<Record<ErrorCode, NonNullable<ApiError['reason']>>>;
@@ -107,6 +109,7 @@ const fieldIssues = [
   'personal_agent_limit',
   'personal_agent_total',
   'suite_name_conflict',
+  'suite_not_empty',
   'organization_slug_conflict',
   'workspace_name_conflict',
   'environment_changed',

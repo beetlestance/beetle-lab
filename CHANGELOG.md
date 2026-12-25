@@ -2,6 +2,29 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.19.0 — 2026-12-25
+
+### Upgrading from 3.18.0
+
+- The metadata schema changes to 75. Let every run and export finish, or cancel them, before you upgrade.
+- A script that changes which protected environments a service account may run must also send
+  `expectedProtectedEnvironmentIds`, the list it last read.
+
+### Added
+
+- **Delete** on a suite's page removes one suite and its revisions, after you type its name. A suite that still has
+  runs or script exports is refused, so no result loses what it was made from. Input files stay. Access tokens cannot
+  delete a suite.
+- The audit list says why Lab cancelled a protected run whose service account lost its permission
+  (`run.protected_cancel`), and names each protected environment an account had when it is deleted.
+
+### Fixed
+
+- The backend starts faster. It prepared the checks of every API operation at once, the longest single pause of a
+  start, and answered nothing meanwhile; each is now prepared when it is first used.
+- Saving **Protected runs** from a window opened before somebody else changed the list no longer brings a removed
+  environment back. It says that the list changed.
+
 ## 3.18.0 — 2026-12-25
 
 ### Upgrading from 3.17.0

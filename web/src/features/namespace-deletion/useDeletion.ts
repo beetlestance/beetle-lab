@@ -5,6 +5,7 @@ import type {
   ApiClientResult,
   Folder,
   Organization,
+  Suite,
   Workspace,
 } from '@beetle/contracts/api';
 import { useApi } from '../../app/api.js';
@@ -12,7 +13,8 @@ import { useApi } from '../../app/api.js';
 export type Target =
   | { kind: 'organization'; entity: Organization }
   | { kind: 'workspace'; entity: Workspace }
-  | { kind: 'folder'; entity: Folder };
+  | { kind: 'folder'; entity: Folder }
+  | { kind: 'suite'; entity: Suite };
 
 export function sendDeletion(api: ApiClient, target: Target, requestId: string): Promise<ApiClientResult<unknown>> {
   const body = { scope: target.entity.scope, expectedVersion: target.entity.version, requestId };
@@ -30,6 +32,15 @@ export function sendDeletion(api: ApiClient, target: Target, requestId: string):
     case 'folder':
       return api.deleteFolder({
         params: { organizationId: target.entity.scope.organizationId, id: target.entity.id },
+        body: { ...body, scope: target.entity.scope },
+      });
+    case 'suite':
+      return api.deleteSuite({
+        params: {
+          organizationId: target.entity.scope.organizationId,
+          workspaceId: target.entity.scope.workspaceId,
+          suiteId: target.entity.id,
+        },
         body: { ...body, scope: target.entity.scope },
       });
   }

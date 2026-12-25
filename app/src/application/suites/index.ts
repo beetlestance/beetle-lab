@@ -1,7 +1,7 @@
 import { checkedSuiteValue, suiteSnapshot } from './query.js';
 export { getSuite, getRevision, listSuites, listRevisions } from './query.js';
 import { encodeJson, jsonNodeCount } from '@beetle/contracts';
-import type { Suite, SuiteRevision } from '@beetle/contracts/api';
+import type { DeleteSuiteRequest, DeletionReceipt, Suite, SuiteRevision } from '@beetle/contracts/api';
 import { SUITE_MAXIMUM_CONFIG_BYTES, SUITE_MAXIMUM_CONFIG_VALUES, validateApi } from '@beetle/contracts/api';
 import { digestMutationIntent } from '../namespaces/index.js';
 import type { IntentDigest } from '../namespaces/index.js';
@@ -32,18 +32,43 @@ export function prepareSuiteCommand(operation: SuiteOperation, digest: IntentDig
   const names = {
     createSuite: 'CreateSuiteRequest',
     patchSuite: 'PatchSuiteRequest',
+    deleteSuite: 'DeleteSuiteRequest',
     createSuiteRevision: 'CreateSuiteRevisionRequest',
   } as const;
   requireRule(validateApi(names[copy.kind], copy.request).ok);
   if (copy.kind === 'createSuiteRevision') requireRule(validateApi('RunTimestamp', copy.savedAt).ok);
   const route =
-    copy.kind === 'patchSuite' ? { id: copy.id } : copy.kind === 'createSuiteRevision' ? { suiteId: copy.suiteId } : {};
+    copy.kind === 'patchSuite' || copy.kind === 'deleteSuite'
+      ? { id: copy.id }
+      : copy.kind === 'createSuiteRevision'
+        ? { suiteId: copy.suiteId }
+        : {};
   return immutableSnapshot({
     ...copy,
     intentDigest: digestMutationIntent({ kind: copy.kind, ...route, request: copy.request }, digest),
   });
 }
-export async function mutateSuite<O extends SuiteOperation>(input: {
+/** Decision 096: the reply must be this deletion's own receipt. */
+export async function deleteSuite(input: {
+  id: string;
+  request: DeleteSuiteRequest;
+  digest: IntentDigest;
+  store: SuiteStore;
+}): Promise<DeletionReceipt> {
+  const { id, request } = input;
+  const command = prepareSuiteCommand({ kind: 'deleteSuite', id, request }, input.digest);
+  const value = checkedSuiteValue('DeletionReceipt', await input.store.execute(suiteSnapshot(command)));
+  requireRule(
+    sameUuid(value.id, id) &&
+      sameScope(value.scope, request.scope) &&
+      sameUuid(value.requestId, request.requestId) &&
+      value.version === request.expectedVersion + 1 &&
+      value.cleanup === 'complete',
+  );
+  return value;
+}
+type SavedOperation = Exclude<SuiteOperation, { kind: 'deleteSuite' }>;
+export async function mutateSuite<O extends SavedOperation>(input: {
   operation: O;
   digest: IntentDigest;
   store: SuiteStore;

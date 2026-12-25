@@ -51,6 +51,16 @@ export function copyFor(target: Target, mode: Mode): Copy {
       refused: `${name} couldn’t be deleted`,
       refusedBody: 'Beetle refused to delete it.',
     };
+  if (target.kind === 'suite')
+    return {
+      title: `Delete ${name}?`,
+      body: 'The suite and every saved revision are removed for good. Input files stay in the workspace. A suite that still has runs or script exports is refused. You cannot undo this.',
+      cancel: 'Cancel',
+      action: 'Delete suite',
+      refused: `${name} can’t be deleted`,
+      refusedBody:
+        'It still has runs or script exports, which show what they were made from. Runs can be deleted, or are removed by the workspace’s retention; script exports are kept, so a suite that was exported stays.',
+    };
   return {
     title: `Delete ${name}?`,
     body: 'Only an empty folder can be deleted. Deleting never removes suites or inputs for you.',

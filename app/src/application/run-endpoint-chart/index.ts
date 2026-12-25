@@ -18,7 +18,7 @@ export interface RunEndpointChartOptions {
 }
 
 /**
- * Every endpoint over a recorded run (docs/plans/active/endpoint-chart.md), rebuilt by the chart worker
+ * Every endpoint over a recorded run (decision 091), rebuilt by the chart worker
  * from the metric archive while it is kept. Each way it can be missing is its own state.
  */
 export async function runEndpointChart(

@@ -1,7 +1,7 @@
 # Environments
 
-One suite runs in several environments ([decision 087](../../decisions.md#087-environments)). The plan is
-[environments](../../plans/active/environments.md); this page is what the code does.
+One suite runs in several environments ([decision 087](../../decisions.md#087-environments)).
+A suite is written once with variables such as `${CATALOG_URL}`, and each environment gives them values.
 
 ## Records
 
@@ -109,14 +109,17 @@ local values and cannot change a protected environment.
 
 [Decision 094](../../decisions.md#094-protected-runs-by-a-service-account). `PATCH` of a service account takes
 `protectedEnvironmentIds` (at most 32), in a browser session by an Owner or Admin only; each one added must be a current
-protected environment. A provider token of that account may then preview and `createRun` there, with `expectedDigest`,
+protected environment. The list is replaced whole, so the request also names the one it was made from
+(`expectedProtectedEnvironmentIds`): left out is `invalid_value`, no longer current is `conflict`. A provider token of that account may then preview and `createRun` there, with `expectedDigest`,
 its workspace grant, `adminsOnly`, the limits, the prod-address rule and no personal agent. The storage worker checks
 registration, enablement and the list in the run's transaction. When the queued run is claimed it asks again, with the
 Member grant on the run's workspace and the environment's current `adminsOnly`, and a lost permission cancels the run. Removing an environment from the list cancels the account's unfinished runs there; disabling
 or deleting the account cancels those in protected or listed environments, and removing or lowering its workspace grant
 those in that workspace. One unfinished run started by service
 accounts per protected environment: another is `conflict`. Each start is audited as `run.protected_start` in the same
-transaction, each list change as `service_account.environment_add` or `_remove`. Retry stays a browser operation.
+transaction, each list change as `service_account.environment_add` or `_remove` (deleting the account removes each
+listed one), and each cancellation above once as `run.protected_cancel`, by the system, with the reason, account and
+environment. Retry stays a browser operation.
 
 ## Checks on every run
 

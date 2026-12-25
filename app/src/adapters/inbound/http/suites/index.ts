@@ -2,7 +2,14 @@ import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import type { SuiteEnvironments, WorkspaceScope } from '@beetle/contracts/api';
 import { partIssues } from '../../../../domain/environments/index.js';
 import type { SuiteStore, SuiteReader } from '../../../../ports/suites.js';
-import { mutateSuite, getSuite, getRevision, listSuites, listRevisions } from '../../../../application/suites/index.js';
+import {
+  deleteSuite,
+  mutateSuite,
+  getSuite,
+  getRevision,
+  listSuites,
+  listRevisions,
+} from '../../../../application/suites/index.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import { registerApiOperation } from '../api-route.js';
 import { InvalidFields } from '../api-errors.js';
@@ -64,6 +71,14 @@ export function registerSuiteRoutes(server: FastifyInstance, options: Options): 
     registerApiOperation(scoped, 'patchSuite', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');
       return mutateSuite({ operation: { kind: 'patchSuite', id: params.suiteId, request: body }, ...options });
+    });
+    registerApiOperation(scoped, 'deleteSuite', async ({ params, body, note }) => {
+      requireRule(sameScope(scope(params), body.scope), 'not_found');
+      // Read first: the audit row can only name the suite while it exists. A replay finds none and still answers.
+      const suite = await getSuite({ scope: body.scope, id: params.suiteId }, options.reader).catch(() => undefined);
+      const receipt = await deleteSuite({ id: params.suiteId, request: body, ...options });
+      if (suite) note?.(suite.name);
+      return receipt;
     });
     registerApiOperation(scoped, 'createSuiteRevision', ({ params, body }) => {
       requireRule(sameScope(scope(params), body.scope), 'not_found');

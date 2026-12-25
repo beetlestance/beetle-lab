@@ -70,9 +70,13 @@ function ChoiceRow({ choice, ticked, toggle }: { choice: Choice; ticked: boolean
 export function ProtectedRuns({ account, onClose }: { account: ServiceAccount; onClose: () => void }) {
   const api = useApi();
   const toast = useToast();
-  const action = useAccessAction([queryKeys.serviceAccounts]);
-  const [ticked, setTicked] = useState<readonly string[]>(account.protectedEnvironmentIds);
-  const { choices, loading, failed } = useChoices(account.protectedEnvironmentIds);
+  const action = useAccessAction([queryKeys.serviceAccounts], {
+    conflict: 'The list changed since this window opened, so nothing was saved. Close it and open it again.',
+  });
+  // The list this dialog was opened with: the account may be read again while it is open.
+  const [opened] = useState<readonly string[]>(account.protectedEnvironmentIds);
+  const [ticked, setTicked] = useState<readonly string[]>(opened);
+  const { choices, loading, failed } = useChoices(opened);
   const toggle = (id: string) =>
     setTicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   const save = () =>
@@ -80,7 +84,7 @@ export function ProtectedRuns({ account, onClose }: { account: ServiceAccount; o
       .run(() =>
         api.patchServiceAccount({
           params: { serviceAccountId: account.id },
-          body: { protectedEnvironmentIds: [...ticked] },
+          body: { protectedEnvironmentIds: [...ticked], expectedProtectedEnvironmentIds: [...opened] },
         }),
       )
       .then((done) => {

@@ -191,6 +191,7 @@ const REFUSED_OPERATIONS: ReadonlySet<string> = new Set([
   'createFolder',
   'patchFolder',
   'deleteFolder',
+  'deleteSuite',
   'patchInput',
   'deleteInput',
   'retryRun',

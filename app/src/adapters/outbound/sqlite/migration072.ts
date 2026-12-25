@@ -1,5 +1,5 @@
 /**
- * Environments (plan `docs/plans/active/environments.md`, step 1): an organization's environments with their immutable
+ * Environments (decision 087): an organization's environments with their immutable
  * versions, the values a workspace and a person add to them, a suite revision's environment part, and the environment
  * a run or export was made for. Everything that exists stays as it was: every new column is NULL. Metadata migration
  * 072.

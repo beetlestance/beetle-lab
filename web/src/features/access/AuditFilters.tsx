@@ -19,6 +19,7 @@ const STORE_ACTIONS = [
   'grant.put',
   'owner.claim',
   'owner.transfer',
+  'run.protected_cancel',
   'run.protected_start',
   'service_account.create',
   'service_account.delete',

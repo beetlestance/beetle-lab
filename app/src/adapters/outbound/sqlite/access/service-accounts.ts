@@ -76,7 +76,21 @@ export function createServiceAccount(
   );
   return account(db, id)!;
 }
-type AccountChange = { name?: string; description?: string; disabled?: boolean; protectedEnvironmentIds?: string[] };
+type AccountChange = {
+  name?: string;
+  description?: string;
+  disabled?: boolean;
+  protectedEnvironmentIds?: string[];
+  expectedProtectedEnvironmentIds?: string[];
+};
+const lowered = (ids: readonly string[]): string[] => [...new Set(ids.map((id) => id.toLowerCase()))].sort();
+/** The list is replaced whole, so a save must name the one it was made from: an old dialog brings nothing back. */
+function listRefusal(db: SqlConnection, id: string, change: AccountChange): Refused['refused'] | null {
+  if (!change.expectedProtectedEnvironmentIds) return 'invalid';
+  const expected = lowered(change.expectedProtectedEnvironmentIds);
+  if (expected.join() !== lowered(accountEnvironments(db, id)).join()) return 'conflict';
+  return mayList(db, id, lowered(change.protectedEnvironmentIds!)) ? null : 'invalid';
+}
 /** Why a change is refused; decided before anything is written, since a refusal does not roll back. */
 function patchRefusal(
   db: SqlConnection,
@@ -85,17 +99,10 @@ function patchRefusal(
   change: AccountChange,
 ): Refused['refused'] | null {
   if (taken(db, change.name ?? current.name, null, null, current.id)) return 'conflict';
-  const ids = change.protectedEnvironmentIds;
-  if (!ids) return null;
+  if (!change.protectedEnvironmentIds) return change.expectedProtectedEnvironmentIds ? 'invalid' : null;
   // Decision 094: what a machine may run is chosen in a browser session, never by a bearer.
   if (actor.via !== 'session' && actor.via !== 'local') return 'forbidden';
-  return mayList(
-    db,
-    current.id,
-    ids.map((id) => id.toLowerCase()),
-  )
-    ? null
-    : 'invalid';
+  return listRefusal(db, current.id, change);
 }
 export function patchServiceAccount(
   db: SqlConnection,
@@ -110,8 +117,8 @@ export function patchServiceAccount(
   const refusal = patchRefusal(db, actor, current, change);
   if (refusal) return refuse(refusal);
   writeAccount(db, actor, current, change, now);
-  const ids = change.protectedEnvironmentIds?.map((value) => value.toLowerCase());
-  if (ids) setAccountEnvironments(db, actor, current.id, [...new Set(ids)], now);
+  const ids = change.protectedEnvironmentIds;
+  if (ids) setAccountEnvironments(db, actor, current.id, lowered(ids), now);
   return account(db, id)!;
 }
 function writeAccount(
@@ -146,7 +153,7 @@ export function deleteServiceAccount(db: SqlConnection, actor: Actor, id: string
   if (!requireAdmin(db, actor)) return refuse('forbidden');
   const current = account(db, id);
   if (!current) return refuse('not_found');
-  db.prepare('DELETE FROM access_service_account_environments WHERE service_account_id=?').run(current.id);
+  setAccountEnvironments(db, actor, current.id, [], now);
   db.prepare("DELETE FROM access_grants WHERE principal_kind='service_account' AND principal_id=?").run(id);
   db.prepare('DELETE FROM access_service_accounts WHERE id=?').run(id);
   audit(

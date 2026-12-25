@@ -192,7 +192,14 @@ export interface AccessStore {
   patchServiceAccount(
     actor: Actor,
     id: string,
-    change: { name?: string; description?: string; disabled?: boolean; protectedEnvironmentIds?: string[] },
+    change: {
+      name?: string;
+      description?: string;
+      disabled?: boolean;
+      protectedEnvironmentIds?: string[];
+      /** The list the change was made from; required with a new one, and `conflict` when it is no longer that. */
+      expectedProtectedEnvironmentIds?: string[];
+    },
     now: string,
   ): Promise<ServiceAccountRow | Refused>;
   deleteServiceAccount(actor: Actor, id: string, now: string): Promise<{ done: true } | Refused>;

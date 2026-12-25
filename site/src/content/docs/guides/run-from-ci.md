@@ -110,4 +110,5 @@ Find `ENVIRONMENT` with `GET $WS/environments`, and the other IDs as in
   `requestId`.
 - **No retry.** A service account starts a new run; only people retry one.
 - **A record.** **Settings > Audit** names the account, environment, suite, revision, digest and agent choice of every
-  protected run it starts (`run.protected_start`).
+  protected run it starts (`run.protected_start`). When Lab cancels one because the account lost its permission, the
+  row says why (`run.protected_cancel`).
