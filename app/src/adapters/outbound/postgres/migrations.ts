@@ -1,5 +1,6 @@
 import { environmentSecretStepSql } from './steps/step073.js';
 import { accountEnvironmentStepSql } from './steps/step074.js';
+import { suiteDeletionStepSql } from './steps/step075.js';
 import { POSTGRES_BASELINE_SCHEMA_VERSION } from './baseline/index.js';
 import type { PostgresConnection } from './connection.js';
 import { setAsideClearancesSql } from './baseline/set-asides.js';
@@ -93,6 +94,8 @@ export const postgresMigrations: readonly PostgresMigration[] = [
   { to: 73, sql: environmentSecretStepSql },
   // SQLite migration 074: the protected environments a service account may run (decision 094).
   { to: 74, sql: accountEnvironmentStepSql },
+  // SQLite migration 075: deleting one suite (decision 096).
+  { to: 75, sql: suiteDeletionStepSql },
 ];
 
 export class PostgresMigrationError extends Error {

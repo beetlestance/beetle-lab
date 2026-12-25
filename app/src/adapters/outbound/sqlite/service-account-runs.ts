@@ -8,7 +8,7 @@ import { isProtected } from '../../../domain/environments/index.js';
 import type { EnvironmentSettings } from '../../../domain/environments/index.js';
 import { actingServiceAccount } from './access/attribution.js';
 import { accountMayRun } from './access/environments.js';
-import { audit } from './access/common.js';
+import { audit, SYSTEM } from './access/common.js';
 import type { SqlConnection } from './connection.js';
 import { Entities } from './entities.js';
 import { StorageError } from './protocol.js';
@@ -33,23 +33,36 @@ function protectedThenOrNow(db: SqlConnection, environmentId: string, version: u
   return rows.some((row) => isProtected(JSON.parse(row.document_json as string) as EnvironmentSettings));
 }
 
-/** What a new start would ask too: the list, the Member role on the run's workspace, and no `adminsOnly` as it is now. */
-function mayStillRun(db: SqlConnection, accountId: string, environmentId: string, workspaceId: string): boolean {
-  if (!accountMayRun(db, accountId, environmentId)) return false;
+/**
+ * What a new start would ask too: the list, the Member role on the run's workspace, and no `adminsOnly` as it is now.
+ * Returns why it would be refused, or null.
+ */
+function lostPermission(
+  db: SqlConnection,
+  accountId: string,
+  environmentId: string,
+  workspaceId: string,
+): string | null {
+  const account = db.prepare('SELECT disabled FROM access_service_accounts WHERE id=?').get(accountId);
+  if (!account) return 'the service account was deleted';
+  if (Number(account.disabled) !== 0) return 'the service account is disabled';
+  if (!accountMayRun(db, accountId, environmentId)) return 'the environment is no longer allowed for the account';
   const granted = db
     .prepare(
       `SELECT 1 AS granted FROM access_grants
        WHERE principal_kind='service_account' AND principal_id=? AND workspace_id=? AND role='member'`,
     )
     .get(accountId, workspaceId.toLowerCase());
-  if (!granted) return false;
+  if (!granted) return 'the account no longer has the Member role in the workspace';
   const current = db
     .prepare(
       `SELECT v.document_json FROM environments e
        JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version WHERE e.id=?`,
     )
     .get(environmentId);
-  return !!current && !(JSON.parse(current.document_json as string) as EnvironmentSettings).adminsOnly;
+  if (!current) return 'the environment cannot be read';
+  const { adminsOnly } = JSON.parse(current.document_json as string) as EnvironmentSettings;
+  return adminsOnly ? 'the environment is now for admins only' : null;
 }
 
 interface RunAt {
@@ -57,12 +70,17 @@ interface RunAt {
   readonly workspaceId: string;
   readonly runId: string;
 }
-/** The request a signed-in person's cancel makes: a run no agent has ends at once, another is asked to stop. */
-function cancel(db: SqlConnection, run: RunAt): void {
+/**
+ * The request a signed-in person's cancel makes: a run no agent has ends at once, another is asked to stop.
+ * True when it changed the run, so asking again for the same run is not audited twice.
+ */
+function cancel(db: SqlConnection, run: RunAt): boolean {
   const reads = new RunReads(db, new Suites(db, new Entities(db), () => 'Administrator'));
   const scope = { kind: 'workspace' as const, organizationId: run.organizationId, workspaceId: run.workspaceId };
+  const before = reads.get({ scope, id: run.runId }).version;
   const request = { scope, requestId: randomUUID() };
   new RunCancellations(db, reads).cancel({ kind: 'cancelRun', id: run.runId, request, intentDigest: '' });
+  return reads.get({ scope, id: run.runId }).version !== before;
 }
 
 /**
@@ -77,9 +95,15 @@ export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boole
     .get(run.runId);
   const environmentId = row?.environment_id;
   if (typeof environmentId !== 'string') return false;
-  if (mayStillRun(db, row!.principal_id as string, environmentId, run.workspaceId)) return false;
+  const accountId = row!.principal_id as string;
+  const reason = lostPermission(db, accountId, environmentId, run.workspaceId);
+  if (reason === null) return false;
   if (!protectedThenOrNow(db, environmentId, row!.environment_version)) return false;
-  cancel(db, run);
+  if (cancel(db, run)) {
+    const detail = `${reason}; account ${accountId} environment ${environmentId}`;
+    const target = { targetKind: 'run', targetId: run.runId, workspaceId: run.workspaceId };
+    audit(db, SYSTEM, { action: 'run.protected_cancel', ...target, detail }, new Date().toISOString());
+  }
   return true;
 }
 

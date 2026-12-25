@@ -797,7 +797,8 @@ saved the revision.** What is decided instead is which machine may send traffic 
   cancels its unfinished protected runs, and losing the Member role on a workspace cancels those in that workspace. A
   queued run whose environment became `adminsOnly` is cancelled when it is claimed.
 - At most one unfinished run started by service accounts per protected environment. People are not limited.
-- Starting such a run, and changing a list, write audit rows in the same transaction.
+- Starting such a run, cancelling one that lost its permission, and changing a list write audit rows in the same
+  transaction. A change of the list names the list it was made from, so an old page cannot bring an environment back.
 - Metadata schema 74.
 
 Accepted risk: anyone who can edit suites, an agent with an edit token included, decides what an allowed pipeline sends
@@ -823,3 +824,18 @@ plan turns the copies into one.
 
 Not chosen: saving and archiving the copies in one operation, merging run history into the combined suite, combining
 into a suite that already has environments, and weakening the proof to accept copies that merely look alike.
+
+## 096. Deleting one suite
+
+Amends 095 (25 December 2026). Combining copies leaves the old ones, and only a whole workspace could be removed.
+
+- A Member deletes one suite in the browser after typing its name. No token may, as with folders and input files.
+- A suite that any run or script export refers to is refused. A run shows what it was made from, so deleting a suite
+  never removes or empties a result. Delete the runs first, or let retention do it.
+- Revisions stay immutable. A permanent row of `suite_deletions`, written first in the same transaction, is what lets a
+  suite's revisions, run counts and input pins go; every other suite's stay fixed by the same triggers.
+- Input files stay in the workspace.
+- Metadata schema 75.
+
+Not chosen: archiving a suite, deleting its runs with it, and removing its exports. Exports have no removal yet, so a
+suite that was exported cannot be deleted.

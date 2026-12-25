@@ -223,18 +223,19 @@ export type PreviewFile = FromSchema<typeof S42.PreviewFile>; export type Previe
 export type PreviewSecret = FromSchema<typeof S42.PreviewSecret>; export type RunPreview = FromSchema<typeof S42.RunPreview>;
 export type SuiteGroup = FromSchema<typeof S43.SuiteGroup>; export type SuiteLatestRun = FromSchema<typeof S43.SuiteLatestRun>;
 export type SuiteListSummary = FromSchema<typeof S43.SuiteListSummary>; export type CreateSuiteRequest = FromSchema<typeof S44.CreateSuiteRequest>;
-export type PatchSuiteRequest = FromSchema<typeof S44.PatchSuiteRequest>; export type CreateSuiteRevisionRequest = FromSchema<typeof S44.CreateSuiteRevisionRequest>;
-export type SuiteListQuery = FromSchema<typeof S44.SuiteListQuery>; export type SuiteMetadataChanges = FromSchema<typeof S44.SuiteMetadataChanges>;
-export type Suite = FromSchema<typeof S45.Suite>; export type SuiteRevisionSummary = FromSchema<typeof S45.SuiteRevisionSummary>;
-export type SuiteRevision = FromSchema<typeof S45.SuiteRevision>; export type SuitePage = FromSchema<typeof S45.SuitePage>;
-export type SuiteRevisionPage = FromSchema<typeof S45.SuiteRevisionPage>; export type SuiteDescription = FromSchema<typeof S45.SuiteDescription>;
-export type RevisionMessage = FromSchema<typeof S45.RevisionMessage>; export type UpgradeRelease = FromSchema<typeof S46.UpgradeRelease>;
-export type UpgradeReleases = FromSchema<typeof S46.UpgradeReleases>; export type UnfinishedWork = FromSchema<typeof S46.UnfinishedWork>;
-export type UpgradeBackup = FromSchema<typeof S46.UpgradeBackup>; export type UpgradeSpaceCheck = FromSchema<typeof S46.UpgradeSpaceCheck>;
-export type UpgradeMetadataCheck = FromSchema<typeof S46.UpgradeMetadataCheck>; export type UpgradePreChecks = FromSchema<typeof S46.UpgradePreChecks>;
-export type UpgradeHealth = FromSchema<typeof S46.UpgradeHealth>; export type UpgradeHostRecord = FromSchema<typeof S46.UpgradeHostRecord>;
-export type UpgradeHostFailure = FromSchema<typeof S46.UpgradeHostFailure>; export type UpgradeDrainRequest = FromSchema<typeof S46.UpgradeDrainRequest>;
-export type UpgradeActivationRequest = FromSchema<typeof S46.UpgradeActivationRequest>; export type UpgradeStatus = FromSchema<typeof S46.UpgradeStatus>;
+export type PatchSuiteRequest = FromSchema<typeof S44.PatchSuiteRequest>; export type DeleteSuiteRequest = FromSchema<typeof S44.DeleteSuiteRequest>;
+export type CreateSuiteRevisionRequest = FromSchema<typeof S44.CreateSuiteRevisionRequest>; export type SuiteListQuery = FromSchema<typeof S44.SuiteListQuery>;
+export type SuiteMetadataChanges = FromSchema<typeof S44.SuiteMetadataChanges>; export type Suite = FromSchema<typeof S45.Suite>;
+export type SuiteRevisionSummary = FromSchema<typeof S45.SuiteRevisionSummary>; export type SuiteRevision = FromSchema<typeof S45.SuiteRevision>;
+export type SuitePage = FromSchema<typeof S45.SuitePage>; export type SuiteRevisionPage = FromSchema<typeof S45.SuiteRevisionPage>;
+export type SuiteDescription = FromSchema<typeof S45.SuiteDescription>; export type RevisionMessage = FromSchema<typeof S45.RevisionMessage>;
+export type UpgradeRelease = FromSchema<typeof S46.UpgradeRelease>; export type UpgradeReleases = FromSchema<typeof S46.UpgradeReleases>;
+export type UnfinishedWork = FromSchema<typeof S46.UnfinishedWork>; export type UpgradeBackup = FromSchema<typeof S46.UpgradeBackup>;
+export type UpgradeSpaceCheck = FromSchema<typeof S46.UpgradeSpaceCheck>; export type UpgradeMetadataCheck = FromSchema<typeof S46.UpgradeMetadataCheck>;
+export type UpgradePreChecks = FromSchema<typeof S46.UpgradePreChecks>; export type UpgradeHealth = FromSchema<typeof S46.UpgradeHealth>;
+export type UpgradeHostRecord = FromSchema<typeof S46.UpgradeHostRecord>; export type UpgradeHostFailure = FromSchema<typeof S46.UpgradeHostFailure>;
+export type UpgradeDrainRequest = FromSchema<typeof S46.UpgradeDrainRequest>; export type UpgradeActivationRequest = FromSchema<typeof S46.UpgradeActivationRequest>;
+export type UpgradeStatus = FromSchema<typeof S46.UpgradeStatus>;
 export interface ApiTypes {
   AccessToken: AccessToken; AccessTokenList: AccessTokenList; CreateAccessTokenRequest: CreateAccessTokenRequest; AccessTokenGrant: AccessTokenGrant; OAuthRequestRef: OAuthRequestRef; OAuthRequestView: OAuthRequestView; OAuthDecisionRequest: OAuthDecisionRequest; OAuthDecision: OAuthDecision; AuditEntry: AuditEntry; AuditQuery: AuditQuery; AuditPage: AuditPage; AccessTokenParams: AccessTokenParams;
   AccessReceipt: AccessReceipt; EmptyRequest: EmptyRequest; AccessRole: AccessRole; InstallationRole: InstallationRole; PrincipalKind: PrincipalKind; TokenPermissions: TokenPermissions; AccessVia: AccessVia; AccessGrant: AccessGrant; AccessMe: AccessMe; AccessUser: AccessUser; AccessUserList: AccessUserList; PatchAccessUserRequest: PatchAccessUserRequest;
@@ -265,7 +266,7 @@ export interface ApiTypes {
   PoolCapacity: PoolCapacity; RetentionPolicy: RetentionPolicy; AdministratorName: AdministratorName; InstallationValues: InstallationValues; NumericEffectiveLeaf: NumericEffectiveLeaf; EffectiveBudget: EffectiveBudget; EffectiveSettings: EffectiveSettings; InstallationSettings: InstallationSettings; OrganizationSettings: OrganizationSettings; WorkspaceSettings: WorkspaceSettings; PatchInstallationSettingsRequest: PatchInstallationSettingsRequest; PatchOrganizationSettingsRequest: PatchOrganizationSettingsRequest;
   PatchWorkspaceSettingsRequest: PatchWorkspaceSettingsRequest; CombineSource: CombineSource; CombineSuitesRequest: CombineSuitesRequest; CombinedSource: CombinedSource; CombineProposal: CombineProposal; CombineValue: CombineValue; CombineDifference: CombineDifference; CombineFile: CombineFile; CombineProblem: CombineProblem; SuiteCombination: SuiteCombination; SuiteEnvironment: SuiteEnvironment; SuiteOnly: SuiteOnly;
   SuiteFile: SuiteFile; SuiteEnvironments: SuiteEnvironments; RunEnvironment: RunEnvironment; ExportEnvironment: ExportEnvironment; RunValue: RunValue; RunProblem: RunProblem; RunConfig: RunConfig; PreviewRunRequest: PreviewRunRequest; PreviewFile: PreviewFile; PreviewRequest: PreviewRequest; PreviewSecret: PreviewSecret; RunPreview: RunPreview;
-  SuiteGroup: SuiteGroup; SuiteLatestRun: SuiteLatestRun; SuiteListSummary: SuiteListSummary; CreateSuiteRequest: CreateSuiteRequest; PatchSuiteRequest: PatchSuiteRequest; CreateSuiteRevisionRequest: CreateSuiteRevisionRequest; SuiteListQuery: SuiteListQuery; SuiteMetadataChanges: SuiteMetadataChanges; Suite: Suite; SuiteRevisionSummary: SuiteRevisionSummary; SuiteRevision: SuiteRevision; SuitePage: SuitePage;
-  SuiteRevisionPage: SuiteRevisionPage; SuiteDescription: SuiteDescription; RevisionMessage: RevisionMessage; UpgradeRelease: UpgradeRelease; UpgradeReleases: UpgradeReleases; UnfinishedWork: UnfinishedWork; UpgradeBackup: UpgradeBackup; UpgradeSpaceCheck: UpgradeSpaceCheck; UpgradeMetadataCheck: UpgradeMetadataCheck; UpgradePreChecks: UpgradePreChecks; UpgradeHealth: UpgradeHealth; UpgradeHostRecord: UpgradeHostRecord;
-  UpgradeHostFailure: UpgradeHostFailure; UpgradeDrainRequest: UpgradeDrainRequest; UpgradeActivationRequest: UpgradeActivationRequest; UpgradeStatus: UpgradeStatus;
+  SuiteGroup: SuiteGroup; SuiteLatestRun: SuiteLatestRun; SuiteListSummary: SuiteListSummary; CreateSuiteRequest: CreateSuiteRequest; PatchSuiteRequest: PatchSuiteRequest; DeleteSuiteRequest: DeleteSuiteRequest; CreateSuiteRevisionRequest: CreateSuiteRevisionRequest; SuiteListQuery: SuiteListQuery; SuiteMetadataChanges: SuiteMetadataChanges; Suite: Suite; SuiteRevisionSummary: SuiteRevisionSummary; SuiteRevision: SuiteRevision;
+  SuitePage: SuitePage; SuiteRevisionPage: SuiteRevisionPage; SuiteDescription: SuiteDescription; RevisionMessage: RevisionMessage; UpgradeRelease: UpgradeRelease; UpgradeReleases: UpgradeReleases; UnfinishedWork: UnfinishedWork; UpgradeBackup: UpgradeBackup; UpgradeSpaceCheck: UpgradeSpaceCheck; UpgradeMetadataCheck: UpgradeMetadataCheck; UpgradePreChecks: UpgradePreChecks; UpgradeHealth: UpgradeHealth;
+  UpgradeHostRecord: UpgradeHostRecord; UpgradeHostFailure: UpgradeHostFailure; UpgradeDrainRequest: UpgradeDrainRequest; UpgradeActivationRequest: UpgradeActivationRequest; UpgradeStatus: UpgradeStatus;
 }

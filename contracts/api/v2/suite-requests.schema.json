@@ -66,6 +66,27 @@
       "additionalProperties": false,
       "minProperties": 4
     },
+    "DeleteSuiteRequest": {
+      "description": "Decision 096. Refused with reason not_empty while a run or a script export refers to the suite.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/WorkspaceScope"
+        },
+        "requestId": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
+        },
+        "expectedVersion": {
+          "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Version"
+        }
+      },
+      "required": [
+        "scope",
+        "requestId",
+        "expectedVersion"
+      ],
+      "additionalProperties": false
+    },
     "CreateSuiteRevisionRequest": {
       "type": "object",
       "properties": {"environments": {"description": "Omitted: keep the current part. Null: remove it.", "anyOf": [{"$ref": "https://beetle-lab.dev/contracts/api/v2/suite-environments#/$defs/SuiteEnvironments"}, {"type": "null"}]}, 

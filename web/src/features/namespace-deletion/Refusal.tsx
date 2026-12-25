@@ -1,4 +1,11 @@
-import type { ApiClientFailure, Folder, NamespaceBlockers, Organization, Workspace } from '@beetle/contracts/api';
+import type {
+  ApiClientFailure,
+  Folder,
+  NamespaceBlockers,
+  Organization,
+  Suite,
+  Workspace,
+} from '@beetle/contracts/api';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../../app/api.js';
 import { routes } from '../../app/routes.js';
@@ -23,7 +30,7 @@ interface Props {
  * bounded list of what blocks it; a conflict without a reason is a stale version.
  */
 /** The reason that explains each kind of refusal; any other conflict is a stale version. */
-const explained = { organization: 'active', workspace: 'unfinished', folder: 'not_empty' } as const;
+const explained = { organization: 'active', workspace: 'unfinished', folder: 'not_empty', suite: 'not_empty' } as const;
 
 export function Refusal({ target, mode, copy, failure, onClose }: Props) {
   const conflict = failure.protocol?.code === 'conflict' ? failure.protocol : undefined;
@@ -54,6 +61,8 @@ function Blocked({
       return <WorkspaceBlocked workspace={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
     case 'folder':
       return <FolderNotEmpty folder={target.entity} copy={copy} blockers={blockers} onClose={onClose} />;
+    case 'suite':
+      return <SuiteInUse suite={target.entity} copy={copy} onClose={onClose} />;
   }
 }
 
@@ -134,6 +143,28 @@ function WorkspaceBlocked({
     >
       {blockers ? <WorkspaceWork workspace={workspace} blockers={blockers} /> : <Unlisted />}
     </Dialog>
+  );
+}
+
+function SuiteInUse({ suite, copy, onClose }: { suite: Suite; copy: Copy; onClose: () => void }) {
+  const { organizationId, workspaceId } = suite.scope;
+  return (
+    <Dialog
+      title={copy.refused}
+      role="alertdialog"
+      description={copy.refusedBody}
+      onClose={onClose}
+      actions={
+        <>
+          <Button variant="text" onClick={onClose}>
+            Close
+          </Button>
+          <Link className={buttonClass()} to={routes.runs(organizationId, workspaceId)} onClick={onClose}>
+            Open runs
+          </Link>
+        </>
+      }
+    />
   );
 }
 

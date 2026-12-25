@@ -10,7 +10,13 @@ import type { SqlConnection } from './connection.js';
 import { writeNameGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import { k6ConfigSchema } from '../execution-profiles/index.js';
-import type { Suite, SuiteRevision, WorkspaceScope, SuiteMetadataChanges } from '@beetle/contracts/api';
+import type {
+  DeletionReceipt,
+  Suite,
+  SuiteRevision,
+  WorkspaceScope,
+  SuiteMetadataChanges,
+} from '@beetle/contracts/api';
 import type { SuiteCommand, SuiteKey } from '../../../ports/suites.js';
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
 import { inputManifest, revisionDigest as digestOf } from '../../../domain/suites/index.js';
@@ -19,6 +25,7 @@ import { addressWarnings, revisionPart } from './suite-environments.js';
 import type { CheckedPart } from './suite-environments.js';
 import { requireRule, normalizedName, foldedName, nextVersion } from '../../../domain/namespaces/index.js';
 import type { Entities } from './entities.js';
+import { removeSuite } from './suite-deletion.js';
 import { lower, sha256 } from './input.js';
 
 export { normalizedScope } from './input-values.js';
@@ -61,8 +68,15 @@ export class Suites {
     // Intake reads copy the content only and never return the revision.
     return count === 'omit' ? revision : attributedOne(this.db, 'revision', revision, 'savedBy');
   }
-  change(command: SuiteCommand): Suite | SuiteRevision {
+  change(command: SuiteCommand): Suite | SuiteRevision | DeletionReceipt {
     if (command.kind === 'createSuiteRevision') return this.append(command);
+    if (command.kind === 'deleteSuite') {
+      const suite = this.getSuite({ scope: normalizedScope(command.request.scope), id: command.id });
+      return removeSuite(this.db, suite, command);
+    }
+    return this.save(command);
+  }
+  private save(command: Extract<SuiteCommand, { kind: 'createSuite' | 'patchSuite' }>): Suite {
     const scope = normalizedScope(command.request.scope);
     const workspace = this.workspace(scope);
     const previous = command.kind === 'patchSuite' ? this.getSuite({ scope, id: command.id }) : undefined;

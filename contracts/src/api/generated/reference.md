@@ -37,6 +37,7 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites | implemented | WorkspaceParams | none | CreateSuiteRequest | 201 | Suite |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId} | implemented | SuiteParams | none | none | 200 | Suite |
 | PATCH | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId} | implemented | SuiteParams | none | PatchSuiteRequest | 200 | Suite |
+| DELETE | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId} | implemented | SuiteParams | none | DeleteSuiteRequest | 200 | DeletionReceipt |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/revisions | implemented | SuiteParams | PageQuery | none | 200 | SuiteRevisionPage |
 | POST | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/suites/{suiteId}/revisions | implemented | SuiteParams | none | CreateSuiteRevisionRequest | 201 | SuiteRevision |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/revisions/{revisionId} | implemented | SuiteRevisionParams | none | none | 200 | SuiteRevision |

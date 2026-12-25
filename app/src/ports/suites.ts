@@ -2,6 +2,8 @@ import type {
   CreateSuiteRequest,
   PatchSuiteRequest,
   CreateSuiteRevisionRequest,
+  DeleteSuiteRequest,
+  DeletionReceipt,
   Suite,
   SuiteRevision,
   SuitePage,
@@ -15,6 +17,8 @@ import type {
 export type SuiteOperation =
   | { kind: 'createSuite'; id: string; request: CreateSuiteRequest }
   | { kind: 'patchSuite'; id: string; request: PatchSuiteRequest }
+  /** Decision 096: refused (`suite_not_empty`) while a run or a script export refers to the suite. */
+  | { kind: 'deleteSuite'; id: string; request: DeleteSuiteRequest }
   | {
       kind: 'createSuiteRevision';
       id: string;
@@ -41,7 +45,7 @@ export interface RevisionList extends ScopedPage {
 
 /** One worker transaction owns replay, scope/FK checks, optimistic version, immutable
  * revision insert and suite pointer/version update. Intent excludes allocation IDs
- * on CREATE, includes route suiteId for revisions and route id on PATCH. The full
+ * on CREATE, includes route suiteId for revisions and route id on PATCH and DELETE. The full
  * validated request (including requestId/version) participates in the canonical hash.
  * Use the shared receipt namespace so cross-operation requestId reuse conflicts.
  * Input pins derive from the shared k6 config; exact published scope/hash/size must
@@ -51,7 +55,7 @@ export interface RevisionList extends ScopedPage {
  * part of intent, outside config digest, and never reapplied by receipt replay.
  */
 export interface SuiteStore {
-  execute(command: SuiteCommand): Promise<Suite | SuiteRevision>;
+  execute(command: SuiteCommand): Promise<Suite | SuiteRevision | DeletionReceipt>;
 }
 export interface SuiteReader {
   getSuite(key: SuiteKey): Promise<Suite>;

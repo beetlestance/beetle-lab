@@ -171,7 +171,7 @@ function identityMatches(operation: ApiOperation, input: PreparedInput, reply: O
   };
   if (operation.response === 'DeletionReceipt') {
     return (
-      sameUuid(reply.id, params.id ?? params.workspaceId ?? params.organizationId) &&
+      sameUuid(reply.id, params.id ?? params.suiteId ?? params.workspaceId ?? params.organizationId) &&
       sameUuid(reply.requestId, input.body?.requestId)
     );
   }

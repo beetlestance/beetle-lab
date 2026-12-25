@@ -16,6 +16,18 @@ are in [Public API](public-api.md).
 - Suites read `description: null` when none is set, including every suite that
   existed before migration 031.
 
+## Deleting a suite
+
+- `DELETE /suites/{suiteId}` ([decision 096](../../decisions.md#096-deleting-one-suite)) takes `expectedVersion` and
+  removes the suite, its revisions, their input pins and run counts, its required agent label and the record of who
+  made them, in one transaction. A stale version is `conflict`; the same `requestId` answers with the first receipt.
+- It is refused with `conflict`, reason `not_empty`, while any run or script export, finished or not, refers to the
+  suite. Exports are never removed today, so a suite that was exported stays. Foreign keys are the last guard.
+- The input files stay; one that no other revision uses can then be deleted.
+- `suite_deletions` (metadata schema 75) keeps the ID, scope and last version. The triggers that keep revisions, run
+  counts and pins fixed let go only the rows of a suite with such a row.
+- Members do it in the browser; no token may. The audit row carries the suite's name.
+
 ## Combined revision save
 
 - `createSuiteRevision` optionally accepts a closed, nonempty `metadata` group:

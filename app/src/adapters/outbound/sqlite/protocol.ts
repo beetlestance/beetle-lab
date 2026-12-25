@@ -156,6 +156,7 @@ export const STORAGE_ERROR_CODES = Object.freeze([
   'organization_slug_conflict',
   'workspace_name_conflict',
   'suite_name_conflict',
+  'suite_not_empty',
   'folder_depth',
   'suite_input_total',
   'suite_input_rows',

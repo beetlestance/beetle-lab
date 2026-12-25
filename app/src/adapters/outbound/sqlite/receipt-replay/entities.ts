@@ -1,4 +1,4 @@
-import type { Folder, Organization, Suite, SuiteRevision, Workspace } from '@beetle/contracts/api';
+import type { DeletionReceipt, Folder, Organization, Suite, SuiteRevision, Workspace } from '@beetle/contracts/api';
 import type { InputCommand, InputReceipt, InputRecord } from '../../../../ports/inputs.js';
 import type { NamespaceCommand } from '../../../../ports/namespaces.js';
 import type { SuiteCommand } from '../../../../ports/suites.js';
@@ -21,7 +21,16 @@ export function storedNamespace(command: NamespaceCommand, input: unknown): Orga
   return entity;
 }
 
-export function storedSuite(command: SuiteCommand, input: unknown): Suite | SuiteRevision {
+export function storedSuite(command: SuiteCommand, input: unknown): Suite | SuiteRevision | DeletionReceipt {
+  if (command.kind === 'deleteSuite') {
+    const receipt = storedApi('DeletionReceipt', input);
+    storedRequire(
+      sameScope(receipt.scope, command.request.scope) &&
+        sameUuid(receipt.id, command.id) &&
+        sameUuid(receipt.requestId, command.request.requestId),
+    );
+    return receipt;
+  }
   if (command.kind === 'createSuiteRevision') {
     const revision = storedApi('SuiteRevision', input);
     storedRequire(sameScope(revision.scope, command.request.scope) && sameUuid(revision.suiteId, command.suiteId));

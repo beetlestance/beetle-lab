@@ -1,6 +1,7 @@
 /** Each field issue names one field and the only top-level code it may refine. */
 export const fieldIssues = {
   suite_name_conflict: { code: 'conflict', field: { path: '/metadata/name', code: 'conflict' } },
+  suite_not_empty: { code: 'conflict', message: 'The suite still has runs or script exports, so it cannot be deleted' },
   folder_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },
   organization_slug_conflict: { code: 'conflict', field: { path: '/slug', code: 'conflict' } },
   workspace_name_conflict: { code: 'conflict', field: { path: '/name', code: 'conflict' } },

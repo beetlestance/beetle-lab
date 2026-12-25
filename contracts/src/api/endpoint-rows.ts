@@ -1,5 +1,5 @@
 /**
- * The compact endpoint part (docs/plans/active/endpoint-chart.md): one string of `;`-separated rows, so a
+ * The compact endpoint part (decision 091): one string of `;`-separated rows, so a
  * window of 64 endpoints is one JSON value in the live frame and in the histories built from it.
  * A window row is `index,requests,failures,p50,p95,p99`; a total row adds `,worstP95`. Percentiles are
  * histogram estimates in milliseconds, empty when unknown. An endpoint with no requests has no row.

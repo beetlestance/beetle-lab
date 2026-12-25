@@ -15,7 +15,9 @@ Beetle owns refusals; Refusal.tsx explains them in plain words, never the protoc
 - workspace conflict with reason `unfinished`: runs (linked), exports and uploads in
   progress with exact totals and "N more", plus links to Exports and Inputs;
 - folder conflict with reason `not_empty`: direct subfolder, suite and input counts
-  (inputs include deleted records) and a link to the folder.
+  (inputs include deleted records) and a link to the folder;
+- suite conflict with reason `not_empty`: it still has runs or script exports, and a link to the
+  workspace's runs. Opened from the suite header (`../suites/DeleteSuite.tsx`, decision 096).
 
 Blockers come in the refusal itself (at most 10 rows per kind); the dialogs make no
 extra reads. A conflict with no reason is a stale version and says so. Blockers.tsx

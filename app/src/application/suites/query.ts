@@ -14,10 +14,9 @@ import type { SuiteKey, SuiteList, RevisionList, SuiteReader } from '../../ports
 export function suiteSnapshot<T>(value: T, maximum = 2097152): T {
   return immutableSnapshot(JSON.parse(encodeJson(value, maximum)) as T);
 }
-export function checkedSuiteValue<N extends 'Suite' | 'SuiteRevision' | 'SuitePage' | 'SuiteRevisionPage'>(
-  name: N,
-  input: unknown,
-): ApiTypes[N] {
+export function checkedSuiteValue<
+  N extends 'Suite' | 'SuiteRevision' | 'SuitePage' | 'SuiteRevisionPage' | 'DeletionReceipt',
+>(name: N, input: unknown): ApiTypes[N] {
   const result = validateApi(name, suiteSnapshot(input));
   if (!result.ok) throw new Error('Invalid suite repository response');
   return immutableSnapshot(result.value);

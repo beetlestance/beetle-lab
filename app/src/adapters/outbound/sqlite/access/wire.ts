@@ -143,6 +143,7 @@ const specs: Record<string, Record<string, Check>> = {
       description: optional(text(512, 0)),
       disabled: optional(bool),
       protectedEnvironmentIds: optional(uuidList),
+      expectedProtectedEnvironmentIds: optional(uuidList),
     }),
     now: ts,
   },

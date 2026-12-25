@@ -29,7 +29,7 @@ const FORBIDDEN: readonly string[] = `
   previewInstallationRetention previewOrganizationRetention previewWorkspaceRetention applyWorkspaceRetention
   listWorkspaceRetention getWorkspaceRetentionStatus getWorkspaceRetentionPreview discardWorkspaceRetention
   clearRunSetAside createOrganization patchOrganization getOrganizationOverview createFolder patchFolder
-  deleteFolder patchInput deleteInput retryRun setRunNote pinRun unpinRun cancelExport
+  deleteFolder deleteSuite patchInput deleteInput retryRun setRunNote pinRun unpinRun cancelExport
 `
   .trim()
   .split(/\s+/);

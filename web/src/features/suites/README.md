@@ -13,6 +13,8 @@ configuration reads are bounded to eight per page and reuse the current revision
 Rename on the suite header (RenameSuite.tsx) sends `patchSuite` with the read version; a
 bare conflict re-reads the suite and offers Rename again with the latest version, and a
 `/name` or `/metadata/name` conflict shows the taken name on the field.
+Delete on the suite header (DeleteSuite.tsx) uses the typed-name dialog of `../namespace-deletion` and returns to
+the suite list; a suite with runs or script exports is refused (decision 096).
 Tabs are set by `?tab=edit|revisions` (a tab change pushes, so Back returns to it); `?start=1`
 opens Start run (replaces). Suites renders inside the workspace frame (heading and tabs above).
 The editor view is `&view=run-setup|json` and one request `&request=<id>` (useSuitePage;

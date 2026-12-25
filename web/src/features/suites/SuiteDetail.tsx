@@ -16,6 +16,7 @@ import { TabPanel, Tabs } from '../../components/Tabs.js';
 import { SuiteAgentLabel } from '../agents/index.js';
 import { Overview, RecentRuns, StartRun, when } from '../suite-overview/index.js';
 import { AuthoringState } from './AuthoringState.js';
+import { DeleteSuiteButton } from './DeleteSuite.js';
 import { findFolder, folderLink, folderName, useFolders } from './folders.js';
 import { History, useRevisionPage } from './History.js';
 import { RenameSuiteButton } from './RenameSuite.js';
@@ -230,6 +231,7 @@ function SuiteHeader({
           </div>
           <div className="suite-header-actions">
             <RenameSuiteButton suite={suite} workspace={workspace} />
+            <DeleteSuiteButton suite={suite} />
             <Button variant="primary" disabled={readOnly || !suite.currentRevisionId} onClick={start}>
               Start run
             </Button>
