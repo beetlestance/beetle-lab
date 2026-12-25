@@ -44,8 +44,12 @@ if (snapshotsEnabled && request.url === '/debug/heap-snapshot' && request.method
 - The service has 120 s to send it, less when the run has less time left.
 - It is kept as long as the run. Only an Owner or Admin can delete the run, and an S3 bucket with
   versioning may keep an old copy.
-- Downloading it needs permission to run tests. Beetle Lab never opens it, and no MCP tool returns
-  it. Unzip the file and load it in the **Memory** tab of your browser's developer tools.
+- Downloading it needs permission to run tests. If the run's environment is marked **admins only**,
+  now or when the run was started, only an Owner or Admin can download it.
+- Every download is written to **Settings > Audit** before the file is sent: who took it, with which
+  token if any, from which run and environment. A download that cannot be recorded is refused, so a
+  [restored backup](/guides/backup-and-restore/) gives no snapshots.
+- Beetle Lab never opens it, and no MCP tool returns it. Unzip the file and load it in the **Memory** tab of your browser's developer tools.
 
 ## What a snapshot costs
 

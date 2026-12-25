@@ -885,3 +885,22 @@ gives a snapshot when it is registered as `stage`. Register production first, be
 read when the run is created, not again while it waits.
 
 Not chosen: leaving out every protected environment, which would exclude a stage only because it asks for confirmation.
+
+## 099. Who may download a heap snapshot
+
+Amends 084 and 098 (25 December 2026). Any Member, and any token that may run tests, could download a snapshot, also one
+from an environment only an Owner or Admin may run, and nothing recorded it.
+
+- A snapshot of a run in an `adminsOnly` environment is downloaded by an Owner or Admin only, a token of theirs with the
+  Run tests permission included. The environment counts as such when it is now, or was at the version the run used, so
+  a file of an admins-only run stays closed when the environment is opened. A run made while it was open follows the
+  setting: closed with it, and open again with it. Elsewhere it needs the Member role and, of a token, Run tests, as
+  before; the list of protected environments of a service account is not asked.
+- Each download is one audit row, `run.snapshot_download`: who, the token, the run, the environment, and the bytes asked
+  for. A request for a part of the file is a download too.
+- The row is written before the first byte is sent, and without it nothing is sent. It says the file was asked for and
+  allowed, not that it arrived whole. A refused request writes no row.
+- A restored copy is read-only and cannot record, so it serves no snapshot.
+- `getRunProfiles` says `adminsOnly` on a stored snapshot, so the page can explain instead of offering a link that fails.
+
+Not chosen: refusing tokens altogether, since a token acts for its owner and the row names it.

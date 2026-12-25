@@ -2,6 +2,24 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.21.0 — 2026-12-25
+
+### Upgrading from 3.20.0
+
+- The metadata schema does not change.
+- A Member, or a token of one, can no longer download a heap snapshot whose environment is marked **admins only**.
+
+### Added
+
+- Every heap snapshot download is written to the audit list (`run.snapshot_download`) before the file is sent: who, with
+  which token, from which run and environment. One that cannot be recorded is refused, so a restored backup gives no
+  snapshots.
+
+### Changed
+
+- Only an Owner or Admin can download a heap snapshot from an environment that is admins only now, or was when the run
+  was started. The run page says so instead of offering the download.
+
 ## 3.20.0 — 2026-12-25
 
 ### Upgrading from 3.19.0

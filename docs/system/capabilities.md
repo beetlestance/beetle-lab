@@ -33,7 +33,8 @@ measurements live in evidence.
   and MCP give the summaries, and a comparison warns when runs recorded different ones. From a Node.js
   service a run in a local or stage environment may also take a heap snapshot, which is a download only; a prod one
   never does, and a suite without environments only on the agent's own machine
-  ([decision 098](../decisions.md#098-heap-snapshots-by-environment-type)).
+  ([decision 098](../decisions.md#098-heap-snapshots-by-environment-type)). Each download is audited, and one from an
+  admins-only environment is for Owners and Admins ([decision 099](../decisions.md#099-who-may-download-a-heap-snapshot)).
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles.
 - The live page and the result show one line per endpoint over time with a sortable table of every endpoint
   ([results contract](contracts/results.md)).

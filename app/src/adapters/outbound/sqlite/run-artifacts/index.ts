@@ -15,6 +15,7 @@ import { OutputAbsences } from '../output-absence/index.js';
 import { readInterimHistory } from '../live-history/index.js';
 import { transaction } from '../transaction.js';
 import { StorageError } from '../protocol.js';
+import { snapshotSource } from './snapshot.js';
 import { captureArtifactReadOperation, captureArtifactReadReply } from './wire.js';
 import type { ArtifactReadOperation } from './wire.js';
 export { artifactReadOperation, captureArtifactReadOperation, captureArtifactReadReply } from './wire.js';
@@ -204,7 +205,8 @@ export class RunArtifacts {
         (item) => item.artifactId === artifact.artifactId,
       );
       requireEvidence(descriptor);
-      return { record: { binding, artifact }, kind: descriptor.kind };
+      const snapshot = snapshotSource(this.db, binding.key.runId, descriptor.kind);
+      return { record: { binding, artifact }, kind: descriptor.kind, ...(snapshot ? { snapshot } : {}) };
     }
     const declared = executionArtifacts(source.manifest.result);
     const damaged = declared.filter((item) => lost.has(item.artifactId));
