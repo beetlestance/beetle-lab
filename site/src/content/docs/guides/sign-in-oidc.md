@@ -113,7 +113,7 @@ add to it: the higher of the two counts.
   is waiting, and **Give access** gives a role on an organisation. It also disables people, makes installation Admins
   and moves ownership.
 - Only the Owner or an installation Admin makes someone Admin of an organisation, or takes that away.
-- An organisation's Admin does not change how much of the shared capacity it may use.
+- An organisation's Admin does not change how much of the shared capacity it may use, nor its address.
 - **Settings > Audit** lists who changed what in the last 7 days, or as long as **Keep audit entries for** says. A role change applies on the person's next request.
 
 ### Tokens for scripts

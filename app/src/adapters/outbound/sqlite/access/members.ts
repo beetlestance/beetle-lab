@@ -2,7 +2,7 @@
 import type { MemberChange, MemberRef, MemberRow, Refused } from '../../../../ports/access.js';
 import type { OrganizationRole, WorkspaceRole } from '../../../../domain/access/index.js';
 import type { SqlConnection } from '../connection.js';
-import { audit, authorityIn, LIST_LIMIT, organizationRoleOf, str, strOrNull } from './common.js';
+import { audit, authorityIn, emailKey, LIST_LIMIT, organizationRoleOf, str, strOrNull } from './common.js';
 import type { Authority } from './common.js';
 import { belongsTo, dropGrant, KNOWN, PEOPLE, person, PERSON, targetRefusal, whoKey, writeGrant } from './grants.js';
 import type { At } from './grants.js';
@@ -76,7 +76,7 @@ function hasWorkspace(db: SqlConnection, organizationId: string, id: string): bo
 function changeRefusal(
   db: SqlConnection,
   authority: Authority,
-  member: MemberRef,
+  member: Pick<MemberRef, 'kind' | 'organizationId'>,
   change: MemberChange,
 ): Refused['refused'] | null {
   // Only the Owner or an installation Admin makes an organisation's Admin, and never of a machine.
@@ -146,11 +146,11 @@ export function changeMember(db: SqlConnection, at: At, member: MemberRef, chang
   return refused ? refuse(refused) : write(db, at, member, change);
 }
 
-/** The one enabled person without an installation role who signed in with this verified email. */
+/** The one enabled person without an installation role whose last sign-in verified this email. */
 function addable(db: SqlConnection, email: string): string | undefined {
   const found = db
-    .prepare("SELECT id,role,disabled FROM access_users WHERE lower(email)=? AND issuer<>'beetle:local' LIMIT 2")
-    .all(email.toLowerCase());
+    .prepare("SELECT id,role,disabled FROM access_users WHERE email_key=? AND issuer<>'beetle:local' LIMIT 2")
+    .all(emailKey(email));
   const only = found.length === 1 ? found[0]! : undefined;
   return only?.role === 'none' && Number(only.disabled) === 0 ? str(only, 'id') : undefined;
 }
@@ -170,12 +170,13 @@ export function addMember(
   if (authority === null) return refuse('forbidden');
   if (!activeOrganization(db, organizationId)) return refuse('not_found');
   if (!change.role && !change.workspaces?.some(({ role }) => role !== null)) return refuse('invalid');
+  // Before the email is looked up, so what the caller may not give is refused the same way for any address.
+  const refused = changeRefusal(db, authority, { kind: 'user', organizationId }, change);
+  if (refused) return refuse(refused);
   const principalId = addable(db, email);
   if (principalId === undefined) return refuse('not_found');
   const member: MemberRef = { kind: 'user', principalId, organizationId };
-  if (belongsTo(db, member, organizationId)) return refuse('conflict');
-  const refused = changeRefusal(db, authority, member, change);
-  return refused ? refuse(refused) : write(db, at, member, change);
+  return belongsTo(db, member, organizationId) ? refuse('conflict') : write(db, at, member, change);
 }
 
 /** Takes away every role here: the organisation's and those on its workspaces. */

@@ -3,7 +3,27 @@ import type { RetentionPrefix, RetentionReason } from './rule-types.js';
 export const RETENTION_SNAPSHOT_BYTES = 131072;
 export const RETENTION_SNAPSHOT_BODY_BYTES = 32768;
 export const RETENTION_PROGRESS_BODY_BYTES = 256;
+/** Previews and applied pages kept at once in the installation. */
 export const RETENTION_SNAPSHOT_LIMIT = 8;
+/** What one organisation may hold of them unless an installation administrator asks. */
+const ORGANIZATION_SNAPSHOTS = 4;
+/** Kept free for each caller's level: a first page of any other organisation, and the installation administrators. */
+const LEFT_FOR_OTHERS = 3;
+const LEFT_FOR_ADMINISTRATORS = 1;
+/**
+ * Decision 100: whether one more page may be kept. An organisation's own people take at most half, a second page only
+ * while others still have room, and never the last one, so no organisation can keep the rest from cleaning up.
+ */
+export function retentionSnapshotFits(held: {
+  readonly total: number;
+  readonly organization: number;
+  readonly administrator: boolean;
+}): boolean {
+  const left = RETENTION_SNAPSHOT_LIMIT - held.total - 1;
+  if (held.administrator) return left >= 0;
+  if (held.organization === 0) return left >= LEFT_FOR_ADMINISTRATORS;
+  return held.organization < ORGANIZATION_SNAPSHOTS && left >= LEFT_FOR_ADMINISTRATORS + LEFT_FOR_OTHERS;
+}
 export const RETENTION_SNAPSHOT_LIFETIME_MS = 900000;
 export interface RetentionSettingsPin {
   readonly id: string;

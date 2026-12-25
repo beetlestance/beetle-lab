@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { SqlConnection } from '../connection.js';
 import type { PrincipalRecord } from '../../../../domain/access/index.js';
 import type { Identity, MachineClaims, NewSession, OwnerClaim, SignInResult } from '../../../../ports/access.js';
-import { audit, loadPrincipal, num, str, strOrNull, SYSTEM } from './common.js';
+import { audit, emailKey, loadPrincipal, num, str, strOrNull, SYSTEM } from './common.js';
 import { permissionsOf, PLAIN_ONLY } from './permissions.js';
 import { PROVIDER_PERMISSIONS } from '../../../../domain/access/index.js';
 
@@ -177,20 +177,22 @@ function upsertUser(
   identity: Identity,
   now: string,
 ): { id: string; created: boolean; disabled: boolean } {
+  // The last verified address stays for display; only one this sign-in verified can be added to an organisation.
   const email = identity.emailVerified ? identity.email : null;
+  const key = email === null ? null : emailKey(email);
   const row = db
     .prepare('SELECT id,disabled FROM access_users WHERE issuer=? AND subject=?')
     .get(identity.issuer, identity.subject);
   if (row) {
     db.prepare(
-      'UPDATE access_users SET email=COALESCE(?,email),name=COALESCE(?,name),last_sign_in_at=? WHERE id=?',
-    ).run(email, identity.name, now, str(row, 'id'));
+      'UPDATE access_users SET email=COALESCE(?,email),email_key=?,name=COALESCE(?,name),last_sign_in_at=? WHERE id=?',
+    ).run(email, key, identity.name, now, str(row, 'id'));
     return { id: str(row, 'id'), created: false, disabled: num(row, 'disabled') !== 0 };
   }
   const id = crypto.randomUUID();
   db.prepare(
-    "INSERT INTO access_users(id,issuer,subject,email,name,role,disabled,created_at,last_sign_in_at) VALUES(?,?,?,?,?,'none',0,?,?)",
-  ).run(id, identity.issuer, identity.subject, email, identity.name, now, now);
+    "INSERT INTO access_users(id,issuer,subject,email,email_key,name,role,disabled,created_at,last_sign_in_at) VALUES(?,?,?,?,?,?,'none',0,?,?)",
+  ).run(id, identity.issuer, identity.subject, email, key, identity.name, now, now);
   return { id, created: true, disabled: false };
 }
 

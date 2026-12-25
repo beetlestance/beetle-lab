@@ -1,6 +1,6 @@
 /**
  * PostgreSQL migration step 76: SQLite migration 076, roles on an organisation (decision 100) and the end of leftover
- * permissions for environments (decision 094), and what removing audit entries by age needs (decision 101). The
+ * permissions for environments (decision 094), and what removing audit entries by age needs (decision 101), and the address people are added by. The
  * baseline runs the same script after its namespaces, access and environment tables, where there is nothing to carry over.
  */
 export const organizationRoleStepSql = `
@@ -29,4 +29,7 @@ CREATE INDEX access_audit_at ON access_audit(at);
 ALTER TABLE access_tokens ADD COLUMN session_made bigint NOT NULL DEFAULT 0 CHECK(session_made IN (0,1));
 UPDATE access_tokens SET session_made=1 WHERE EXISTS(SELECT 1 FROM access_audit a
  WHERE a.action='token.create' AND a.target_id=access_tokens.id AND a.via='session');
+ALTER TABLE access_users ADD COLUMN email_key text;
+UPDATE access_users SET email_key=translate(email,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') WHERE email IS NOT NULL;
+CREATE INDEX access_users_email_key ON access_users(email_key);
 `;

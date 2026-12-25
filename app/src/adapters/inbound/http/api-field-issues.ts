@@ -86,6 +86,11 @@ export const fieldIssues = {
     code: 'invalid_value',
     message: 'This is too large for Beetle Lab to handle; make the suite smaller',
   },
+  retention_previews_full: {
+    code: 'capacity_unavailable',
+    message:
+      'Too many cleanup batches are kept right now, by this organisation or in all. Discard a preview or a completed batch, or try again in 15 minutes',
+  },
   agent_limit: { code: 'capacity_unavailable', message: 'The limit of 64 shared agents is reached' },
   personal_agent_limit: {
     code: 'capacity_unavailable',

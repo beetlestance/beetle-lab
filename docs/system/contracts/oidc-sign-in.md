@@ -74,8 +74,8 @@ transaction per command, bounded in the metadata worker like the credential oper
 - The Owner or an installation Admin can disable a user (sessions and tokens end at once) and make another user an installation Admin. Nobody
   can change the Owner but the Owner, and the last Owner cannot be demoted or disabled.
 - An organisation's Admin lists, adds, changes and removes its members (`/organizations/{id}/members`), but not another
-  Admin of it: only the Owner or an installation Admin gives or takes that role. Adding is by exact email, of the one enabled
-  person who signed in with it; any other case is `not_found`.
+  Admin of it: only the Owner or an installation Admin gives or takes that role. Adding is by the email the last sign-in
+  verified (`email_key`, A to Z folded), of the one enabled person who has it; any other case is `not_found`.
 - A local installation that is switched to network access keeps its tokens: the implicit local owner (`beetle:local`)
   is replaced by the claimed Owner and its tokens move to them.
 - Runs, suites, revisions, inputs and exports record the principal that created or started them in

@@ -32,6 +32,8 @@ previous release.
 ### Changed
 
 - The Access tab of a workspace is for the organisation's Admins too, and shows the roles that come from the organisation.
+- Of the 8 cleanup batches Beetle Lab keeps at once, the people of one organisation can hold at most 4, so others can
+  still clean up. The refusal says what to do.
 - A service account can have a role on an organisation. For a protected run Executor is enough.
 
 ### Fixed

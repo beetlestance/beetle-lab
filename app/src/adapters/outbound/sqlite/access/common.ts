@@ -47,6 +47,14 @@ export function audit(
 }
 export const SYSTEM: Actor = { kind: 'system', id: null, name: null, via: 'session' };
 
+/**
+ * The form an address is compared in, the same in both databases: only A to Z are folded, because a wider folding differs
+ * between them and makes some different letters equal.
+ */
+export function emailKey(email: string): string {
+  return email.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
 /** The acting user's name for the audit rows of a change it made. */
 export function label(row: SqlRow | undefined): string | null {
   return row ? (strOrNull(row, 'name') ?? strOrNull(row, 'email')) : null;

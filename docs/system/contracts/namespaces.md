@@ -12,7 +12,7 @@ returns `conflict` with `fields: [{path: "/name", code: "conflict"}]`. Exceeding
 8 levels (including moved descendants) returns `invalid_value` with
 `fields: [{path: "/parentFolderId", code: "range"}]`. An active workspace name
 already folded-equal in the organisation (create or rename) returns `conflict` with
-`fields: [{path: "/name", code: "conflict"}]`; an organisation slug, `/slug`. Other conflicts stay generic;
+`fields: [{path: "/name", code: "conflict"}]`; an organisation slug, `/slug` (sent only by the Owner or an installation Admin, else `forbidden`; an organisation's Admin changes its name). Other conflicts stay generic;
 wrong owners stay `not_found`. Receipt replay runs before these checks. Only fixed
 field paths/codes cross the worker and HTTP boundaries; no database text is echoed.
 

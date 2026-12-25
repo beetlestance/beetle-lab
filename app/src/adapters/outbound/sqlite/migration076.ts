@@ -4,7 +4,8 @@
  * but the Owner and the installation Admins, gets the Viewer role on every organisation there is, so nobody sees
  * less; a higher role in one workspace still wins there. Decision 094: a service account keeps no permission for an
  * environment that is archived or no longer protected. Decision 101: audit entries are removed by age, so
- * how a token was made is kept on the token. Metadata migration 076.
+ * how a token was made is kept on the token. `email_key` is what a person is added to an organisation by: the address
+ * their last sign-in verified, with A to Z in lower case; null when it verified none. Metadata migration 076.
  */
 export const migration076 = `
 CREATE TABLE access_organization_grants (
@@ -41,5 +42,8 @@ CREATE INDEX access_audit_at ON access_audit(at);
 ALTER TABLE access_tokens ADD COLUMN session_made INTEGER NOT NULL DEFAULT 0 CHECK(session_made IN (0,1));
 UPDATE access_tokens SET session_made=1 WHERE EXISTS(SELECT 1 FROM access_audit a
  WHERE a.action='token.create' AND a.target_id=access_tokens.id AND a.via='session');
+ALTER TABLE access_users ADD COLUMN email_key TEXT;
+UPDATE access_users SET email_key=lower(email) WHERE email IS NOT NULL;
+CREATE INDEX access_users_email_key ON access_users(email_key);
 PRAGMA user_version=76;
 `;

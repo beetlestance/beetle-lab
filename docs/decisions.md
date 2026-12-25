@@ -797,10 +797,13 @@ saved the revision.** What is decided instead is which machine may send traffic 
   queued run whose environment became `adminsOnly` is cancelled when it is claimed.
 - An environment that stops being protected, or is archived, leaves every account's list in the same transaction, with
   an audit row for each account (added in 3.22.0). Before, the entry stayed unseen and the permission came back when the
-  environment was protected again. Now an Owner or installation Admin must allow the account again. Ending the
-  protection stops no run: a queued one starts if the environment is still unprotected when it is claimed, and is
-  cancelled if it was protected again and the account not allowed again. A queued run of an archived protected
+  environment was protected again. Now an Owner or installation Admin must allow the account again. Unprotecting
+  or archiving does not itself cancel a run of an account, queued or running. A queued one starts if the environment is
+  still unprotected when it is claimed, and is cancelled if it was protected again and the account not allowed again. A
+  running one goes on; but if the environment is protected again, or was archived while protected, a later change to the account, such as saving its list,
+  its role or disabling it, can cancel it, since the environment is not on the list then. A queued run of an archived protected
   environment is cancelled when it is claimed. Metadata schema 76 clears the entries left from before.
+- A person's queued and running runs are not checked again when their role is lowered or taken away (unchanged).
 - At most one unfinished run started by service accounts per protected environment. People are not limited.
 - Starting such a run, cancelling one that lost its permission, and changing a list write audit rows in the same
   transaction. A change of the list names the list it was made from, so an old page cannot bring an environment back.
@@ -927,7 +930,8 @@ workspace" was the only wider choice, and whoever should run one organisation ha
   takes from it. The Owner and installation Admins stay above all of this and need no such role.
 - Only the Owner or an installation Admin gives, changes or takes away an organisation's Admin role. An organisation's
   Admin changes everyone else in it, and neither itself nor another Admin.
-- Still the Owner's and installation Admins' alone: creating and deleting organisations, an organisation's share of the
+- Still the Owner's and installation Admins' alone: creating and deleting organisations, an organisation's address
+  (unique in the installation, so trying one would tell whether another organisation has it), an organisation's share of the
   capacity, installation settings, shared agents, storage, upgrades, the audit list, everybody's tokens, disabling
   people, and registering service accounts with the protected environments they may run.
 - Lab sends no invitations and keeps no list of invited emails: the identity provider already decides who may sign in,
@@ -935,6 +939,12 @@ workspace" was the only wider choice, and whoever should run one organisation ha
   and installation Admins see them under Users as "No access yet". An organisation's Admin sees only its own members and
   adds a person by their exact verified email; unknown, ambiguous, disabled and installation-wide people all get the
   same `not_found`. The answer still tells that Admin whether an email can be added.
+- An email matches only the address the person's last sign-in verified, A to Z in either case. A later sign-in without a
+  verified address ends the match; the old one is still shown. A role the Admin may not give is refused before the email
+  is looked up.
+- At most 8 cleanup batches (previews, and pages being removed or removed in the last 15 minutes) are kept in the
+  installation. An organisation's own people hold at most 4, a second only while 4 more stay free, and never the last,
+  which is for the Owner and installation Admins; they are not limited but by the 8.
 - A change names only the roles that change, at most 100 workspaces at a time, so a cut or stale list never takes a role
   away.
 - A service account may be Viewer, Executor or Editor, never Admin. An organisation's Admin changes one that already has
