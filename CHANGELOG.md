@@ -2,6 +2,24 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.23.2 — 2026-12-25
+
+### Upgrading from 3.23.1
+
+- The metadata schema does not change. Upgrade the backend: that alone ends the reconnecting. Agents need the same
+  release to take runs, as before.
+
+### Fixed
+
+- An idle remote agent opened a few new connections to the backend every second, one for each capability read, each
+  with a TLS handshake and a signed hello. Those reads, and the reads of a running attempt's state, now share one
+  connection. An idle agent opens about four a minute.
+- An idle agent no longer risks showing as offline for a moment while its spare connections are replaced.
+
+### Changed
+
+- The web server container has 128 MiB of memory, from 64 MiB.
+
 ## 3.23.1 — 2026-12-25
 
 ### Upgrading from 3.23.0

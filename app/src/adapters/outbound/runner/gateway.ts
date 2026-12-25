@@ -14,6 +14,7 @@ import type { SecretVault } from '../../../ports/secret-vault.js';
 import type { LoadedAgentConfiguration, RunnerAttemptClient, RunnerInputSource } from '../../../ports/runner.js';
 import type { RunnerLiveMetricGateway } from '../../../ports/run-live-metrics.js';
 import { captureIdentity } from './identity.js';
+import type { KeptConnection } from './kept.js';
 import { CallCredits } from './lifetime.js';
 import type { NativeIo } from './native.js';
 import { createTransport } from './transport.js';
@@ -46,13 +47,14 @@ export function openGateway(
   io: NativeIo,
   inputs?: RunnerInputSource,
   secrets?: SecretVault,
+  kept?: KeptConnection,
 ): RunnerLiveMetricGateway &
   RunnerLiveHistoryGateway &
   RunnerExportGateway &
   RunnerRetirementGateway &
   RunnerSettlementGateway &
   RunnerCapacityPolicyGateway {
-  const connection = { ...capture(loaded), credits: new CallCredits(), io };
+  const connection = { ...capture(loaded), credits: new CallCredits(), io, kept };
   const client = createRunnerClient(createTransport(connection));
   const sentSecrets = new Map<string, string>();
   return Object.freeze({
@@ -87,7 +89,10 @@ export function openGateway(
       };
       return Object.freeze(facade);
     },
-    close: () => connection.credits.close(),
+    close: () => {
+      const drained = connection.credits.close();
+      return drained.finally(() => kept?.close());
+    },
   } satisfies RunnerLiveMetricGateway &
     RunnerLiveHistoryGateway &
     RunnerExportGateway &

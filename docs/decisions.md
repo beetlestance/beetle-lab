@@ -1002,3 +1002,20 @@ serves web addresses, a second address.
 
 Not chosen: a path or a host name per agent (the key already names it), and speaking the runner protocol over the
 proxy's own TLS (the proxy would see it, and the pin and channel binding would be gone).
+
+## 103. A remote agent is polled over one connection
+
+Amends 078 (25 December 2026). The backend asks every agent what it can take about four times a second, less the
+time the answer takes, and an observation expires within a second, so it cannot ask less often. One connection per
+request made an idle remote agent open a few connections a second, each with a TLS handshake and a signed hello.
+
+- Capabilities and attempt snapshots, the two reads repeated all the time, share one HTTP keep-alive connection per
+  remote agent, one at a time. A read that finds it in use takes its own connection; nothing waits.
+- Every other request still takes its own connection, and no mutation is ever sent on a connection that carried
+  another request. A read that fails with nothing received on a reused connection goes once more, on a new one,
+  within the same deadline.
+- A failed, cancelled, timed-out or oversized reply ends the connection. It is replaced after four to six minutes.
+- The bundled agent is unchanged: it is on the backend's own network and a connection there costs little.
+
+Not chosen: asking less often (a queued run would start later or find the observation expired), and HTTP/2 or a
+protocol of the link's own over one connection (both sides would change, and one stuck reply would hold the rest).

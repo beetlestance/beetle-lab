@@ -32,7 +32,9 @@ shipped as 2.0.1, and R7 (multi-user access and
 | Phase | Scope                                                       |
 | ----- | ----------------------------------------------------------- |
 | R5    | Additional engines such as Playwright and mutation adapters |
-| R6    | Test-case authoring and generation with reviewable outputs  |
+
+Test-case authoring (formerly R6) is dropped. Functional API tests belong in the tested
+service's own repository, where a test changes in the same pull request as its API.
 
 ## Ownership and scope
 

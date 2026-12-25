@@ -4,7 +4,12 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-None. New work starts here when it is agreed.
+- **Find suites by API.** Search a workspace by method and path, such as `/v1/stories/{id}`, and list every suite whose
+  latest revision uses it, in the API, MCP and the UI. Each suite is then updated as a new revision; earlier revisions
+  and their runs stay as they were. No API list shared between suites: one edit would silently change them all and make
+  old and new runs incomparable.
+- **Skill rule for changed APIs.** When an agent changes or removes an API, it finds the affected suites, updates them
+  and does a smoke run. Checks cover something in the response body, not only the status.
 
 ## Described but not built
 
