@@ -47,10 +47,14 @@ class AgentLink {
     private readonly options: AgentLinkOptions,
     private state: LinkState,
   ) {}
-  /** Keeps the parked count at target, one attempt at a time while the backend is unreachable. */
+  /**
+   * Keeps the parked count at target, one attempt at a time while the backend is unreachable. A parked connection
+   * means it is reachable, so a failed dial then only delays the next one.
+   */
   fill(): void {
     if (this.closed || this.retry) return;
-    const target = this.failures || this.rotationDue() ? 1 : PARKED;
+    const unreachable = this.failures > 0 && this.parked === 0;
+    const target = unreachable || this.rotationDue() ? 1 : PARKED;
     while (this.parked + this.opening < target && this.opening < DIALS) void this.open();
   }
   private rotationDue(): boolean {
