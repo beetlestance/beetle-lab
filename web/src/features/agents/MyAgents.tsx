@@ -25,21 +25,20 @@ const columns = [
 /** Profile / My agents (decision 083): the machines that run only their owner's tests. */
 export function MyAgents() {
   const api = useApi();
-  const { isAdmin, me } = useAccess();
+  const mayAdd = useAccess().holds('executor');
   const query = useQuery({
     queryKey: queryKeys.myAgents,
     queryFn: ({ signal }) => readResult(api.listMyAgents({ signal })),
     refetchInterval: 5000,
   });
   const [adding, setAdding] = useState(false);
-  const mayAdd = isAdmin || me?.grants.some((grant) => grant.role === 'member') === true;
   return (
     <section className="content-section access-view">
       <h1>My agents</h1>
       <p>
         An agent on your own machine takes only the runs you start on it by name, so you can test what you are running
-        locally. Nobody else can run on it. A workspace offers it only when an Owner or Admin allows personal agents
-        there.
+        locally. Nobody else can run on it. A workspace offers it only when an Admin of its organization allows personal
+        agents there.
       </p>
       <QueryState query={query} loading={<LoadingState variant="table" rows={2} label="Loading your agents…" />}>
         {({ items, enrolment }) => (

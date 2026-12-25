@@ -10,8 +10,8 @@ import './agents.css';
 /** Decision 083: whether runs in this workspace may go to the personal agent of whoever starts them. */
 export function PersonalAgentsSetting({ scope }: { scope: WorkspaceScope }) {
   const api = useApi();
-  const { canManageAccess } = useAccess();
   const { organizationId, workspaceId } = scope;
+  const manages = useAccess().can('admin', workspaceId);
   const params = { organizationId, workspaceId };
   const queryKey = queryKeys.personalAgents(organizationId, workspaceId);
   const query = useQuery({
@@ -25,7 +25,7 @@ export function PersonalAgentsSetting({ scope }: { scope: WorkspaceScope }) {
       <Checkbox
         label="Allow personal agents. A person may run a test here on their own machine, which needs no required label."
         checked={query.data.allowed}
-        disabled={!canManageAccess || action.busy}
+        disabled={!manages || action.busy}
         onChange={(event) => {
           const allowed = event.target.checked;
           void action.run(() => api.putWorkspacePersonalAgents({ params, body: { allowed } }));

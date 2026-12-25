@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { Suite, SuiteListSummary, SuitePage } from '@beetle/contracts/api';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked, useWriteLocked } from '../../app/access.js';
 import { useApi, readResult } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -67,6 +67,7 @@ function SuiteRow({
 }) {
   const { organizationId, workspaceId } = suite.scope;
   const readOnly = useWriteLocked();
+  const runLocked = useRunLocked();
   return (
     <tr>
       <Td>
@@ -84,7 +85,7 @@ function SuiteRow({
       <Td>
         <Button
           size="sm"
-          disabled={readOnly || !suite.currentRevisionId}
+          disabled={runLocked || !suite.currentRevisionId}
           onClick={() => start(suite)}
           aria-label={`Start run of ${suite.name}`}
         >

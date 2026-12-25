@@ -71,7 +71,7 @@ export const fieldIssues = {
     message:
       'A protected environment is run by a signed-in person, or by a service account an owner or admin allowed for it',
   },
-  environment_admins_only: { code: 'forbidden', message: 'Only an owner or admin may run this environment' },
+  environment_admins_only: { code: 'forbidden', message: 'Only an admin of the organisation may run this environment' },
   environment_account_run_active: {
     code: 'conflict',
     message: 'A run started by a service account is still unfinished in this environment; wait for it or cancel it',

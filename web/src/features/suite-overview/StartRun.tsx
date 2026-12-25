@@ -11,7 +11,7 @@ import { Checkbox, Select, TextInput } from '../../components/Fields.js';
 import { QueryState } from '../../components/QueryState.js';
 import type { RunValues } from '../execution-request/index.js';
 import { captureRequest, initialValues, namedLimits } from '../execution-request/index.js';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import { useSubmission } from '../runs/useSubmission.js';
 import { RunOnSelect, useRunOn } from '../agents/index.js';
 import { targetOf } from './details.js';
@@ -234,7 +234,7 @@ function SubmitBar({
   close: () => void;
 }) {
   const locked = submit.pending || submit.unknown;
-  const unauthorised = useWriteLocked();
+  const unauthorised = useRunLocked();
   return (
     <>
       {(error || submit.message) && (

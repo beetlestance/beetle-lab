@@ -1,0 +1,23 @@
+/**
+ * PostgreSQL migration step 76: SQLite migration 076, roles on an organisation (decision 100). The baseline runs the
+ * same script after its namespaces and access tables, where there is nothing to carry over.
+ */
+export const organizationRoleStepSql = `
+CREATE TABLE access_organization_grants (
+ principal_kind text NOT NULL CHECK(principal_kind IN ('user','service_account')),
+ principal_id text NOT NULL CHECK(length(principal_id)=36),
+ organization_id text NOT NULL CHECK(length(organization_id)=36),
+ role text NOT NULL CHECK(role IN ('viewer','executor','editor','admin')),
+ granted_at text NOT NULL CHECK(length(granted_at)=24),
+ PRIMARY KEY(principal_kind,principal_id,organization_id),
+ CHECK(role<>'admin' OR principal_kind='user'));
+CREATE INDEX access_organization_grants_organization ON access_organization_grants(organization_id);
+INSERT INTO access_organization_grants(principal_kind,principal_id,organization_id,role,granted_at)
+ SELECT 'user',u.id,o.id,'viewer',to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+ FROM access_users u CROSS JOIN organizations o
+ WHERE u.role='none' AND o.retired=0 AND EXISTS(SELECT 1 FROM access_settings WHERE id=1 AND default_role='viewer');
+ALTER TABLE access_grants DROP CONSTRAINT access_grants_role_check;
+UPDATE access_grants SET role='editor' WHERE role='member';
+ALTER TABLE access_grants ADD CONSTRAINT access_grants_role_check CHECK(role IN ('viewer','executor','editor'));
+ALTER TABLE access_settings DROP COLUMN default_role;
+`;

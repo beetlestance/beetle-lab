@@ -77,14 +77,14 @@ function Requirement({ queryKey, read, write, locked, fallback, alongside }: Req
 
 export function WorkspaceAgentLabel({ scope }: { scope: WorkspaceScope }) {
   const api = useApi();
-  const { isAdmin } = useAccess();
+  const manages = useAccess().can('admin', scope.workspaceId);
   const params = { organizationId: scope.organizationId, workspaceId: scope.workspaceId };
   return (
     <Requirement
       queryKey={queryKeys.agentLabel(params.organizationId, params.workspaceId)}
       read={(signal) => api.getWorkspaceAgentLabel({ params, signal })}
       write={(label) => api.putWorkspaceAgentLabel({ params, body: { label } })}
-      locked={!isAdmin}
+      locked={!manages}
       fallback="any agent"
     />
   );

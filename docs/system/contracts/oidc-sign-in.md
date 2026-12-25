@@ -58,7 +58,10 @@ once, and restart forgets them.
 replaces the `oidc_owner` row (migration 052, left unused) with `access_users` (migration 061; the PostgreSQL
 baseline mirrors it, domain (a)). Anyone the provider admits and who passes the checks above gets a user row on first
 sign-in, keyed by issuer and `sub`; email and name are refreshed on each sign-in and are display only. A user's
-installation role is `owner`, `admin` or `none`; per-workspace roles (`admin`, `member`, `viewer`) are rows of `access_grants`.
+installation role is `owner`, `admin` or `none`; roles on one workspace
+(`viewer`, `executor`, `editor`) are rows of `access_grants`, and roles on a whole organisation (those and `admin`) rows of
+`access_organization_grants` (migration 076, [decision 100](../../decisions.md#100-roles-on-an-organisation)). The higher of
+the two counts. A new user has neither.
 Roles are read from the store on every request. The store's `access` operation family (`sqlite/access/`) is one
 transaction per command, bounded in the metadata worker like the credential operations.
 
@@ -68,8 +71,11 @@ transaction per command, bounded in the metadata worker like the credential oper
 - Changing `BEETLE_OIDC_OWNER_EMAIL` or the issuer makes the claim pending again; the next matching verified sign-in takes
   ownership and the previous Owner becomes an Admin (the operator's reset path). Ownership moves otherwise only by
   `transferOwnership`, called by the Owner.
-- An Owner or Admin can disable a user (sessions and tokens end at once) and make another user an Admin. Nobody
+- The Owner or an installation Admin can disable a user (sessions and tokens end at once) and make another user an installation Admin. Nobody
   can change the Owner but the Owner, and the last Owner cannot be demoted or disabled.
+- An organisation's Admin lists, adds, changes and removes its members (`/organizations/{id}/members`), but not another
+  Admin of it: only the Owner or an installation Admin gives or takes that role. Adding is by exact email, of the one enabled
+  person who signed in with it; any other case is `not_found`.
 - A local installation that is switched to network access keeps its tokens: the implicit local owner (`beetle:local`)
   is replaced by the claimed Owner and its tokens move to them.
 - Runs, suites, revisions, inputs and exports record the principal that created or started them in

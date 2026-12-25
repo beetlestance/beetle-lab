@@ -104,13 +104,15 @@ Schema catalogue is complete, including runner common exactly once. Implementati
 | GET | /api/v2/access/users | implemented | none | none | none | 200 | AccessUserList |
 | PATCH | /api/v2/access/users/{userId} | implemented | UserParams | none | PatchAccessUserRequest | 200 | AccessUser |
 | POST | /api/v2/access/ownership | implemented | none | none | TransferOwnershipRequest | 200 | AccessReceipt |
-| GET | /api/v2/access/settings | implemented | none | none | none | 200 | AccessSettings |
-| PATCH | /api/v2/access/settings | implemented | none | none | PatchAccessSettingsRequest | 200 | AccessSettings |
 | GET | /api/v2/access/service-accounts | implemented | none | none | none | 200 | ServiceAccountList |
 | POST | /api/v2/access/service-accounts | implemented | none | none | CreateServiceAccountRequest | 201 | ServiceAccount |
 | PATCH | /api/v2/access/service-accounts/{serviceAccountId} | implemented | ServiceAccountParams | none | PatchServiceAccountRequest | 200 | ServiceAccount |
 | DELETE | /api/v2/access/service-accounts/{serviceAccountId} | implemented | ServiceAccountParams | none | EmptyRequest | 200 | AccessReceipt |
 | GET | /api/v2/access/machine-identities | implemented | none | none | none | 200 | SeenMachineIdentityList |
+| GET | /api/v2/organizations/{organizationId}/members | implemented | OrganizationParams | none | none | 200 | OrganizationMemberList |
+| POST | /api/v2/organizations/{organizationId}/members | implemented | OrganizationParams | none | AddOrganizationMemberRequest | 201 | OrganizationMember |
+| PATCH | /api/v2/organizations/{organizationId}/members/{principalKind}/{principalId} | implemented | OrganizationMemberParams | none | PatchOrganizationMemberRequest | 200 | OrganizationMember |
+| DELETE | /api/v2/organizations/{organizationId}/members/{principalKind}/{principalId} | implemented | OrganizationMemberParams | none | EmptyRequest | 200 | AccessReceipt |
 | GET | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access | implemented | WorkspaceParams | none | none | 200 | WorkspaceAccessList |
 | PUT | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access/{principalKind}/{principalId} | implemented | WorkspaceAccessParams | none | PutWorkspaceAccessRequest | 200 | WorkspaceAccessEntry |
 | DELETE | /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/access/{principalKind}/{principalId} | implemented | WorkspaceAccessParams | none | EmptyRequest | 200 | AccessReceipt |

@@ -363,7 +363,7 @@ Handover. The recorder removes a run's interim history once the attempt's files 
 
 ## 077. Many users, per-workspace roles, per-user tokens and registered machine identities
 
-Amends 058 and 059 and delivers the multi-user part of roadmap R7 (22 December 2026). Beetle Lab keeps `BEETLE_ACCESS=local` as one implicit Owner; everything here applies to `BEETLE_ACCESS=network`.
+Amends 058 and 059 and delivers the multi-user part of roadmap R7 (22 December 2026). [Decision 100](#100-roles-on-an-organisation) replaces its workspace roles, its default role and "no organisation-level role": Member is now Editor. Beetle Lab keeps `BEETLE_ACCESS=local` as one implicit Owner; everything here applies to `BEETLE_ACCESS=network`.
 
 Who signs in. Anyone the OpenID Connect provider admits. Lab keeps no invite list: inviting, removing and approving people is the provider's job. A user record is created on first sign-in, keyed by issuer and `sub`; email and name are display only and refreshed on each sign-in. An Owner or Admin can disable a user, which ends their sessions and revokes their tokens at once.
 
@@ -904,3 +904,41 @@ from an environment only an Owner or Admin may run, and nothing recorded it.
 - `getRunProfiles` says `adminsOnly` on a stored snapshot, so the page can explain instead of offering a link that fails.
 
 Not chosen: refusing tokens altogether, since a token acts for its owner and the row names it.
+
+## 100. Roles on an organisation
+
+Amends 077, 083, 094 and 099 (25 December 2026). A role could only be given one workspace at a time, "Viewer in every
+workspace" was the only wider choice, and whoever should run one organisation had to be made Admin of everything.
+
+- Four roles, each with what the one before it may do. **Viewer** reads. **Executor** starts, cancels, retries and
+  exports runs, and connects a personal agent. **Editor** changes suites, inputs, folders, notes and pins, and deletes a
+  run or a suite. **Admin** manages one organisation: its members, workspaces, environments, secrets, workspace values,
+  required agent labels, personal agents, settings, retention and overview, and its admins-only environments.
+- A role is held on an organisation, where it reaches every workspace, later ones too, or on one workspace. A workspace
+  gives at most Editor. Where both apply the higher counts, so a workspace adds to the organisation's role and never
+  takes from it. The Owner and installation Admins stay above all of this and need no such role.
+- Only the Owner or an installation Admin gives, changes or takes away an organisation's Admin role. An organisation's
+  Admin changes everyone else in it, and neither itself nor another Admin.
+- Still the Owner's and installation Admins' alone: creating and deleting organisations, an organisation's share of the
+  capacity, installation settings, shared agents, storage, upgrades, the audit list, everybody's tokens, disabling
+  people, and registering service accounts with the protected environments they may run.
+- Lab sends no invitations and keeps no list of invited emails: the identity provider already decides who may sign in,
+  and a second list in each product would only repeat it. Whoever signs in has no access until given a role. The Owner
+  and installation Admins see them under Users as "No access yet". An organisation's Admin sees only its own members and
+  adds a person by their exact verified email; unknown, ambiguous, disabled and installation-wide people all get the
+  same `not_found`. The answer still tells that Admin whether an email can be added.
+- A change names only the roles that change, at most 100 workspaces at a time, so a cut or stale list never takes a role
+  away.
+- A service account may be Viewer, Executor or Editor, never Admin. An organisation's Admin changes one that already has
+  a role there; only an installation administrator gives it the first. A protected run (094) needs Executor or higher in
+  its workspace, whichever role gives it, and losing that cancels the account's unfinished protected runs.
+- Roles are read on each request and become one role for each workspace, at most 5000; past that a workspace stays
+  hidden. Routes and the store check separately who may change whom.
+- A token still does only what its permissions and its owner's roles allow in that place, so "Change settings" of an
+  organisation's Admin reaches that organisation and nothing else. No token reads or changes members.
+- "Default role for new users" is gone. Metadata schema 76 turns each Member into Editor. Where the default was Viewer,
+  everyone but the Owner and installation Admins gets Viewer on every organisation there is, which is what they could see;
+  a higher workspace role still counts. People who sign in later, and organisations made later, start with nothing.
+
+Not chosen: an Admin of one workspace, since environments and members belong to the organisation; and a role that lowers
+the organisation's in one workspace, since "who can see this" would then need two lists to answer.

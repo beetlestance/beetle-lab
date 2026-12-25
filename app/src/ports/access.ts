@@ -1,8 +1,8 @@
 import type {
   AccessRefusal,
   AccessVia,
-  DefaultRole,
   InstallationRole,
+  OrganizationRole,
   PrincipalKind,
   PrincipalRecord,
   TokenPermission,
@@ -28,7 +28,10 @@ export interface UserRow {
   readonly disabled: boolean;
   readonly createdAt: string;
   readonly lastSignInAt: string | null;
+  /** Roles on single workspaces. */
   readonly grantCount: number;
+  /** Organisations they have any role in; with none they see nothing yet. */
+  readonly organizationCount: number;
 }
 export interface ServiceAccountRow {
   readonly id: string;
@@ -40,6 +43,7 @@ export interface ServiceAccountRow {
   readonly createdAt: string;
   readonly lastSeenAt: string | null;
   readonly grantCount: number;
+  readonly organizationGrantCount: number;
   /** Decision 094: the protected environments it may run; none unless an Owner or Admin chose them. */
   readonly protectedEnvironmentIds: string[];
 }
@@ -57,8 +61,32 @@ export interface WorkspaceAccessRow {
   readonly name: string | null;
   readonly detail: string | null;
   readonly disabled: boolean;
-  readonly role: WorkspaceRole;
+  /** Held on this workspace itself, and on its organisation; the higher one counts. At least one is set. */
+  readonly role: WorkspaceRole | null;
+  readonly organizationRole: OrganizationRole | null;
   readonly grantedAt: string;
+}
+/** Decision 100: one person or service account of an organisation. */
+export interface MemberRow {
+  readonly principalKind: PrincipalKind;
+  readonly principalId: string;
+  readonly name: string | null;
+  readonly detail: string | null;
+  readonly disabled: boolean;
+  readonly lastSeenAt: string | null;
+  /** Held on the whole organisation; null when they have roles on some workspaces only. */
+  readonly role: OrganizationRole | null;
+  readonly workspaces: readonly { readonly workspaceId: string; readonly name: string; readonly role: WorkspaceRole }[];
+}
+export interface MemberRef {
+  readonly kind: PrincipalKind;
+  readonly principalId: string;
+  readonly organizationId: string;
+}
+/** What differs: an absent field stays as it is, and a null role takes that role away. */
+export interface MemberChange {
+  readonly role?: OrganizationRole | null;
+  readonly workspaces?: readonly { readonly workspaceId: string; readonly role: WorkspaceRole | null }[];
 }
 export interface TokenRow {
   readonly id: string;
@@ -180,8 +208,7 @@ export interface AccessStore {
     now: string,
   ): Promise<UserRow | Refused>;
   transferOwnership(actor: Actor, userId: string, now: string): Promise<{ done: true } | Refused>;
-  getSettings(): Promise<{ defaultRole: DefaultRole; ownerClaimed: boolean }>;
-  patchSettings(actor: Actor, defaultRole: DefaultRole, now: string): Promise<{ defaultRole: DefaultRole }>;
+  ownerClaimed(): Promise<{ ownerClaimed: boolean }>;
   listServiceAccounts(): Promise<{ items: ServiceAccountRow[]; truncated: boolean }>;
   createServiceAccount(
     actor: Actor,
@@ -215,6 +242,17 @@ export interface AccessStore {
     grant: { kind: PrincipalKind; principalId: string; workspaceId: string },
     now: string,
   ): Promise<{ done: true } | Refused>;
+  listMembers(organizationId: string): Promise<{ items: MemberRow[]; truncated: boolean }>;
+  /** The one person who signed in with this email and has no role here yet; `not_found` for anyone else. */
+  addMember(
+    actor: Actor,
+    organizationId: string,
+    email: string,
+    change: MemberChange,
+    now: string,
+  ): Promise<MemberRow | Refused>;
+  changeMember(actor: Actor, member: MemberRef, change: MemberChange, now: string): Promise<MemberRow | Refused>;
+  removeMember(actor: Actor, member: MemberRef, now: string): Promise<{ done: true } | Refused>;
   listTokens(userId: string | null): Promise<TokenRow[]>;
   createToken(actor: Actor, token: NewToken, now: string): Promise<TokenRow | Refused>;
   revokeToken(actor: Actor, tokenId: string, onlyUserId: string | null, now: string): Promise<{ done: true } | Refused>;

@@ -22,7 +22,7 @@ const columns = [
   { key: 'identity', label: 'Identity' },
   { key: 'status', label: 'Status' },
   { key: 'seen', label: 'Last seen' },
-  { key: 'grants', label: 'Workspace grants', numeric: true },
+  { key: 'grants', label: 'Roles' },
   { key: 'protected', label: 'Protected environments', numeric: true },
   { key: 'actions', label: <span className="sr-only">Actions</span> },
 ];
@@ -84,13 +84,22 @@ function Explanation() {
         provider (a service account in Keycloak, a machine-to-machine application elsewhere), and send its access token
         as a Bearer token. Lab accepts it when it comes from the configured issuer, carries Lab’s audience, and its
         subject matches a registered service account. Anything else is refused and listed below so you can register it.
-        Service accounts get Member or Viewer per workspace, never Admin, and cannot sign in to the browser. To let one
-        run a protected environment, choose the environment under Protected runs: anyone who can edit suites, AI agents
-        with an edit token included, then decides what CI sends there, and the environment’s rate and duration limits
-        cap it.
+        Give one a role on an organization’s Members page, up to Editor and never Admin. It cannot sign in to the
+        browser. To let one run a protected environment, choose the environment under Protected runs: anyone who can
+        edit suites, AI agents with an edit token included, then decides what CI sends there, and the environment’s rate
+        and duration limits cap it.
       </p>
     </Banner>
   );
+}
+
+/** Where its roles are held; both kinds count what still exists. */
+function heldText({ organizationGrantCount: whole, grantCount: single }: ServiceAccount): string {
+  const parts = [
+    whole ? `${whole} ${whole === 1 ? 'organization' : 'organizations'}` : '',
+    single ? `${single} single ${single === 1 ? 'workspace' : 'workspaces'}` : '',
+  ];
+  return parts.filter(Boolean).join(', ') || 'No access yet';
 }
 
 function AccountRow({ account, edit }: { account: ServiceAccount; edit: () => void }) {
@@ -121,9 +130,7 @@ function AccountRow({ account, edit }: { account: ServiceAccount; edit: () => vo
       <Td data-label="Last seen" muted>
         {when(account.lastSeenAt)}
       </Td>
-      <Td data-label="Workspace grants" numeric>
-        {account.grantCount}
-      </Td>
+      <Td data-label="Roles">{heldText(account)}</Td>
       <Td data-label="Protected environments" numeric>
         {account.protectedEnvironmentIds.length}
       </Td>
@@ -183,9 +190,9 @@ function DeleteAccount({ account, onClose }: { account: ServiceAccount; onClose:
       onConfirm={remove}
       onClose={onClose}
     >
-      Its workspace roles are removed and its tokens are refused from now on; its unfinished runs in protected
-      environments are cancelled. The provider’s client is not touched. If the client keeps calling, it will show up
-      under “Seen but not registered”.
+      Its roles are removed and its tokens are refused from now on; its unfinished runs in protected environments are
+      cancelled. The provider’s client is not touched. If the client keeps calling, it will show up under “Seen but not
+      registered”.
     </ConfirmAction>
   );
 }

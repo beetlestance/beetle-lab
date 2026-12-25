@@ -17,6 +17,8 @@ const STORE_ACTIONS = [
   'cancelOutgrownWork',
   'grant.delete',
   'grant.put',
+  'member.remove',
+  'member.role',
   'owner.claim',
   'owner.transfer',
   'run.protected_cancel',

@@ -26,7 +26,7 @@ export function Engines() {
   if (access.seesAny) return <EnginesPage admin={access.isAdmin} ready={access.ready} />;
   return (
     <EmptyState title="No workspaces yet" headingLevel={1}>
-      Engines are shown once you can see a workspace. Ask the Owner or an Admin for access.
+      Engines are shown once you can see a workspace. Ask an administrator for access.
     </EmptyState>
   );
 }

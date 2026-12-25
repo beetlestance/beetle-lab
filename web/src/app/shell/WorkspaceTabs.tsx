@@ -18,7 +18,7 @@ const labels: Record<WorkspaceSection, string> = {
 };
 
 /**
- * The one workspace section bar: Overview, Suites, Runs, Inputs, Environments, Exports and Settings, plus Access for administrators.
+ * The one workspace section bar: Overview, Suites, Runs, Inputs, Environments, Exports and Settings, plus Access for the organization's Admins.
  * The current tab leads to its section's root; every other tab returns to the last
  * location visited inside its section in this workspace, else to its root.
  */
@@ -32,10 +32,10 @@ export function WorkspaceTabs({
   current: WorkspaceSection | undefined;
 }) {
   const { recall } = useNavMemory();
-  // Access is for Owners and Admins only; everyone else never sees the tab.
-  const { canManageAccess } = useAccess();
+  // Access is for those who administer the organization; everyone else never sees the tab.
+  const manages = useAccess().can('admin', workspaceId);
   const items = workspaceSections
-    .filter((section) => section !== 'access' || canManageAccess || current === 'access')
+    .filter((section) => section !== 'access' || manages || current === 'access')
     .map((section) => {
       const root = sectionRoot(organizationId, workspaceId, section);
       const memory = section === current ? undefined : recall(sectionMemoryKey(organizationId, workspaceId, section));

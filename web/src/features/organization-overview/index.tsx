@@ -17,11 +17,11 @@ import './organization.css';
 /** One scoped GET per visit; WorkspaceList reads the same cached snapshot for its rows. */
 export function useOrganizationOverview(organizationId: string) {
   const api = useApi();
-  // The overview counts every workspace, so only Owners and Admins may read it.
-  const { isAdmin } = useAccess();
+  // The overview counts every workspace, so only its Admins may read it.
+  const manages = useAccess().administers(organizationId);
   return useQuery({
     queryKey: [...queryKeys.organization(organizationId), 'overview'],
-    enabled: isAdmin,
+    enabled: manages,
     queryFn: ({ signal }) => readResult(api.getOrganizationOverview({ params: { organizationId }, signal })),
   });
 }
@@ -43,10 +43,11 @@ function useWorkspacesFirstPage(organizationId: string) {
 export function OrganizationOverview({ organization, table }: { organization: Organization; table: ReactNode }) {
   const query = useOrganizationOverview(organization.id);
   const first = useWorkspacesFirstPage(organization.id);
-  const { isAdmin, ready } = useAccess();
+  const { administers, ready } = useAccess();
   const snapshot = query.isError ? undefined : query.data;
   const firstPage = first.isError ? undefined : first.data;
-  if (!isAdmin) return ready ? <PlainOrganization organization={organization} table={table} /> : <HeroLoading />;
+  if (!administers(organization.id))
+    return ready ? <PlainOrganization organization={organization} table={table} /> : <HeroLoading />;
   if (hasNoRuns(snapshot, firstPage?.items.length))
     return (
       <OrganizationEmpty organization={organization} workspaces={firstPage!.items} more={!!firstPage!.nextCursor} />
@@ -85,7 +86,7 @@ function hasNoRuns(snapshot: Snapshot | undefined, workspaces: number | undefine
   return !!snapshot && snapshot.counts.runs === 0 && !!workspaces;
 }
 
-/** Everyone but an Owner or Admin sees the organization's workspaces only: its counts cover all of them. */
+/** Everyone but its Admins sees the organization's workspaces only: its counts cover all of them. */
 function PlainOrganization({ organization, table }: { organization: Organization; table: ReactNode }) {
   return (
     <>
@@ -130,6 +131,9 @@ export function OrganizationFooter({ organizationId, children }: { organizationI
       </Link>
       <Link className={buttonClass('secondary')} to={routes.organizationEnvironments(organizationId)}>
         Environments
+      </Link>
+      <Link className={buttonClass('secondary')} to={routes.organizationMembers(organizationId)}>
+        Members
       </Link>
       <p className="overview-muted">{tableSettingsNote}</p>
       {children}

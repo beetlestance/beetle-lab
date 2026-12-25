@@ -180,7 +180,7 @@ The [artifact viewer](artifact-preview.md) uses a separate 32 MiB profile and bo
 ## Recorded profiles
 
 A run that chose recordings (decision 084) may seal a CPU and a memory profile, `heap-snapshot.heapsnapshot.gz`
-(kind `heap-snapshot`; never parsed; its content route needs `ws:run`, or an Owner or Admin where the run's environment
+(kind `heap-snapshot`; never parsed; its content route needs `ws:run`, or an Admin of the organisation where the run's environment
 is or was `adminsOnly`, and writes `run.snapshot_download` to the audit list before the first byte,
 [decision 099](../../decisions.md#099-who-may-download-a-heap-snapshot)) and `recordings.json`, which says what
 became of each. A profile's first bytes decide its name: V8 JSON is `cpu-profile.cpuprofile` or

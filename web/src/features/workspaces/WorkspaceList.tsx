@@ -43,6 +43,8 @@ function useWorkspaceEditor(organizationId: string, organizationName: string) {
     Promise.all([
       client.invalidateQueries({ queryKey: queryKeys.workspaces(organizationId) }),
       client.invalidateQueries({ queryKey: [...queryKeys.organization(organizationId), 'overview'] }),
+      // Roles are read per workspace, so an organization's Admin has none in a new one until this is read again.
+      client.invalidateQueries({ queryKey: queryKeys.accessMe }),
     ]);
   const nameField = (value: string) => ({
     name: 'name',
@@ -154,7 +156,8 @@ export function WorkspaceList({
 }) {
   const api = useApi();
   const editor = useWorkspaceEditor(organizationId, organizationName);
-  const { isAdmin, ready } = useAccess();
+  const { administers, ready } = useAccess();
+  const manages = administers(organizationId);
   const page = usePage(queryKeys.workspaces(organizationId));
   const overview = useOrganizationOverview(organizationId);
   const snapshot = overview.isError ? undefined : overview.data;
@@ -164,7 +167,7 @@ export function WorkspaceList({
   });
   return (
     <section className="organization-workspaces" aria-label="Workspaces">
-      {isAdmin && (
+      {manages && (
         <header className="overview-section-head organization-workspaces-head">
           <Button variant="primary" disabled={editor.busy} onClick={() => editor.edit()}>
             Create workspace
@@ -175,7 +178,7 @@ export function WorkspaceList({
         {(data) =>
           // An empty filtered page with a cursor is not the end of the list: keep its Next.
           !data.items.length && !page.cursor && !data.nextCursor ? (
-            isAdmin || !ready ? (
+            manages || !ready ? (
               <EmptyState
                 compact
                 title={`No workspaces in ${organizationName} yet`}
@@ -195,14 +198,14 @@ export function WorkspaceList({
           ) : (
             <>
               <WorkspaceRows
-                admin={isAdmin}
+                admin={manages}
                 organizationId={organizationId}
                 items={data.items}
                 snapshot={snapshot}
                 {...editor}
               />
               <Pagination page={page} next={data.nextCursor} />
-              {isAdmin && <OrganizationFooter organizationId={organizationId} />}
+              {manages && <OrganizationFooter organizationId={organizationId} />}
             </>
           )
         }

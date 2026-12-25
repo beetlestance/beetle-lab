@@ -2,6 +2,34 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.22.0 — 2026-12-25
+
+### Upgrading from 3.21.0
+
+- The metadata schema changes to 76. Let every run and export finish, or cancel them, before you upgrade.
+- **Member** is now **Editor**, with everything Member had. An Editor can now also delete a run, which only an Admin could.
+- **Default role for new users** is gone. If it was Viewer, everyone who has signed in so far, but the Owner and Admins, becomes Viewer of
+  every organisation there is, so nobody sees less. People who sign in later, and organisations made later, start
+  without access.
+- For scripts: `getAccessMe` gives `organizations` in place of `defaultRole`, `getAccessSettings` and
+  `patchAccessSettings` are gone, and a workspace role is `viewer`, `executor` or `editor`.
+
+### Added
+
+- Roles on a whole organisation: Viewer, Executor, Editor and Admin. They hold in every workspace of it, later ones too.
+  A role on a single workspace can add to it.
+- **Executor**: starts, cancels, repeats and exports runs, and changes nothing else.
+- **Admin of an organisation**: manages its members, workspaces, environments, secrets, settings and retention, and
+  nothing outside it. Only the Owner or an installation Admin gives that role.
+- A **Members** page for each organisation: who is in it, their role, their workspaces and when they were last seen. An
+  Admin adds someone by the email they sign in with.
+- **Settings > Users** shows who has no access yet, and gives a role on an organisation from there.
+
+### Changed
+
+- The Access tab of a workspace is for the organisation's Admins too, and shows the roles that come from the organisation.
+- A service account can have a role on an organisation. For a protected run Executor is enough.
+
 ## 3.21.0 — 2026-12-25
 
 ### Upgrading from 3.20.0

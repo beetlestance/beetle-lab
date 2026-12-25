@@ -79,7 +79,7 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
           title={!ownsTitle(pathname, search)}
         />
         <WorkspaceTabs organizationId={organizationId} workspaceId={workspaceId} current={workspaceSection(pathname)} />
-        <ViewerNotice workspaceId={workspaceId} />
+        <RoleNotice workspaceId={workspaceId} />
         <Suspense fallback={<LoadingState label="Loading view…" />}>
           <PageTransition motionKey={pathname}>
             <Outlet />
@@ -90,14 +90,22 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
   );
 }
 
-/** A Viewer cannot change anything: say so once, so disabled buttons are not a mystery. */
-function ViewerNotice({ workspaceId }: { workspaceId: string }) {
+/** What a Viewer or an Executor cannot do: say so once, so disabled buttons are not a mystery. */
+function RoleNotice({ workspaceId }: { workspaceId: string }) {
   const { ready, roleIn } = useAccess();
-  if (!ready || roleIn(workspaceId) !== 'viewer') return null;
+  const role = roleIn(workspaceId);
+  if (!ready || (role !== 'viewer' && role !== 'executor')) return null;
+  if (role === 'executor')
+    return (
+      <Banner tone="neutral" title="You can run tests here, not change them">
+        An Executor starts, cancels, repeats and exports runs. Ask an Admin of the organization for the Editor role to
+        change suites and inputs.
+      </Banner>
+    );
   return (
     <Banner tone="neutral" title="You have read-only access to this workspace">
-      A Viewer can read suites, runs, inputs and results. Ask an administrator for the Member role to start runs or
-      change anything.
+      A Viewer can read suites, runs, inputs and results. Ask an Admin of the organization for the Executor role to
+      start runs, or Editor to change suites too.
     </Banner>
   );
 }

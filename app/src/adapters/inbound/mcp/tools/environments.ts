@@ -137,7 +137,7 @@ const changeTools: readonly Tool[] = [
     name: 'save_environment',
     needs: 'settings',
     title: 'Create or change an environment',
-    description: `Without environmentId creates an environment of the organisation; with it and expectedVersion replaces all its settings (type cannot change, so leave it out). Needs the Owner or Admin role. A protected one (prod, or stage with confirm) is changed only by a signed-in person, so a token is refused. Use only addresses the user gave. settings is complete, for example: ${SETTINGS}`,
+    description: `Without environmentId creates an environment of the organisation; with it and expectedVersion replaces all its settings (type cannot change, so leave it out). Needs the Admin role of the organisation. A protected one (prod, or stage with confirm) is changed only by a signed-in person, so a token is refused. Use only addresses the user gave. settings is complete, for example: ${SETTINGS}`,
     inputSchema: input(
       {
         ...ORGANIZATION,
@@ -182,7 +182,7 @@ const changeTools: readonly Tool[] = [
     needs: 'settings',
     title: "Set a workspace's values",
     description:
-      "Replaces what one workspace sets for an environment: values and secret references that override the organisation's. Needs the Owner or Admin role; a protected environment needs a signed-in person.",
+      "Replaces what one workspace sets for an environment: values and secret references that override the organisation's. Needs the Admin role of the organisation; a protected environment needs a signed-in person.",
     inputSchema: input({ ...WORKSPACE, ...REQUEST_ID, ...ENVIRONMENT, ...VERSION, values: VALUES, secrets: SECRETS }, [
       ...WORKSPACE_IDS,
       'requestId',

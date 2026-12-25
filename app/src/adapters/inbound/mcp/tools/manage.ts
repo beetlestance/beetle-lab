@@ -39,7 +39,7 @@ const content: Tool[] = [
     {
       name: 'create_workspace',
       title: 'Create a workspace',
-      description: 'Creates a workspace. Needs the Edit suites permission and the Owner or Admin role.',
+      description: 'Creates a workspace. Needs the Edit suites permission and the Admin role of the organisation.',
       annotations: adds,
       run: (lab, args) => {
         const params = { organizationId: str(args, 'organizationId') };

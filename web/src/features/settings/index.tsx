@@ -88,7 +88,7 @@ function SettingsQuery({ scope, framed }: { scope: SettingsScope; framed: boolea
   );
 }
 
-function useSettingsForm(data: SettingsData, locked: boolean) {
+function useSettingsForm(data: SettingsData, locked: boolean, capacityLocked: boolean) {
   const client = useQueryClient();
   const scope = data.scope;
   const { draft, change, clear } = useDraft(settingsKey(scope));
@@ -114,7 +114,7 @@ function useSettingsForm(data: SettingsData, locked: boolean) {
     value: draft[row.id],
     error: errors[row.id],
     raise: built.raise[row.id],
-    disabled: pending || locked,
+    disabled: pending || locked || (capacityLocked && row.id.startsWith('capacity.')),
     onChange: (value: DraftValue | undefined) => {
       change(row.id, value);
       if (!pending) save.reset();
@@ -155,9 +155,16 @@ function useSettingsNavigation(scope: SettingsScope) {
   return { view, setView, workspace, batch, selectBatch };
 }
 
+/** The installation's settings are its Owner's and Admins'; the rest are the organization's Admins'. */
+function useManages(scope: SettingsScope): boolean {
+  const { isAdmin, administers } = useAccess();
+  return scope.kind === 'installation' ? isAdmin : administers(scope.organizationId);
+}
+
 function SettingsView({ data, framed }: { data: SettingsData; framed: boolean }) {
   const { view, setView, workspace, batch, selectBatch } = useSettingsNavigation(data.scope);
-  const { isAdmin, canManageAccess } = useAccess();
+  const { canManageAccess } = useAccess();
+  const manages = useManages(data.scope);
   const installation = 'values' in data ? data : undefined;
   return (
     <section className="content-section settings-page">
@@ -170,13 +177,13 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
             </header>
           )}
           {installation && <ViewSwitch view={view} onChange={setView} access={canManageAccess} />}
-          {!isAdmin && <p className="settings-readonly-note">{readOnlyNote}</p>}
+          {!manages && <p className="settings-readonly-note">{readOnlyNote}</p>}
           <SettingsPanel data={data} view={view} />
           {workspace && <WorkspaceAgentLabel scope={workspace} />}
           {workspace && <PersonalAgentsSetting scope={workspace} />}
         </>
       )}
-      {workspace && isAdmin && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
+      {workspace && manages && <WorkspaceRetention scope={workspace} batch={batch} selectBatch={selectBatch} />}
     </section>
   );
 }
@@ -185,12 +192,14 @@ function SettingsView({ data, framed }: { data: SettingsData; framed: boolean })
 function SettingsPanel({ data, view }: { data: SettingsData; view: View }) {
   const name = useScopeName(data.scope);
   const { isAdmin, canManageAccess } = useAccess();
-  const form = useSettingsForm(data, !isAdmin);
+  const manages = useManages(data.scope);
+  const form = useSettingsForm(data, !manages, !isAdmin);
   const presentation = settingsPresentation('values' in data, view);
   const access = canManageAccess ? presentation.access : null;
-  if (presentation.upgrade) return isAdmin ? <Upgrade /> : <p>Only an Owner or an Admin can see and run upgrades.</p>;
+  if (presentation.upgrade)
+    return isAdmin ? <Upgrade /> : <p>Only the Owner or an installation Admin can see and run upgrades.</p>;
   if (access) return <AccessViews view={access} />;
-  return <SettingsForm data={data} name={name} capacity={presentation.capacity} form={form} locked={!isAdmin} />;
+  return <SettingsForm data={data} name={name} capacity={presentation.capacity} form={form} locked={!manages} />;
 }
 
 function SettingsForm({
@@ -215,7 +224,7 @@ function SettingsForm({
   return (
     <>
       <p className="settings-editing">
-        Editing <strong>{editingLabel(capacity, name)}</strong>.
+        Editing <strong>{editingLabel(capacity, name)}</strong>.<CapacityNote scope={data.scope} locked={locked} />
       </p>
       {capacity && installation ? (
         <Capacity data={installation} rowProps={form.rowProps} />
@@ -248,6 +257,13 @@ function SettingsForm({
       {!capacity && !locked && <Retention data={data} />}
     </>
   );
+}
+
+/** An organization's own Admin sets everything here but its share of the machines. */
+function CapacityNote({ scope, locked }: { scope: SettingsScope; locked: boolean }) {
+  const { isAdmin } = useAccess();
+  if (locked || isAdmin || scope.kind !== 'organization') return null;
+  return ' How much of the shared capacity it may use is set by the Owner or an installation Admin.';
 }
 
 function editingLabel(capacity: boolean, name: string): string {

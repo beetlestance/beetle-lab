@@ -9,8 +9,8 @@ import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
 import { Table, Td } from '../../components/Table.js';
-import { DefaultRole } from './DefaultRole.js';
 import { installationRoleLabel, personName, when } from './format.js';
+import { GiveAccess } from './GiveAccess.js';
 import { UserDialog } from './UserDialogs.js';
 import type { UserChange } from './UserDialogs.js';
 
@@ -19,11 +19,11 @@ const columns = [
   { key: 'role', label: 'Installation role' },
   { key: 'status', label: 'Status' },
   { key: 'seen', label: 'Last sign-in' },
-  { key: 'grants', label: 'Workspace grants', numeric: true },
+  { key: 'access', label: 'Organizations' },
   { key: 'actions', label: <span className="sr-only">Actions</span> },
 ];
 
-/** Settings / Installation / Users: everyone who signed in, their roles, and what new users get. */
+/** Settings / Installation / Users: everyone who signed in, and who still has no access. */
 export function Users() {
   const api = useApi();
   const query = useQuery({
@@ -31,9 +31,9 @@ export function Users() {
     queryFn: ({ signal }) => readResult(api.listAccessUsers({ signal })),
   });
   const [change, setChange] = useState<UserChange | null>(null);
+  const [giving, setGiving] = useState<AccessUser | null>(null);
   return (
     <div className="access-view">
-      <DefaultRole />
       <QueryState query={query} loading={<LoadingState variant="table" rows={4} label="Loading users…" />}>
         {({ items, truncated }) =>
           items.length === 0 ? (
@@ -44,7 +44,12 @@ export function Users() {
             <>
               <Table caption="Users" columns={columns} className="access-table" scrollLabel="Users">
                 {items.map((user) => (
-                  <UserRow key={user.id} user={user} onChange={(kind) => setChange({ kind, user })} />
+                  <UserRow
+                    key={user.id}
+                    user={user}
+                    onGive={() => setGiving(user)}
+                    onChange={(kind) => setChange({ kind, user })}
+                  />
                 ))}
               </Table>
               {truncated && <p className="access-note">Only the first {items.length} users are shown.</p>}
@@ -52,12 +57,35 @@ export function Users() {
           )
         }
       </QueryState>
+      {giving && <GiveAccess user={giving} onClose={() => setGiving(null)} />}
       {change && <UserDialog change={change} onClose={() => setChange(null)} />}
     </div>
   );
 }
 
-function UserRow({ user, onChange }: { user: AccessUser; onChange: (kind: UserChange['kind']) => void }) {
+/** How many organizations they have a role in; whoever has none is waiting for one. */
+function Reach({ user }: { user: AccessUser }) {
+  if (user.installationRole !== 'none') return 'All';
+  return user.organizationCount > 0 ? user.organizationCount : <Status tone="warn">No access yet</Status>;
+}
+
+function GiveButton({ who, onGive }: { who: string; onGive: () => void }) {
+  return (
+    <Button size="sm" variant="text" aria-label={`Give ${who} access`} onClick={onGive}>
+      Give access
+    </Button>
+  );
+}
+
+function UserRow({
+  user,
+  onGive,
+  onChange,
+}: {
+  user: AccessUser;
+  onGive: () => void;
+  onChange: (kind: UserChange['kind']) => void;
+}) {
   const { me } = useAccess();
   const self = me?.id === user.id;
   const who = personName(user.name, user.email);
@@ -71,15 +99,16 @@ function UserRow({ user, onChange }: { user: AccessUser; onChange: (kind: UserCh
       </th>
       <Td data-label="Installation role">{installationRoleLabel[user.installationRole]}</Td>
       <Td data-label="Status">
-        <Status tone={user.disabled ? 'warn' : 'pass'}>{user.disabled ? 'Disabled' : 'Active'}</Status>
+        {user.disabled ? <Status tone="warn">Disabled</Status> : <Status tone="pass">Active</Status>}
       </Td>
       <Td data-label="Last sign-in" muted>
         {when(user.lastSignInAt)}
       </Td>
-      <Td data-label="Workspace grants" numeric>
-        {everywhere ? 'All' : user.grantCount}
+      <Td data-label="Organizations">
+        <Reach user={user} />
       </Td>
       <Td className="access-row-actions">
+        {!everywhere && !user.disabled && <GiveButton who={who} onGive={onGive} />}
         {user.installationRole !== 'owner' && !self && <UserActions user={user} who={who} onChange={onChange} />}
       </Td>
     </tr>

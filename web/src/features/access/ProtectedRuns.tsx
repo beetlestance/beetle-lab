@@ -97,7 +97,7 @@ export function ProtectedRuns({ account, onClose }: { account: ServiceAccount; o
       title={`Protected runs by ${account.name}`}
       onClose={onClose}
       dismissible={!action.busy}
-      description="Anyone who can edit suites, AI agents with an edit token included, then decides what CI sends to a ticked environment, and only that environment’s rate and duration limits cap it. It also needs the Member role in the workspace. Unticking one cancels this account’s unfinished runs there."
+      description="Anyone who can edit suites, AI agents with an edit token included, then decides what CI sends to a ticked environment, and only that environment’s rate and duration limits cap it. It also needs Executor or higher in the workspace. Unticking one cancels this account’s unfinished runs there."
       actions={
         <>
           <Button variant="text" disabled={action.busy} onClick={onClose}>

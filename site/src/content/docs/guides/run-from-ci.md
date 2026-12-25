@@ -11,11 +11,11 @@ for. This needs [OpenID Connect sign-in](/guides/sign-in-oidc/).
 
 ## Allow the service account
 
-An Owner or Admin does this in the browser:
+The Owner or an installation Admin does this in the browser:
 
 1. [Register the service account](/guides/sign-in-oidc/#service-accounts-machine-identities) under **Settings >
    Service accounts**.
-2. Give it **Member** on the workspace.
+2. Give it **Executor** under the organisation's **Members**, on the whole organisation or on chosen workspaces.
 3. Open **Protected runs** beside it and tick each environment it may run. None is ticked to start with, and an
    environment added later is not ticked.
 
@@ -23,7 +23,7 @@ An Owner or Admin does this in the browser:
 sends to that environment. The environment's limits on request rate and duration cap it, so set both before you allow
 a machine. Without a limit there is none. An environment marked **admins only** still refuses a service account.
 
-Untick an environment, take the account's **Member** role away, or disable or delete the account, and its unfinished
+Untick an environment, take the account's role away, or disable or delete the account, and its unfinished
 runs there are cancelled. Marking an environment **admins only** cancels its queued ones when they would start, and a
 running one at the next change to the account.
 

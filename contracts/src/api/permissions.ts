@@ -7,17 +7,19 @@ import { RUN_EVENT_STREAM_ROUTE } from './event-stream.js';
 const routePath = (path: string): string => path.replace(/\{([A-Za-z]+)\}/g, ':$1');
 
 /**
- * Decision 077: the one permission each route needs. A route without an entry here is refused
+ * Decisions 077 and 100: the one permission each route needs. A route without an entry here is refused
  * (deny by default), and `tools/check-permissions.ts` fails when an operation or byte route has none.
  *
  * - `public`: no sign-in (sign-in facts, capacity). `exchange`: a session exchange with its own guard.
  * - `session`: a signed-in browser session, never a bearer. `any`: any signed-in principal, a bearer included.
  * - `filtered`: any signed-in principal; the handler returns only what the principal may see.
- * - `seen`: a principal that can see at least one workspace (a grant, the Viewer default, Owner or Admin); for the
- *   installation health and engine facts a person needs to start a run.
- * - `owner`, `admin`: the Owner; the Owner or an Admin. Browser session only.
- * - `org`: a principal that sees the organization. `ws:read`, `ws:write`, `ws:run`: that role in the workspace;
- *   `ws:run` also starts and exports. `folder:write`: Member in the workspace the folder belongs to.
+ * - `seen`: a principal with a role somewhere; for the installation health and engine facts a person needs to start
+ *   a run.
+ * - `owner`, `admin`: the Owner; the Owner or an installation Admin.
+ * - `org`: a principal that sees the organization. `org:admin`: its Admin, or the Owner or an installation Admin; the
+ *   capacity part of an organisation's settings is refused to its own Admin (`enforceBody`).
+ * - `ws:read`, `ws:run`, `ws:write`, `ws:admin`: at least Viewer, Executor, Editor, or the organisation's Admin, in the
+ *   workspace. `folder:write`: Editor in the workspace the folder belongs to.
  * Whether a bearer (personal token or provider token) may ask for an operation is `token-operations.ts`.
  */
 export type Need =
@@ -30,9 +32,11 @@ export type Need =
   | 'owner'
   | 'admin'
   | 'org'
+  | 'org:admin'
   | 'ws:read'
   | 'ws:write'
   | 'ws:run'
+  | 'ws:admin'
   | 'folder:write';
 
 const operationNeeds: Readonly<Record<string, Need>> = {
@@ -40,13 +44,13 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   listOrganizations: 'filtered',
   createOrganization: 'admin',
   getOrganization: 'org',
-  patchOrganization: 'admin',
+  patchOrganization: 'org:admin',
   deleteOrganization: 'admin',
   listWorkspaces: 'org',
-  createWorkspace: 'admin',
+  createWorkspace: 'org:admin',
   getWorkspace: 'ws:read',
-  patchWorkspace: 'admin',
-  deleteWorkspace: 'admin',
+  patchWorkspace: 'ws:admin',
+  deleteWorkspace: 'ws:admin',
   listFolders: 'ws:read',
   createFolder: 'ws:write',
   patchFolder: 'folder:write',
@@ -55,18 +59,19 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   getInstallationSettings: 'admin',
   patchInstallationSettings: 'admin',
   getOrganizationSettings: 'org',
-  patchOrganizationSettings: 'admin',
+  patchOrganizationSettings: 'org:admin',
   getWorkspaceSettings: 'ws:read',
-  patchWorkspaceSettings: 'admin',
+  patchWorkspaceSettings: 'ws:admin',
   previewInstallationRetention: 'admin',
-  previewOrganizationRetention: 'admin',
-  previewWorkspaceRetention: 'admin',
-  applyWorkspaceRetention: 'admin',
-  listWorkspaceRetention: 'admin',
-  getWorkspaceRetentionStatus: 'admin',
-  discardWorkspaceRetention: 'admin',
-  getWorkspaceRetentionPreview: 'admin',
-  getWorkspaceRetirementPreview: 'admin',
+  previewOrganizationRetention: 'org:admin',
+  previewWorkspaceRetention: 'ws:admin',
+  // The four that name a batch: the handler asks for the organisation's Admin unless it is the deletion of one run.
+  applyWorkspaceRetention: 'ws:write',
+  listWorkspaceRetention: 'ws:admin',
+  getWorkspaceRetentionStatus: 'ws:write',
+  discardWorkspaceRetention: 'ws:write',
+  getWorkspaceRetentionPreview: 'ws:write',
+  getWorkspaceRetirementPreview: 'ws:admin',
   // Session
   openLocalBrowserSession: 'exchange',
   pairBrowserSession: 'exchange',
@@ -101,28 +106,29 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   // Environments: defined for the organization; a workspace adds values, a person their own local ones.
   listEnvironments: 'org',
   getEnvironment: 'org',
-  createEnvironment: 'admin',
-  updateEnvironment: 'admin',
-  archiveEnvironment: 'admin',
+  createEnvironment: 'org:admin',
+  updateEnvironment: 'org:admin',
+  archiveEnvironment: 'org:admin',
   listWorkspaceEnvironments: 'ws:read',
-  putWorkspaceValues: 'admin',
+  putWorkspaceValues: 'ws:admin',
   getLocalValues: 'org',
   putLocalValues: 'org',
   // Decision 088: secrets are listed by name; a value is written and never read back.
   listEnvironmentSecrets: 'org',
-  setEnvironmentSecret: 'admin',
-  deleteEnvironmentSecret: 'admin',
+  setEnvironmentSecret: 'org:admin',
+  deleteEnvironmentSecret: 'org:admin',
   listWorkspaceSecrets: 'ws:read',
-  setWorkspaceSecret: 'admin',
-  deleteWorkspaceSecret: 'admin',
+  setWorkspaceSecret: 'ws:admin',
+  deleteWorkspaceSecret: 'ws:admin',
   setLocalSecret: 'org',
   deleteLocalSecret: 'org',
   getRunResult: 'ws:read',
   cancelRun: 'ws:run',
-  retryRun: 'ws:write',
+  retryRun: 'ws:run',
   setRunNote: 'ws:write',
   pinRun: 'ws:write',
   unpinRun: 'ws:write',
+  // It frees what a lost run held on a shared agent.
   clearRunSetAside: 'admin',
   previewRunDeletion: 'ws:write',
   getRunQueue: 'ws:read',
@@ -146,11 +152,11 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   getRevisionScript: 'ws:read',
   listExports: 'ws:read',
   getExport: 'ws:read',
-  cancelExport: 'ws:write',
+  cancelExport: 'ws:run',
   getExportProfiles: 'ws:read',
   // Overviews and the installation
   getWorkspaceOverview: 'ws:read',
-  getOrganizationOverview: 'admin',
+  getOrganizationOverview: 'org:admin',
   getInstallationStatus: 'seen',
   getInstallationCapacity: 'public',
   getUpgradeStatus: 'admin',
@@ -165,16 +171,18 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   listAccessUsers: 'admin',
   patchAccessUser: 'admin',
   transferOwnership: 'owner',
-  getAccessSettings: 'admin',
-  patchAccessSettings: 'admin',
   listServiceAccounts: 'admin',
   createServiceAccount: 'admin',
   patchServiceAccount: 'admin',
   deleteServiceAccount: 'admin',
   listSeenMachineIdentities: 'admin',
-  listWorkspaceAccess: 'admin',
-  putWorkspaceAccess: 'admin',
-  deleteWorkspaceAccess: 'admin',
+  listOrganizationMembers: 'org:admin',
+  addOrganizationMember: 'org:admin',
+  patchOrganizationMember: 'org:admin',
+  deleteOrganizationMember: 'org:admin',
+  listWorkspaceAccess: 'ws:admin',
+  putWorkspaceAccess: 'ws:admin',
+  deleteWorkspaceAccess: 'ws:admin',
   listMyTokens: 'session',
   listAllTokens: 'admin',
   createAccessToken: 'session',
@@ -188,7 +196,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   patchAgent: 'admin',
   revokeAgent: 'admin',
   getWorkspaceAgentLabel: 'ws:read',
-  putWorkspaceAgentLabel: 'admin',
+  putWorkspaceAgentLabel: 'ws:admin',
   getSuiteAgentLabel: 'ws:read',
   putSuiteAgentLabel: 'ws:write',
   getRunAgent: 'ws:read',
@@ -197,7 +205,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   createMyAgent: 'session',
   revokeMyAgent: 'session',
   getWorkspacePersonalAgents: 'ws:read',
-  putWorkspacePersonalAgents: 'admin',
+  putWorkspacePersonalAgents: 'ws:admin',
 };
 /** Routes outside the JSON catalogue: the byte transfers. */
 const byteNeeds: Readonly<Record<string, Need>> = {
@@ -222,10 +230,12 @@ const byteNames: Readonly<Record<string, string>> = {
 export const SELF_AUDITED: ReadonlySet<string> = new Set([
   'patchAccessUser',
   'transferOwnership',
-  'patchAccessSettings',
   'createServiceAccount',
   'patchServiceAccount',
   'deleteServiceAccount',
+  'addOrganizationMember',
+  'patchOrganizationMember',
+  'deleteOrganizationMember',
   'putWorkspaceAccess',
   'deleteWorkspaceAccess',
   'createAccessToken',

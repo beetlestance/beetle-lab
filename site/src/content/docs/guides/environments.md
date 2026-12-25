@@ -11,7 +11,7 @@ each environment fills in what differs. A suite that lists no environments runs 
 
 ## Make environments
 
-An Owner or Admin adds them under the organisation's **Environments**. Each has a name, a type, values, references to
+An Admin of the organisation adds them under the organisation's **Environments**. Each has a name, a type, values, references to
 secrets, a default agent and limits. The type cannot be changed later:
 
 | Type    | Before a run          | Personal agents | Access tokens can run it             |

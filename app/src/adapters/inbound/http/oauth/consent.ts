@@ -1,6 +1,6 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { usablePermissions } from '@beetle/contracts/api';
-import { isAdmin, PLAIN_PERMISSIONS } from '../../../../domain/access/index.js';
+import { holdsAnywhere, isAdmin, PLAIN_PERMISSIONS } from '../../../../domain/access/index.js';
 import type { Principal, TokenPermission } from '../../../../domain/access/index.js';
 import { ApiFault, InvalidFields } from '../api-errors.js';
 import { registerApiOperation } from '../api-route.js';
@@ -18,8 +18,10 @@ function person(principal: Principal | undefined): Principal {
 }
 /** What was ticked, refused if the person's role cannot use it now. */
 function chosen(principal: Principal, asked: readonly TokenPermission[] | undefined): TokenPermission[] {
-  const writes = principal.grants.some((grant) => grant.role === 'member');
-  const usable: readonly TokenPermission[] = usablePermissions({ admin: isAdmin(principal), writes });
+  const usable: readonly TokenPermission[] = usablePermissions({
+    installation: isAdmin(principal),
+    holds: (least) => holdsAnywhere(principal, least),
+  });
   if (asked?.some((permission) => !usable.includes(permission)))
     throw new InvalidFields([{ path: '/permissions', code: 'range' }]);
   const wanted = asked ?? PLAIN_PERMISSIONS;

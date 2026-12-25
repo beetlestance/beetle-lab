@@ -22,6 +22,8 @@ export const routes = {
     `${routes.inputs(org, workspace)}/${encodeURIComponent(id)}`,
   organizationEnvironmentsPattern: '/organizations/:organizationId/environments',
   organizationEnvironments: (id: string) => `/organizations/${encodeURIComponent(id)}/environments`,
+  organizationMembersPattern: '/organizations/:organizationId/members',
+  organizationMembers: (id: string) => `/organizations/${encodeURIComponent(id)}/members`,
   profileLocalValues: '/profile/local-values',
   environmentsPattern: '/organizations/:organizationId/workspaces/:workspaceId/environments',
   environments: (org: string, workspace: string) =>

@@ -1,17 +1,17 @@
-import { readsAll, roleIn, seesOrganization } from '../../../../domain/access/index.js';
+import { isAdmin, roleIn, seesOrganization } from '../../../../domain/access/index.js';
 import type { Principal } from '../../../../domain/access/index.js';
 import type { NamespaceReader } from '../../../../ports/namespace-reader.js';
 import { ApiFault } from '../api-errors.js';
 
 const MAX_ROUNDS = 20;
 /**
- * Decision 077: a reader that lists only what the principal may see. Organizations need a visible workspace;
- * workspaces need a role. Pages stay the underlying pages, filtered, so cursors keep meaning; an empty filtered
+ * Decision 077: a reader that lists only what the principal may see. Organizations need a role on them or on
+ * one of their workspaces; workspaces need a role. Pages stay the underlying pages, filtered, so cursors keep meaning; an empty filtered
  * page reads on until something shows or the list ends (bounded).
  */
 export function visibleTo(reader: NamespaceReader, principal: Principal | undefined): NamespaceReader {
   if (!principal) throw new ApiFault('forbidden');
-  if (readsAll(principal)) return reader;
+  if (isAdmin(principal)) return reader;
   return {
     get: (key) => reader.get(key),
     async list(query) {

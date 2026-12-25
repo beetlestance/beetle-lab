@@ -78,7 +78,7 @@ function Protection({ form, change }: Props) {
         </>
       )}
       <Checkbox
-        label="Only owners and admins may run it"
+        label="Only admins of the organisation may run it"
         checked={form.adminsOnly}
         onChange={(event) => change({ adminsOnly: event.target.checked })}
       />

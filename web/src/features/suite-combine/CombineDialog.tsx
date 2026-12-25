@@ -32,7 +32,7 @@ export function CombineDialog({ suites, close }: { suites: readonly Suite[]; clo
           const environments = environmentsOf(data.items);
           return environments.length < suites.length ? (
             <p>
-              Each copy needs its own environment. This organisation has {environments.length}; an Owner or Admin adds
+              Each copy needs its own environment. This organisation has {environments.length}; one of its Admins adds
               them under Environments.
             </p>
           ) : (

@@ -61,7 +61,7 @@ One administrator per installation; no accounts, roles or invitations. Network a
   protected route; byte routes run it before reading a body.
 - Access ([decision 077](../../decisions.md#077-many-users-per-workspace-roles-per-user-tokens-and-registered-machine-identities)): every `/api/v2` route maps to one permission
   (`contracts/src/api/permissions.ts`; the backend refuses to start with an unmapped route and `npm run check:permissions` lists
-  them). Roles come from the store on every request. No role in a workspace is `404 not_found`, too small a role is `403
+  them). Roles, on an organisation or a workspace ([decision 100](../../decisions.md#100-roles-on-an-organisation)), come from the store on every request. No role in a workspace is `404 not_found`, too small a role is `403
 forbidden`. Identity: the cookie session's user, or a bearer. `Authorization` means bearer only (the cookie is never read, no
   CSRF): a Lab token `blt_` + 43 characters (`POST /access/tokens`, shown once, 1 to 365 days, default 90; revoked with
   `DELETE /access/tokens/{id}`) or a provider-issued JWT of a registered machine identity or of a user, verified as in

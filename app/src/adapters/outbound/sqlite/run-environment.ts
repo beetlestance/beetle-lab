@@ -10,7 +10,7 @@ import { K6_INPUT_TOTAL_BYTES, k6InputBytes } from '@beetle/contracts/engine-con
 import { digestMutationIntent } from '../../../application/namespaces/index.js';
 import { limitProblems, planLoad, problem, resolveEnvironment } from '../../../domain/environments/index.js';
 import type { Config, PlanLoad, Resolution, RunProblem } from '../../../domain/environments/index.js';
-import { isAdmin } from '../../../domain/access/index.js';
+import { organizationRole } from '../../../domain/access/index.js';
 import { isProtected } from '../../../domain/environments/index.js';
 import { k6ConfigSchema, k6DraftSchema } from '../execution-profiles/index.js';
 import { actingCaller, actingPerson, actingServiceAccount } from './access/attribution.js';
@@ -179,12 +179,13 @@ export function agentProblems(environment: Environment, { agent }: AgentDefault)
   const message = 'A local run must name an agent or a label: the address means whichever machine the agent is on';
   return [problem('agent_required', '/runOn', message)];
 }
-function callerIsAdmin(db: SqlConnection): boolean {
+/** The Owner, an installation Admin or an Admin of the environment's organisation. */
+function callerIsAdmin(db: SqlConnection, organizationId: string): boolean {
   const caller = actingCaller();
   // A person with no recorded identity is the loopback profile's owner.
   if (!caller) return true;
   const principal = loadPrincipal(db, caller.kind, caller.id);
-  return !!principal && isAdmin({ ...principal, via: 'session' });
+  return !!principal && organizationRole({ ...principal, via: 'session' }, organizationId) === 'admin';
 }
 /**
  * Who may run an environment. A protected one takes a signed-in person or the loopback browser, and, to start a run
@@ -201,7 +202,9 @@ export function protectionRefusal(
     const account = use === 'start' ? actingServiceAccount() : null;
     if (account === null || !accountMayRun(db, account, environment.id)) return 'environment_run_person_only';
   }
-  return environment.adminsOnly && !callerIsAdmin(db) ? 'environment_admins_only' : null;
+  return environment.adminsOnly && !callerIsAdmin(db, environment.scope.organizationId)
+    ? 'environment_admins_only'
+    : null;
 }
 /** A protected run states what it expects to run; anything that changed since refuses it. */
 export function requireExpected(environment: Environment, digest: string, expected: string | undefined): void {

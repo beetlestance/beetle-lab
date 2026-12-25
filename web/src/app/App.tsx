@@ -32,6 +32,7 @@ const OrganizationEnvironments = lazy(() =>
     default: module.OrganizationEnvironments,
   })),
 );
+const Members = lazy(() => import('../features/members/index.js').then((module) => ({ default: module.Members })));
 const Home = lazy(() => import('../features/organizations/index.js').then((module) => ({ default: module.Home })));
 const OrganizationScope = lazy(() =>
   import('../features/workspaces/index.js').then((module) => ({ default: module.OrganizationScope })),
@@ -134,6 +135,7 @@ function AppRoutes() {
       <Route path={routes.profileAgents} element={<MyAgents />} />
       <Route path={routes.profileLocalValues} element={<MyLocalValues />} />
       <Route path={routes.organizationEnvironmentsPattern} element={<OrganizationEnvironmentsRoute />} />
+      <Route path={routes.organizationMembersPattern} element={<MembersRoute />} />
       <Route path={routes.connect} element={<Connect />} />
       <Route path={routes.comparisonPattern} element={<ComparisonRoute />} />
       <Route path={routes.suiteScriptPattern} element={<SuiteScriptRoute />} />
@@ -203,6 +205,11 @@ function OrganizationEnvironmentsRoute() {
   const { organizationId } = useParams();
   if (!validId(organizationId)) return <InvalidRoute />;
   return <OrganizationEnvironments key={organizationId} organizationId={organizationId} />;
+}
+function MembersRoute() {
+  const { organizationId } = useParams();
+  if (!validId(organizationId)) return <InvalidRoute />;
+  return <Members key={organizationId} organizationId={organizationId} />;
 }
 function ScopeRoute() {
   const { organizationId } = useParams();

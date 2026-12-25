@@ -51,7 +51,7 @@ function SnapshotWarning({ noSnapshot }: { noSnapshot: NoSnapshot }) {
   return (
     <p>
       Heap snapshots work with Node.js services only. A heap snapshot can hold passwords, tokens or user data. It is
-      kept as long as the run, and only an Owner or Admin can delete the run; an S3 bucket with versioning may keep an
+      kept as long as the run, and it takes the Editor role to delete the run; an S3 bucket with versioning may keep an
       old copy. Taking one pauses the service and can need many times its heap in extra memory.
     </p>
   );

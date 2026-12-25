@@ -7,8 +7,7 @@ import { accountEnvironments, mayList, setAccountEnvironments } from './environm
 const refuse = (refused: Refused['refused']): Refused => ({ refused });
 const done = { done: true } as const;
 
-const ACCOUNT =
-  "SELECT a.id,a.name,a.description,a.subject,a.client_id,a.disabled,a.created_at,a.last_seen_at,(SELECT COUNT(*) FROM access_grants g WHERE g.principal_kind='service_account' AND g.principal_id=a.id) AS grants FROM access_service_accounts a";
+const ACCOUNT = `SELECT a.id,a.name,a.description,a.subject,a.client_id,a.disabled,a.created_at,a.last_seen_at,(SELECT COUNT(*) FROM access_grants g JOIN workspaces w ON w.id=g.workspace_id AND w.retired=0 WHERE g.principal_kind='service_account' AND g.principal_id=a.id) AS grants,(SELECT COUNT(*) FROM access_organization_grants g JOIN organizations o ON o.id=g.organization_id AND o.retired=0 WHERE g.principal_kind='service_account' AND g.principal_id=a.id) AS organizations FROM access_service_accounts a`;
 function toAccount(db: SqlConnection, row: Parameters<typeof str>[0]): ServiceAccountRow {
   return {
     protectedEnvironmentIds: accountEnvironments(db, str(row, 'id')),
@@ -21,6 +20,7 @@ function toAccount(db: SqlConnection, row: Parameters<typeof str>[0]): ServiceAc
     createdAt: str(row, 'created_at'),
     lastSeenAt: strOrNull(row, 'last_seen_at'),
     grantCount: num(row, 'grants'),
+    organizationGrantCount: num(row, 'organizations'),
   };
 }
 const account = (db: SqlConnection, id: string) => {
@@ -154,7 +154,8 @@ export function deleteServiceAccount(db: SqlConnection, actor: Actor, id: string
   const current = account(db, id);
   if (!current) return refuse('not_found');
   setAccountEnvironments(db, actor, current.id, [], now);
-  db.prepare("DELETE FROM access_grants WHERE principal_kind='service_account' AND principal_id=?").run(id);
+  for (const table of ['access_grants', 'access_organization_grants'])
+    db.prepare(`DELETE FROM ${table} WHERE principal_kind='service_account' AND principal_id=?`).run(id);
   db.prepare('DELETE FROM access_service_accounts WHERE id=?').run(id);
   audit(
     db,

@@ -1031,25 +1031,6 @@
     "implementation": "implemented"
   },
   {
-    "name": "getAccessSettings",
-    "method": "GET",
-    "path": "/api/v2/access/settings",
-    "response": "AccessSettings",
-    "successStatus": 200,
-    "error": "ApiError",
-    "implementation": "implemented"
-  },
-  {
-    "name": "patchAccessSettings",
-    "method": "PATCH",
-    "path": "/api/v2/access/settings",
-    "response": "AccessSettings",
-    "successStatus": 200,
-    "error": "ApiError",
-    "request": "PatchAccessSettingsRequest",
-    "implementation": "implemented"
-  },
-  {
     "name": "listServiceAccounts",
     "method": "GET",
     "path": "/api/v2/access/service-accounts",
@@ -1097,6 +1078,49 @@
     "response": "SeenMachineIdentityList",
     "successStatus": 200,
     "error": "ApiError",
+    "implementation": "implemented"
+  },
+  {
+    "name": "listOrganizationMembers",
+    "method": "GET",
+    "path": "/api/v2/organizations/{organizationId}/members",
+    "response": "OrganizationMemberList",
+    "successStatus": 200,
+    "error": "ApiError",
+    "params": "OrganizationParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "addOrganizationMember",
+    "method": "POST",
+    "path": "/api/v2/organizations/{organizationId}/members",
+    "response": "OrganizationMember",
+    "successStatus": 201,
+    "error": "ApiError",
+    "request": "AddOrganizationMemberRequest",
+    "params": "OrganizationParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "patchOrganizationMember",
+    "method": "PATCH",
+    "path": "/api/v2/organizations/{organizationId}/members/{principalKind}/{principalId}",
+    "response": "OrganizationMember",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "PatchOrganizationMemberRequest",
+    "params": "OrganizationMemberParams",
+    "implementation": "implemented"
+  },
+  {
+    "name": "deleteOrganizationMember",
+    "method": "DELETE",
+    "path": "/api/v2/organizations/{organizationId}/members/{principalKind}/{principalId}",
+    "response": "AccessReceipt",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "EmptyRequest",
+    "params": "OrganizationMemberParams",
     "implementation": "implemented"
   },
   {
@@ -1170,8 +1194,26 @@
     "params": "AccessTokenParams",
     "implementation": "implemented"
   },
-  {"name": "getOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests", "response": "OAuthRequestView", "successStatus": 200, "error": "ApiError", "request": "OAuthRequestRef", "implementation": "implemented"},
-  {"name": "decideOAuthRequest", "method": "POST", "path": "/api/v2/access/oauth-requests/decision", "request": "OAuthDecisionRequest", "response": "OAuthDecision", "successStatus": 200, "error": "ApiError", "implementation": "implemented"},
+  {
+    "name": "getOAuthRequest",
+    "method": "POST",
+    "path": "/api/v2/access/oauth-requests",
+    "response": "OAuthRequestView",
+    "successStatus": 200,
+    "error": "ApiError",
+    "request": "OAuthRequestRef",
+    "implementation": "implemented"
+  },
+  {
+    "name": "decideOAuthRequest",
+    "method": "POST",
+    "path": "/api/v2/access/oauth-requests/decision",
+    "request": "OAuthDecisionRequest",
+    "response": "OAuthDecision",
+    "successStatus": 200,
+    "error": "ApiError",
+    "implementation": "implemented"
+  },
   {
     "name": "listAuditLog",
     "method": "GET",

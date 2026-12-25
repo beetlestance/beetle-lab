@@ -1,4 +1,4 @@
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import type { Suite, SuiteRevisionSummary } from '@beetle/contracts/api';
@@ -65,7 +65,7 @@ function RevisionItem({
   revision: SuiteRevisionSummary;
   run: (revisionId: string) => void;
 }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   const previous = revision.previousRevisionId;
   const latest = revision.id.toLowerCase() === suite.currentRevisionId?.toLowerCase();
   return (

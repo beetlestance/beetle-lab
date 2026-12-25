@@ -89,9 +89,12 @@ function Palette({ context, groups, close }: PaletteProps) {
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const { isAdmin, can } = useAccess();
-  const matches = matching([...navigation(context, isAdmin), ...groups.flatMap((group) => group.items)], query);
-  const results = withActions(matches.items, query, can('write', context.workspaceId));
+  const { isAdmin, administers, can } = useAccess();
+  const matches = matching(
+    [...navigation(context, isAdmin, administers(context.organizationId)), ...groups.flatMap((group) => group.items)],
+    query,
+  );
+  const results = withActions(matches.items, query, can('run', context.workspaceId));
   useFocusInside(dialog, input);
   const pick = (item: CommandItem | undefined) => {
     if (item) {

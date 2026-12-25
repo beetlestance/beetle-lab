@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { Environment, Run } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../../app/api.js';
-import { useWriteLocked } from '../../../app/access.js';
+import { useRunLocked } from '../../../app/access.js';
 import { queryKeys } from '../../../app/queries.js';
 import { routes } from '../../../app/routes.js';
 import { Button } from '../../../components/Button.js';
@@ -107,7 +107,7 @@ function ProtectedRetry({
  * revision, profile, budget, policy and settings snapshot, then this view opens it.
  */
 export function RunAgain({ run, phone }: { run: Run; phone: boolean }) {
-  const locked = useWriteLocked(run.scope.workspaceId);
+  const locked = useRunLocked(run.scope.workspaceId);
   const { write, start } = useRetry(run);
   const environments = useWorkspaceEnvironments(run.scope);
   const [asking, setAsking] = useState(false);

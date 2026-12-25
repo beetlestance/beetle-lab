@@ -7,7 +7,7 @@ One QueryClient per App; queryKeys owns scoped resource identities (including
 installationStatus, runQueue, runLatencyAttribution, pinned runsPage) and routes owns URLs.
 Frames are layout routes that stay mounted while their outlet swaps (220 ms dissolve,
 reduced motion swaps at once): `shell/WorkspaceFrame` (WorkspaceHeading + WorkspaceTabs:
-Overview, Suites, Runs, Inputs, Exports, Settings, plus Access for Owners and Admins) once per workspace, and the Settings
+Overview, Suites, Runs, Inputs, Exports, Settings, plus Access for the organization's Admins) once per workspace, and the Settings
 frame (installation and organization levels). Suspense sits inside each frame; navigations
 are transitions, so a lazy page keeps the previous one visible. Compare and the suite script
 page are outside the frame. `routes.workspace` (and the bare workspace address, a replace
@@ -38,8 +38,9 @@ SessionApp also supplies InputTransferClient through InputTransferContext; Sessi
 (app/session.tsx) carries readOnly and restoredBackup from the one session read; features
 use useSessionAccess, never getBrowserSession. App without a session prop is writable.
 Check: npx --no-install vitest run web/src --maxWorkers=2.
-Access (decision 077, `access.tsx`): AccessProvider reads getAccessMe once per session (and on focus);
-`useAccess()` gives installationRole, isAdmin, isOwner, canManageAccess, defaultRole, roleIn and
-`can('read'|'write', workspaceId)`; `useWriteLocked()` is the one flag write controls use (a restored
-backup, a Viewer, or access not yet read). A restored backup reads as a read-only owner and never
+Access (decisions 077 and 100, `access.tsx`): AccessProvider reads getAccessMe once per session (and on focus);
+`useAccess()` gives installationRole, isAdmin, isOwner, canManageAccess (all of the installation),
+administers(organizationId), roleIn, holds and `can('read'|'run'|'write'|'admin', workspaceId)`. Controls ask one flag:
+`useRunLocked()` (Executor and above), `useWriteLocked()` (Editor and above) or `useAdminLocked()` (Admin of the
+organization in the address). Each is also true in a restored backup and while access is not yet read. A restored backup reads as a read-only owner and never
 calls the access API. `/profile/tokens` (features/profile-tokens) is linked from the shell as My tokens.

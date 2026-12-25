@@ -1,7 +1,7 @@
 import { encodeJson } from '@beetle/contracts';
 import { requireRule } from '../../../../domain/namespaces/index.js';
 import { boundedCopy } from '../input-values.js';
-import { ACCESS_MESSAGE_BYTES, ACCESS_REPLY_BYTES } from './limits.js';
+import { ACCESS_MESSAGE_BYTES, ACCESS_REPLY_BYTES, MEMBER_WORKSPACES } from './limits.js';
 import type { AccessOperation } from './limits.js';
 
 export type { AccessOperation } from './limits.js';
@@ -56,7 +56,17 @@ const actor = shape({
   tokenId: optional(uuid),
 });
 const kind = oneOf('user', 'service_account');
-const grantRole = oneOf('member', 'viewer');
+const workspaceRole = oneOf('viewer', 'executor', 'editor');
+const member = shape({ kind, principalId: uuid, organizationId: uuid });
+const memberChange = shape({
+  role: optional((v) => v === null || v === 'admin' || workspaceRole(v)),
+  workspaces: optional(
+    (v) =>
+      Array.isArray(v) &&
+      v.length <= MEMBER_WORKSPACES &&
+      v.every(shape({ workspaceId: uuid, role: nullable(workspaceRole) })),
+  ),
+});
 const entry = shape({
   action: text(64),
   targetKind: nullable(text(32)),
@@ -121,8 +131,7 @@ const specs: Record<string, Record<string, Check>> = {
     now: ts,
   },
   transferOwnership: { actor, userId: uuid, now: ts },
-  getSettings: {},
-  patchSettings: { actor, defaultRole: oneOf('none', 'viewer'), now: ts },
+  ownerClaimed: {},
   listServiceAccounts: {},
   createServiceAccount: {
     actor,
@@ -150,8 +159,12 @@ const specs: Record<string, Record<string, Check>> = {
   deleteServiceAccount: { actor, id: uuid, now: ts },
   listSeenMachines: {},
   listWorkspaceAccess: { workspaceId: uuid },
-  putGrant: { actor, grant: shape({ kind, principalId: uuid, workspaceId: uuid, role: grantRole }), now: ts },
+  putGrant: { actor, grant: shape({ kind, principalId: uuid, workspaceId: uuid, role: workspaceRole }), now: ts },
   deleteGrant: { actor, grant: shape({ kind, principalId: uuid, workspaceId: uuid }), now: ts },
+  listMembers: { organizationId: uuid },
+  addMember: { actor, organizationId: uuid, email: text(254, 3), change: memberChange, now: ts },
+  changeMember: { actor, member, change: memberChange, now: ts },
+  removeMember: { actor, member, now: ts },
   listTokens: { userId: nullable(uuid) },
   createToken: {
     actor,

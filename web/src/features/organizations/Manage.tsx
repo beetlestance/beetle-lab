@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useAccess } from '../../app/access.js';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
@@ -21,6 +22,8 @@ export function ManageOrganization({ organizationId }: { organizationId: string 
   const navigate = useNavigate();
   const toast = useToast();
   const editor = useOrganizationEditor();
+  // Which organizations exist is the installation's to decide, not their own Admin's.
+  const { isAdmin } = useAccess();
   const [retiring, setRetiring] = useState(false);
   const query = useQuery({
     queryKey: queryKeys.organization(organizationId),
@@ -46,32 +49,34 @@ export function ManageOrganization({ organizationId }: { organizationId: string 
           Rename…
         </Button>
       </section>
-      <section className="retire-panel" aria-labelledby="retire-organization">
-        <div>
-          <h2 id="retire-organization">Retire {org?.name ?? 'this organization'}</h2>
-          <p>
-            Removes the organization from the menu and search. Refused while it has active workspaces, so retire those
-            first; retiring a workspace already removed its contents. This cannot be undone; the address becomes free to
-            reuse.
-          </p>
-        </div>
-        <Button variant="danger" disabled={!org} onClick={() => setRetiring(true)}>
-          Retire organization…
-        </Button>
-        {retiring && org && (
-          <ConfirmDeletion
-            target={{ kind: 'organization', entity: org }}
-            mode="retire"
-            onClose={() => setRetiring(false)}
-            onDone={() => {
-              toast.show(`${org.name} is retired.`);
-              client.removeQueries({ queryKey: queryKeys.organization(organizationId) });
-              void client.invalidateQueries({ queryKey: queryKeys.organizations });
-              void navigate(routes.organizations, { replace: true });
-            }}
-          />
-        )}
-      </section>
+      {isAdmin && (
+        <section className="retire-panel" aria-labelledby="retire-organization">
+          <div>
+            <h2 id="retire-organization">Retire {org?.name ?? 'this organization'}</h2>
+            <p>
+              Removes the organization from the menu and search. Refused while it has active workspaces, so retire those
+              first; retiring a workspace already removed its contents. This cannot be undone; the address becomes free
+              to reuse.
+            </p>
+          </div>
+          <Button variant="danger" disabled={!org} onClick={() => setRetiring(true)}>
+            Retire organization…
+          </Button>
+          {retiring && org && (
+            <ConfirmDeletion
+              target={{ kind: 'organization', entity: org }}
+              mode="retire"
+              onClose={() => setRetiring(false)}
+              onDone={() => {
+                toast.show(`${org.name} is retired.`);
+                client.removeQueries({ queryKey: queryKeys.organization(organizationId) });
+                void client.invalidateQueries({ queryKey: queryKeys.organizations });
+                void navigate(routes.organizations, { replace: true });
+              }}
+            />
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -49,7 +49,7 @@ A personal agent belongs to one person, usually their laptop with a build runnin
   or Admin turns it on there, or with
   `PUT /api/v2/organizations/{organizationId}/workspaces/{workspaceId}/personal-agents` and `{"allowed": true}`.
 - Every add, removal, share or take and change of **Allow personal agents** is in the audit log.
-- Administrators see it, and can drain or revoke it. An Owner or Admin can also make a shared agent their own
+- Administrators see it, and can drain or revoke it. The Owner or an installation Admin can also make a shared agent their own
   (**Make mine**) and share it again. Only its owner can share a personal agent.
 
 Its owner receives what any run sends to an agent: the suite's configuration, its input files and the names of the

@@ -6,7 +6,7 @@ import type { ExportJob, Run } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
 import { routes } from '../../app/routes.js';
-import { useWriteLocked } from '../../app/access.js';
+import { useRunLocked } from '../../app/access.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { CancelButton, CancelFailure, Facts, ReadyActions, Steps } from './parts.js';
@@ -48,7 +48,7 @@ type RunExportFlow = ReturnType<typeof useRunExport>;
 
 /** "Export script…" on the run result: starts the export at once, then shows it in a dialog. */
 export function RunExportAction({ run, label }: { run: Run; label: string }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   const flow = useRunExport(run);
   const [open, setOpen] = useState(false);
   return (
@@ -96,7 +96,7 @@ function CloseButton({ close }: { close: () => void }) {
 }
 
 function TryAgain({ flow }: { flow: RunExportFlow }) {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   return (
     <Button variant="primary" disabled={readOnly || flow.create.pending || flow.create.unknown} onClick={flow.start}>
       Try again
@@ -179,7 +179,7 @@ function PreparingRunDialog({ run, label, flow, close }: DialogProps) {
 }
 
 function Problems({ flow }: { flow: RunExportFlow }): ReactNode {
-  const readOnly = useWriteLocked();
+  const readOnly = useRunLocked();
   return (
     <>
       {flow.create.message && (

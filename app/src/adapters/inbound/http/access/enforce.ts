@@ -2,13 +2,14 @@ import type { FastifyRequest } from 'fastify';
 import {
   allows,
   bearerOnly,
+  holdsAnywhere,
   isAdmin,
   isOwner,
+  organizationRole,
   roleIn,
-  seesAnyWorkspace,
   seesOrganization,
 } from '../../../../domain/access/index.js';
-import type { Principal } from '../../../../domain/access/index.js';
+import type { Principal, WorkspaceNeed } from '../../../../domain/access/index.js';
 import { ApiFault, PermissionRequired } from '../api-errors.js';
 import { tokenAccess } from '@beetle/contracts/api';
 import type { Need } from '@beetle/contracts/api';
@@ -18,7 +19,7 @@ const param = (request: FastifyRequest, name: string): string => {
   if (typeof value !== 'string') throw new ApiFault('not_found');
   return value.toLowerCase();
 };
-function workspace(principal: Principal, id: string, need: 'read' | 'write'): void {
+function workspace(principal: Principal, id: string, need: WorkspaceNeed): void {
   const role = roleIn(principal, id);
   // No role at all hides the workspace; a role too small for the action is refused.
   if (role === undefined) throw new ApiFault('not_found');
@@ -35,7 +36,7 @@ const rules: Readonly<Record<Need, Rule>> = {
   session: nothing,
   any: nothing,
   filtered: nothing,
-  seen: (principal) => refuseUnless(seesAnyWorkspace(principal)),
+  seen: (principal) => refuseUnless(holdsAnywhere(principal, 'viewer')),
   owner: (principal) => refuseUnless(isOwner(principal)),
   admin: (principal, request) => {
     if (isAdmin(principal)) return;
@@ -50,7 +51,13 @@ const rules: Readonly<Record<Need, Rule>> = {
   org: (principal, request) => refuseUnless(seesOrganization(principal, param(request, 'organizationId')), 'not_found'),
   'ws:read': (principal, request) => workspace(principal, param(request, 'workspaceId'), 'read'),
   'ws:write': (principal, request) => workspace(principal, param(request, 'workspaceId'), 'write'),
-  'ws:run': (principal, request) => workspace(principal, param(request, 'workspaceId'), 'write'),
+  'ws:run': (principal, request) => workspace(principal, param(request, 'workspaceId'), 'run'),
+  'ws:admin': (principal, request) => workspace(principal, param(request, 'workspaceId'), 'admin'),
+  'org:admin': (principal, request) => {
+    const id = param(request, 'organizationId');
+    refuseUnless(seesOrganization(principal, id), 'not_found');
+    refuseUnless(organizationRole(principal, id) === 'admin');
+  },
   // Checked against the body's workspace in enforceBody, once the body is parsed.
   'folder:write': nothing,
 };
@@ -78,12 +85,19 @@ export function startGate(principal: Principal | undefined, params: unknown): Ap
     throw error;
   }
 }
+/** Decision 100: how much of the shared machines an organisation may use is not its own Admin's to change. */
+function enforceCapacity(principal: Principal, body: unknown): void {
+  const patch = (body as { patch?: unknown } | undefined)?.patch;
+  if (patch !== null && typeof patch === 'object' && 'capacity' in patch) refuseUnless(isAdmin(principal));
+}
 /**
- * A folder is addressed by id inside an organization and changed with its workspace scope in the body, which
- * only exists after parsing: this runs in `preHandler`. The store then refuses a folder outside that scope.
+ * What only the parsed body can say, so this runs in `preHandler`: the capacity part of an organisation's settings,
+ * and the workspace of a folder, which is addressed by id inside an organization. The store then refuses a folder
+ * outside that scope.
  */
-export function enforceBody(principal: Principal, need: Need, request: FastifyRequest): void {
-  if (need !== 'folder:write') return;
+export function enforceBody(principal: Principal, route: { name: string; need: Need }, request: FastifyRequest): void {
+  if (route.name === 'patchOrganizationSettings') return enforceCapacity(principal, request.body);
+  if (route.need !== 'folder:write') return;
   const scope = (request.body as { scope?: { kind?: unknown; workspaceId?: unknown } } | undefined)?.scope;
   if (scope?.kind !== 'workspace' || typeof scope.workspaceId !== 'string') throw new ApiFault('malformed_request');
   workspace(principal, scope.workspaceId.toLowerCase(), 'write');

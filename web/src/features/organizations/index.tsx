@@ -123,7 +123,8 @@ function FirstOrganization() {
     return (
       <section className="content-section">
         <EmptyState headingLevel={1} title="No workspaces yet">
-          You do not have access to any workspace yet. Ask an administrator to give you access.
+          You are signed in, but have no role yet. Ask an administrator of this Beetle Lab, or of your organization, to
+          add you.
         </EmptyState>
       </section>
     );
