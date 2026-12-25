@@ -6,8 +6,7 @@ import { requireDatasetRows } from './dataset-rows.js';
 import { checkRevisionPins } from './revision-pins.js';
 import { insertExecutionIntent } from './execution-intents.js';
 import type { SqlConnection } from './connection.js';
-import { isOwnMachine } from '@beetle/contracts/recordings';
-import type { RecordingChoice, RecordingPaths } from '@beetle/contracts/recordings';
+import type { RecordingPaths } from '@beetle/contracts/recordings';
 import { writeNoteGrams } from '../postgres/grams.js';
 import { encodeJson } from '@beetle/contracts';
 import type { Offer } from '@beetle/contracts';
@@ -16,13 +15,13 @@ import type { Run, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import type { RetryRunCommand, RunCommand } from '../../../ports/runs.js';
 import { requireRule } from '../../../domain/namespaces/index.js';
 import { lower } from './input-values.js';
-import { StorageError } from './protocol.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 import type { Settings } from './settings.js';
 import type { RunConfiguration, RunProfilePin } from '../execution-profiles/index.js';
 import { checkedRunConfiguration } from '../execution-profiles/index.js';
 import { makeRunOffer } from './run-offer.js';
+import { requireSnapshotAllowed } from './snapshot-rule.js';
 import { insertAttemptTarget, readSuiteUsage } from './run-usage.js';
 import { allowedLimits, resizeRetry, sizeNewRun } from './run-sizing.js';
 import { fitAgents, recordingRoom, requestLimits } from '../../../domain/settings/index.js';
@@ -51,12 +50,6 @@ function queuedReply(run: Run, note: string | null): Run {
     finishedAt: null,
     pinned: false,
   };
-}
-
-/** Decision 084: a heap snapshot holds the service's data, so only a local service gives one. */
-function requireSnapshotTarget(config: { target?: unknown }, choice: RecordingChoice | undefined): void {
-  if (choice?.heapSnapshot === true && !(typeof config.target === 'string' && isOwnMachine(config.target)))
-    throw new StorageError('snapshot_target');
 }
 
 /** One receipt-first mutation admits both a new Run and a retry (decision 050). */
@@ -90,6 +83,7 @@ export class Runs {
     requireSameRevision(source, saved);
     checkRevisionPins(this.db, saved);
     const { copied, revision } = this.retried(scope, source, saved, command.request.expectedDigest);
+    requireSnapshotAllowed(copied, revision.config, source.recordings);
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     const resized = resizeRetry(source, revision.config, this.allowed(admitted));
@@ -173,7 +167,7 @@ export class Runs {
       revisionId: revision.id,
     });
     const { runOn, size } = this.placed(scope, revision.suiteId, bound, command.request, sized.size);
-    requireSnapshotTarget(revision.config, command.request.recordings);
+    requireSnapshotAllowed(bound, revision.config, command.request.recordings);
     const room = recordingRoom(
       sized.outputBytes,
       revision.config.recordings as RecordingPaths | undefined,

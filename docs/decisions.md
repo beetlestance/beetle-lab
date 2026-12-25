@@ -551,8 +551,7 @@ each run chooses, and both are off unless chosen.
   receive no work after the upgrade until they are updated.
 
 A heap snapshot (added 23 December 2026) holds whatever the service has in memory, so it has stricter rules than the
-two profiles. It is taken only from a target that certainly is on the agent's own machine, one `POST` after the
-cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
+two profiles. Where it may be taken is in 098. It is one `POST` after the cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
 needs. It goes when its run is deleted; deleting one file alone would change the output deletion ledger in both
 databases, so it was not built.
 
@@ -861,3 +860,22 @@ that filled its history lost the end of this chart too, although its figures are
 Not chosen: a share of its own, which would cut the history of runs that fit today; keeping every window, about 3.7 MB
 for 35 minutes of 64 endpoints, of which a page draws 900; and a copy for a stopped run that sealed no result, whose
 chart is rebuilt from the files the agent holds.
+
+## 098. Heap snapshots by environment type
+
+Amends 084 and 087 (25 December 2026). A snapshot was taken only from a target that certainly is on the agent's own
+machine, which left out a shared stage and let through a `prod` environment whose address is local to its agent.
+
+- A run in a `local` or `stage` environment may take a heap snapshot, wherever the target is. A `stage` that asks for
+  confirmation may too: its preview and typed name still apply.
+- A run in a `prod` environment never takes one, whoever starts it and whatever its address is.
+- A suite without environments keeps the earlier rule, since nobody said what its target is.
+- The type is the stored environment's and is fixed when it is created. No request states it, and the offer does not
+  carry it: the backend decides before an agent gets the run, so agents and engines are unchanged.
+- One rule in `@beetle/contracts/recordings` serves creation, retry, preview and the page. A queued run from an earlier
+  version is asked again when it is claimed.
+
+Accepted risk: a production service registered under a `stage` environment gives a snapshot. An address that a `prod`
+environment names is refused in every other one, so register production first.
+
+Not chosen: leaving out every protected environment, which would exclude a stage only because it asks for confirmation.

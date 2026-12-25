@@ -4,7 +4,7 @@ Open product work only. Current behaviour is in [capabilities](../system/capabil
 
 ## Open work
 
-- Profiles (decision 084): with environments, allow heap snapshots for local and stage but never a protected one.
+None. New work starts here when it is agreed.
 
 ## Described but not built
 

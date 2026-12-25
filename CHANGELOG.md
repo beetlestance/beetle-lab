@@ -2,7 +2,17 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
-## Unreleased
+## 3.20.0 — 2026-12-25
+
+### Upgrading from 3.19.0
+
+- The metadata schema does not change. Update the agents too: an older agent keeps no copy of the endpoint chart.
+
+### Changed
+
+- A run in a local or stage environment may take a heap snapshot from any target. A run in a prod environment never
+  takes one, also when its target is on the agent's own machine, which was allowed before. A suite without environments
+  keeps the earlier rule: only a target on the agent's own machine.
 
 ### Fixed
 

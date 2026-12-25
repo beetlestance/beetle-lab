@@ -28,6 +28,7 @@ import { reserveRunOutput } from './output-reservations.js';
 import { StorageError } from './protocol.js';
 import { hostSnapshot } from './agents/run-host.js';
 import { cancelDisallowedAccountRun } from './service-account-runs.js';
+import { cancelProdSnapshot } from './snapshot-rule.js';
 
 class CapacityLost extends Error {}
 function eligibility(placed: ReturnType<Placement['evaluate']>) {
@@ -146,7 +147,8 @@ export class DispatchClaims {
     if (retained === 'replay') return { kind: 'replay', key, journalAuthority: row.journal_authority! };
     // Decision 094: the account's permission is asked again before the run can reach an agent.
     const run = { organizationId: row.organization_id, workspaceId: row.workspace_id, runId: row.run_id };
-    if (cancelDisallowedAccountRun(this.db, run)) return { kind: 'blocked', reason: 'not_queued' };
+    if (cancelProdSnapshot(this.db, run) || cancelDisallowedAccountRun(this.db, run))
+      return { kind: 'blocked', reason: 'not_queued' };
     const placed = this.placement().evaluate(row, pendingFacts(this.db));
     if (placed.kind === 'blocked') return placed;
     const authority = placed.runtime.journalAuthority;

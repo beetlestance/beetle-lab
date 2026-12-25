@@ -40,7 +40,13 @@ export const fieldIssues = {
   snapshot_target: {
     code: 'invalid_value',
     field: { path: '/recordings/heapSnapshot', code: 'range' },
-    message: "A heap snapshot can only be taken from a target on the agent's own machine",
+    message:
+      "A suite without environments gives a heap snapshot only from a target on the agent's own machine; add a local or stage environment for any other",
+  },
+  snapshot_prod: {
+    code: 'invalid_value',
+    field: { path: '/recordings/heapSnapshot', code: 'range' },
+    message: 'A prod environment never gives a heap snapshot',
   },
   personal_agents_off: {
     code: 'invalid_value',

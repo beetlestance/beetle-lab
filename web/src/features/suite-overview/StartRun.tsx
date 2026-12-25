@@ -102,7 +102,7 @@ function StartForm({
   const revision = useSuiteRevision(suite, revisionId);
   const runOn = useRunOn(suite, !!revision.data?.environments);
   const environment = useStartEnvironment(suite, revision.data, runOn.choice, submit.message);
-  const recordings = useRecordings(runConfig(revision.data, environment));
+  const recordings = useRecordings(runConfig(revision.data, environment), snapshotType(environment));
   const options = withChosen(revisions, revision.data);
   const overBudget = changing && Object.values(budgetErrors(settings, draft.text)).some(Boolean);
   const size = useStartSize({
@@ -186,6 +186,10 @@ function targetFor(revision: SuiteRevision | undefined, environment: StartEnviro
 function runConfig(revision: SuiteRevision | undefined, environment: StartEnvironment) {
   if (!revision || !environment.needed) return revision?.config;
   return { ...revision.config, target: environment.address ?? undefined };
+}
+/** The chosen environment's type; null for a suite without environments, nothing until one is chosen. */
+function snapshotType(environment: StartEnvironment) {
+  return environment.needed ? environment.environment?.type : null;
 }
 function RunOptions({
   settings,

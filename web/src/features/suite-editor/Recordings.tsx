@@ -42,7 +42,8 @@ export function Recordings({ config, set }: { config: Config; set: SetConfig }) 
         and /stop after it. Each run chooses what to record; nothing is recorded unless chosen. Leave a path empty if
         the service does not have it. Node.js and Go services use the same two profile paths. A heap snapshot works with
         Node.js services only: leave its path empty for Go. It is called once, as it is, after the load. A snapshot can
-        hold passwords, tokens or user data, and is taken only from a target on the agent’s own machine.
+        hold passwords, tokens or user data. A run in a prod environment never takes one, and a suite without
+        environments only from a target on the agent’s own machine.
       </p>
       {recordings && (
         <div className="field-row">
