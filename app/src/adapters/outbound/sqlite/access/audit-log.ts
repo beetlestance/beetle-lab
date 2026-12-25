@@ -69,11 +69,16 @@ export function listAudit(db: SqlConnection, before: number | null, limit: numbe
 
 const PRUNE_ROWS = 500;
 const DAY_MS = 86_400_000;
-/** Decision 101: removes at most one batch of the entries older than the installation's setting, oldest first. */
+/**
+ * Decision 101: removes at most one batch of the entries older than the installation's setting, oldest first. Age counts
+ * from the last entry written when the clock is past it, so a clock that jumps ahead does not make every entry old.
+ */
 export function pruneAudit(db: SqlConnection, now: string): AuditPrune {
   const row = db.prepare("SELECT value_json FROM settings WHERE scope_key='installation'").get();
   const keptDays = auditRetentionDays(row ? (JSON.parse(str(row, 'value_json')) as InstallationValues) : {});
-  const before = new Date(Date.parse(now) - keptDays * DAY_MS).toISOString();
+  const last = db.prepare('SELECT at FROM access_audit ORDER BY seq DESC LIMIT 1').get();
+  const from = last ? Math.min(Date.parse(now), Date.parse(str(last, 'at'))) : Date.parse(now);
+  const before = new Date(from - keptDays * DAY_MS).toISOString();
   const deleted = db
     .prepare('DELETE FROM access_audit WHERE seq IN (SELECT seq FROM access_audit WHERE at<? ORDER BY at LIMIT ?)')
     .run(before, PRUNE_ROWS);

@@ -32,6 +32,12 @@
   color: var(--mute);
   font-weight: normal;
 }
+.access-organization {
+  display: block;
+}
+.access-organization + .access-organization {
+  margin-top: var(--s-8);
+}
 .access-you {
   margin-left: var(--s-8);
 }
