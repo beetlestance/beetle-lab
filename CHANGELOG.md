@@ -2,6 +2,24 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Upgrading from 3.22.1
+
+- The metadata schema does not change. Agents on a `host:port` need no change.
+
+### Added
+
+- Remote agents can reach the backend on its web address: set `BEETLE_AGENT_LINK_URL=https://<your host>/agent`. One
+  path serves all agents, no agent port is needed, and the link inside stays encrypted from agent to backend. To move
+  an agent, change `BEETLE_BACKEND` on its host and run `docker compose -f compose.agent.yml up -d`; it does not join
+  again.
+
+### Changed
+
+- The backend holds up to 512 unproven agent connections, 384 from one address (before: 128 and 16), and agents wait a
+  randomised time before they reconnect.
+
 ## 3.22.1 — 2026-12-25
 
 ### Upgrading from 3.22.0
