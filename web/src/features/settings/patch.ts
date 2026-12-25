@@ -12,7 +12,7 @@ export function allRows(data: SettingsData): Map<string, RowFacts> {
   const rows = [...capacityRows(data), ...budgetRows(data), profileRow(data), retentionRow(data)];
   if ('values' in data) {
     const extra = installationRows(data);
-    rows.push(extra.admin, ...extra.pool, ...extra.ceilings);
+    rows.push(extra.admin, extra.audit, ...extra.pool, ...extra.ceilings);
   }
   return new Map(rows.map((row) => [row.id, row]));
 }
@@ -94,6 +94,7 @@ function installationPatch(data: Installation, leaves: Record<string, unknown>):
   if (pool) patch.pool = { ...values.pool, ...pool };
   if (ceilings) patch.perRunCeilings = { ...values.perRunCeilings, ...ceilings };
   if ('retention.ageDays' in leaves) patch.retention = leaves['retention.ageDays'] as RetentionPolicy;
+  if ('auditRetentionDays' in leaves) patch.auditRetentionDays = leaves.auditRetentionDays as number;
   if ('administratorName' in leaves) patch.administratorName = leaves.administratorName as string;
   return patch;
 }

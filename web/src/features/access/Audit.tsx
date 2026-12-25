@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { AuditEntry } from '@beetle/contracts/api';
 import { readResult, useApi } from '../../app/api.js';
 import { queryKeys } from '../../app/queries.js';
+import { routes } from '../../app/routes.js';
 import { Button } from '../../components/Button.js';
 import { QueryState } from '../../components/QueryState.js';
 import { EmptyState, LoadingState } from '../../components/States.js';
@@ -10,6 +12,7 @@ import { Table, Td } from '../../components/Table.js';
 import { AuditFilters, NO_FILTER } from './AuditFilters.js';
 import type { AuditFilter } from './AuditFilters.js';
 import { when } from './format.js';
+import { auditDays } from '../settings/model.js';
 
 const columns = [
   { key: 'time', label: 'Time' },
@@ -43,6 +46,7 @@ export function Audit() {
   });
   return (
     <div className="access-view">
+      <KeptFor />
       <AuditFilters value={filter} onChange={setFilter} />
       <QueryState query={query} loading={<LoadingState variant="table" rows={5} label="Loading the audit log…" />}>
         {({ pages }) => {
@@ -76,6 +80,22 @@ export function Audit() {
         }}
       </QueryState>
     </div>
+  );
+}
+
+/** Decision 101: how far back the list goes, and where to change it. */
+function KeptFor() {
+  const api = useApi();
+  const settings = useQuery({
+    queryKey: queryKeys.installationSettings,
+    queryFn: ({ signal }) => readResult(api.getInstallationSettings({ signal })),
+  });
+  if (!settings.data) return null;
+  return (
+    <p className="access-note">
+      Entries are kept for {auditDays(settings.data.values).toLocaleString()} days, then removed for good. Change it
+      under <Link to={routes.settings}>Run limits</Link>.
+    </p>
   );
 }
 

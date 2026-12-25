@@ -38,6 +38,7 @@ export function accessClient(call: (operation: AccessOperation) => Promise<unkno
     createConnection: (actor, connection, now) => c('createConnection', { actor, connection, now }),
     refreshConnection: (refresh, now) => c('refreshConnection', { refresh, now }),
     recordAudit: (actor, entry, now) => c('recordAudit', { actor, entry, now }),
+    pruneAudit: (now) => c('pruneAudit', { now }),
     listAudit: (before, limit, filter) => c('listAudit', { before, limit, filter }),
   };
   return Object.freeze(store);

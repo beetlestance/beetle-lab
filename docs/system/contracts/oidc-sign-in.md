@@ -85,6 +85,9 @@ transaction per command, bounded in the metadata worker like the credential oper
 - A change the store does not audit itself gets its row just after it commits. If that row cannot be written, the
   answer is 503 `storage_unavailable` and the backend logs `audit_write_failed` with the operation, an error code and
   the request ID; repeats of one operation and code are counted into a line at most every 10 minutes.
+- Entries older than `auditRetentionDays` are removed for good ([decision 101](../../decisions.md#101-how-long-the-audit-list-is-kept)):
+  7 to 3650 days, 7 when absent. Only a browser session of the Owner or an installation Admin changes it; the route and
+  the store refuse a bearer token. A token carries `session_made`, so no rule needs an old entry.
 
 ## Sessions
 

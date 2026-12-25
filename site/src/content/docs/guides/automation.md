@@ -59,7 +59,7 @@ Admin reaches that organisation only.
 
 Tick **Edit suites**, **Change settings** or **Manage agents** only for a script or agent that
 needs it, with a short expiry. A change of settings includes the retention policy; no token can
-apply retention or delete runs. Adding an agent answers with that agent's join token: send the
+apply retention, delete runs or change how long audit entries are kept. Adding an agent answers with that agent's join token: send the
 reply to a file only you can read, not to a log or a chat.
 
 Over the API, `createAccessToken` takes `permissions`, a list of the API names. Without it a token

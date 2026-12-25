@@ -9,7 +9,7 @@ import * as members from './members.js';
 import * as serviceAccounts from './service-accounts.js';
 import * as tokens from './tokens.js';
 import * as connections from './connections.js';
-import { listAudit } from './audit-log.js';
+import { listAudit, pruneAudit } from './audit-log.js';
 import { audit, loadPrincipal } from './common.js';
 import type {
   Actor,
@@ -97,6 +97,7 @@ const handlers: Record<string, Handler> = {
   createConnection: (db, a) => connections.createConnection(db, as<Actor>(a.actor), as(a.connection), as(a.now)),
   refreshConnection: (db, a) => connections.refreshConnection(db, as(a.refresh), as(a.now)),
   recordAudit: (db, a) => audit(db, as<Actor>(a.actor), as(a.entry), as(a.now)),
+  pruneAudit: (db, a) => pruneAudit(db, as(a.now)),
   listAudit: (db, a) => listAudit(db, as(a.before), as(a.limit), as<AuditFilter>(a.filter)),
 };
 

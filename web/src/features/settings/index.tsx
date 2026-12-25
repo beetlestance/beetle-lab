@@ -324,6 +324,7 @@ function LimitRows({
       ))}
       <SettingRow {...rowProps(profileRow(data))} />
       <SettingRow {...rowProps(retentionRow(data))} />
+      {'values' in data && <SettingRow {...rowProps(installationRows(data).audit)} />}
     </ul>
   );
 }

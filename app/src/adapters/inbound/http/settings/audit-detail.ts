@@ -1,5 +1,7 @@
 /** Decision 079: the audit row of a settings change says what changed, whoever made it. */
+import { auditRetentionDays } from '../../../../domain/settings/index.js';
 import { getSettings, patchScopedSettings } from '../../../../application/settings/index.js';
+import type { InstallationValues } from '@beetle/contracts/api';
 
 type PatchInput = Parameters<typeof patchScopedSettings>[0];
 /** Free text about a person: the row says that it changed, not what it says. */
@@ -12,8 +14,12 @@ function leaves(value: unknown, path: string, found: Map<string, string>): Map<s
   } else if (path) found.set(path, JSON.stringify(value) ?? 'unset');
   return found;
 }
-const stored = (settings: object): unknown =>
-  'values' in settings ? settings.values : (settings as { overrides?: unknown }).overrides;
+/** With the days that apply while none were chosen, so the row always names the old number. */
+const stored = (settings: object): unknown => {
+  if (!('values' in settings)) return (settings as { overrides?: unknown }).overrides;
+  const values = settings.values as InstallationValues;
+  return { ...values, auditRetentionDays: auditRetentionDays(values) };
+};
 
 function fit(parts: readonly string[], names: readonly string[]): string {
   if (!parts.length) return 'No value changed';

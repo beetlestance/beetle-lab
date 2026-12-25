@@ -1,7 +1,7 @@
 /**
  * PostgreSQL migration step 76: SQLite migration 076, roles on an organisation (decision 100) and the end of leftover
- * permissions for environments (decision 094). The baseline runs the same script after its namespaces, access and
- * environment tables, where there is nothing to carry over.
+ * permissions for environments (decision 094), and what removing audit entries by age needs (decision 101). The
+ * baseline runs the same script after its namespaces, access and environment tables, where there is nothing to carry over.
  */
 export const organizationRoleStepSql = `
 CREATE TABLE access_organization_grants (
@@ -25,4 +25,8 @@ DELETE FROM access_service_account_environments a WHERE NOT EXISTS(
  SELECT 1 FROM environments e JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version
  WHERE e.id=a.environment_id AND e.archived_at IS NULL
  AND (e.type='prod' OR (e.type='stage' AND v.document_json::json->>'confirm'='true')));
+CREATE INDEX access_audit_at ON access_audit(at);
+ALTER TABLE access_tokens ADD COLUMN session_made bigint NOT NULL DEFAULT 0 CHECK(session_made IN (0,1));
+UPDATE access_tokens SET session_made=1 WHERE EXISTS(SELECT 1 FROM access_audit a
+ WHERE a.action='token.create' AND a.target_id=access_tokens.id AND a.via='session');
 `;

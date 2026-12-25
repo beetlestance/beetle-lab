@@ -69,7 +69,7 @@ export function createConnection(
     .get(connection.userId);
   if (num(active!, 'n') >= MAX_ACTIVE_TOKENS) return refuse('conflict');
   db.prepare(
-    `INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,${PERMISSION_COLUMNS},client_id,access_expires_at,refresh_family_sha256,refresh_sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,${PERMISSION_COLUMNS},client_id,access_expires_at,refresh_family_sha256,refresh_sha256,session_made) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     connection.id,
     connection.userId,
@@ -83,6 +83,7 @@ export function createConnection(
     connection.accessExpiresAt,
     connection.familyDigest,
     connection.refreshDigest,
+    actor.via === 'session' ? 1 : 0,
   );
   const detail = `Browser sign-in: ${connection.name}, expires ${connection.expiresAt}, may ${connection.permissions.join(' ')}`;
   audit(db, actor, entry('token.create', connection.id, detail), now);

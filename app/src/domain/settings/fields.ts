@@ -29,6 +29,7 @@ const paths: ReadonlySet<string> = new Set([
   ...[...poolKeys, 'freeSpaceReserveBytes'].map((key) => `/values/pool/${key}`),
   ...budgetKeys.map((key) => `/values/perRunCeilings/${key}`),
   '/values/supportedProfiles',
+  '/values/auditRetentionDays',
   ...leaves('/values'),
   ...leaves('/overrides'),
   '/overrides/capacity/cpuMillis',

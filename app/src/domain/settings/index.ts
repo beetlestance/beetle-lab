@@ -11,6 +11,7 @@ export { patchScopedOverrides, patchInstallationValues } from './patch.js';
 export {
   validateInstallation,
   validateRetention,
+  auditRetentionDays,
   installationDefaults,
   poolLowered,
   withinPool,

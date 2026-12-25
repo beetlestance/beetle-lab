@@ -190,6 +190,12 @@ export interface NewSession {
 }
 
 /** Each call is one transaction in the metadata store; roles are read afresh on every call. */
+export interface AuditPrune {
+  readonly removed: number;
+  /** Whether older entries may be left for another batch. */
+  readonly more: boolean;
+  readonly keptDays: number;
+}
 export interface AccessStore {
   authSession(digest: string, now: string): Promise<PrincipalRecord | null>;
   authToken(digest: string, now: string): Promise<PrincipalRecord | null>;
@@ -273,5 +279,7 @@ export interface AccessStore {
     },
     now: string,
   ): Promise<void>;
+  /** Decision 101: one bounded batch of the entries older than the installation keeps them. */
+  pruneAudit(now: string): Promise<AuditPrune>;
   listAudit(before: number | null, limit: number, filter: AuditFilter): Promise<AuditRow[]>;
 }

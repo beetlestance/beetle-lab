@@ -46,6 +46,12 @@
         }
       ]
     },
+    "AuditRetentionDays": {
+      "description": "Days an entry of the audit list is kept. Absent means 7. Changed in a browser session only, never by a token.",
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 3650
+    },
     "AdministratorName": {
       "description": "Display name of the single administrator, snapshotted onto new suite revisions and runs. Absent means Administrator.",
       "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Name"
@@ -58,7 +64,8 @@
         "supportedProfiles": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/EngineProfile" } },
         "runDefaults": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RunDefaults" },
         "retention": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/RetentionPolicy" },
-        "administratorName": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AdministratorName" }
+        "administratorName": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AdministratorName" },
+        "auditRetentionDays": { "$ref": "https://beetle-lab.dev/contracts/api/v2/settings-values#/$defs/AuditRetentionDays" }
       },
       "required": ["pool", "perRunCeilings", "supportedProfiles", "runDefaults", "retention"], "additionalProperties": false
     },

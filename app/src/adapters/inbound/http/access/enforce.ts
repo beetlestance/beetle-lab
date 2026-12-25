@@ -90,13 +90,20 @@ function enforceCapacity(principal: Principal, body: unknown): void {
   const patch = (body as { patch?: unknown } | undefined)?.patch;
   if (patch !== null && typeof patch === 'object' && 'capacity' in patch) refuseUnless(isAdmin(principal));
 }
+/** Decision 101: how long the audit list is kept is a person's to change, in the browser. */
+function enforceAuditRetention(principal: Principal, body: unknown): void {
+  const patch = (body as { patch?: unknown } | undefined)?.patch;
+  if (patch !== null && typeof patch === 'object' && 'auditRetentionDays' in patch)
+    refuseUnless(!bearerOnly(principal.via));
+}
 /**
  * What only the parsed body can say, so this runs in `preHandler`: the capacity part of an organisation's settings,
- * and the workspace of a folder, which is addressed by id inside an organization. The store then refuses a folder
+ * the audit part of the installation's, and the workspace of a folder, which is addressed by id inside an organization. The store then refuses a folder
  * outside that scope.
  */
 export function enforceBody(principal: Principal, route: { name: string; need: Need }, request: FastifyRequest): void {
   if (route.name === 'patchOrganizationSettings') return enforceCapacity(principal, request.body);
+  if (route.name === 'patchInstallationSettings') return enforceAuditRetention(principal, request.body);
   if (route.need !== 'folder:write') return;
   const scope = (request.body as { scope?: { kind?: unknown; workspaceId?: unknown } } | undefined)?.scope;
   if (scope?.kind !== 'workspace' || typeof scope.workspaceId !== 'string') throw new ApiFault('malformed_request');

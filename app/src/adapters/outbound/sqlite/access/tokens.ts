@@ -37,7 +37,7 @@ export function createToken(db: SqlConnection, actor: Actor, token: NewToken, no
     .get(token.userId);
   if (num(active!, 'n') >= MAX_ACTIVE_TOKENS) return refuse('conflict');
   db.prepare(
-    `INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,${PERMISSION_COLUMNS}) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO access_tokens(id,user_id,name,prefix,token_sha256,created_at,expires_at,${PERMISSION_COLUMNS},session_made) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     token.id,
     token.userId,
@@ -47,6 +47,7 @@ export function createToken(db: SqlConnection, actor: Actor, token: NewToken, no
     now,
     token.expiresAt,
     ...permissionValues(token.permissions),
+    actor.via === 'session' ? 1 : 0,
   );
   audit(
     db,

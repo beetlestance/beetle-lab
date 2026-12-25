@@ -77,7 +77,8 @@ measurements live in evidence.
   an organisation or on single workspaces, Admin on an organisation, whose members, workspaces, environments and settings
   it manages. The Owner and installation Admins manage everything, machine identities, tokens and the audit list included.
   A personal token has permissions (decision 081): read, run tests, edit suites, change settings and manage agents,
-  within its owner's roles; the audit list names the token.
+  within its owner's roles; the audit list names the token and keeps entries for 7 days unless set longer
+  ([decision 101](../decisions.md#101-how-long-the-audit-list-is-kept)).
 - An MCP server at `/mcp` (decision 080) offers agents a tool set over the public API with the caller's own token.
 - Browser sign-in for MCP (decision 082): a program connects with the URL alone; the person signs in and picks
   permissions, and lists and revokes connections beside tokens.

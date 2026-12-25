@@ -11,6 +11,8 @@ previous release.
 - **Default role for new users** is gone. If it was Viewer, everyone who has signed in so far, but the Owner and Admins, becomes Viewer of
   every organisation there is, so nobody sees less. People who sign in later, and organisations made later, start
   without access.
+- **Audit entries older than 7 days are removed**, starting about a minute after the upgraded backend starts. To keep
+  them longer, first save the ones you need; then raise **Keep audit entries for** under **Settings > Run limits**.
 - For scripts: `getAccessMe` gives `organizations` in place of `defaultRole`, `getAccessSettings` and
   `patchAccessSettings` are gone, and a workspace role is `viewer`, `executor` or `editor`.
 
@@ -24,6 +26,8 @@ previous release.
 - A **Members** page for each organisation: who is in it, their role, their workspaces and when they were last seen. An
   Admin adds someone by the email they sign in with.
 - **Settings > Users** shows who has no access yet, and gives a role on an organisation from there.
+- **Keep audit entries for**, an installation setting of 7 to 3650 days, 7 unless you change it. Only the Owner or an
+  installation Admin changes it, in the browser; a token cannot. The Audit page says how long entries are kept.
 
 ### Changed
 

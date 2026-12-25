@@ -100,12 +100,12 @@ export function ensureLocalOwner(db: SqlConnection, now: string): PrincipalRecor
 /**
  * Decisions 079 and 081: with sign-in on a provider, permissions beyond Read and Run tests stay only on a token made
  * in a signed-in session. One made while anyone on this machine was the Owner loses them at every such start,
- * whoever owns it by then; the audit log, which is never pruned, says how each token was made.
+ * whoever owns it by then; `session_made` says how each token was made, since the audit list forgets (decision 101).
  */
 export function dropLocalManage(db: SqlConnection, now: string): void {
   const tokens = db
     .prepare(
-      "SELECT t.id FROM access_tokens t WHERE (t.can_edit=1 OR t.can_settings=1 OR t.can_agents=1) AND NOT EXISTS (SELECT 1 FROM access_audit a WHERE a.action='token.create' AND a.target_id=t.id AND a.via='session')",
+      'SELECT t.id FROM access_tokens t WHERE t.session_made=0 AND (t.can_edit=1 OR t.can_settings=1 OR t.can_agents=1)',
     )
     .all();
   for (const token of tokens) {

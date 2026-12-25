@@ -3,7 +3,8 @@
  * `editor`, which may do the same. "Viewer in every workspace" for new users is gone: whoever it covered, everyone
  * but the Owner and the installation Admins, gets the Viewer role on every organisation there is, so nobody sees
  * less; a higher role in one workspace still wins there. Decision 094: a service account keeps no permission for an
- * environment that is archived or no longer protected. Metadata migration 076.
+ * environment that is archived or no longer protected. Decision 101: audit entries are removed by age, so
+ * how a token was made is kept on the token. Metadata migration 076.
  */
 export const migration076 = `
 CREATE TABLE access_organization_grants (
@@ -36,5 +37,9 @@ DELETE FROM access_service_account_environments WHERE NOT EXISTS(
  SELECT 1 FROM environments e JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version
  WHERE e.id=access_service_account_environments.environment_id AND e.archived_at IS NULL
  AND (e.type='prod' OR (e.type='stage' AND json_extract(v.document_json,'$.confirm')=1)));
+CREATE INDEX access_audit_at ON access_audit(at);
+ALTER TABLE access_tokens ADD COLUMN session_made INTEGER NOT NULL DEFAULT 0 CHECK(session_made IN (0,1));
+UPDATE access_tokens SET session_made=1 WHERE EXISTS(SELECT 1 FROM access_audit a
+ WHERE a.action='token.create' AND a.target_id=access_tokens.id AND a.via='session');
 PRAGMA user_version=76;
 `;

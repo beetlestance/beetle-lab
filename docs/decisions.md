@@ -369,7 +369,7 @@ Who signs in. Anyone the OpenID Connect provider admits. Lab keeps no invite lis
 
 Roles. Owner (exactly one, claimed from `BEETLE_OIDC_OWNER_EMAIL` as in 058, transferred only by the Owner), Admin (everything except changing the Owner; installation-wide), Member (per workspace: create and edit suites, inputs and folders, start and cancel runs, pin, export) and Viewer (per workspace: read only). A new user has no grants and sees an empty state. One optional setting, "default role for new users" (`none`, the default, or `viewer` in every workspace), changes that. Access is per workspace; there is no organisation-level role. The organisation overview and every installation, retention, capacity and upgrade control are Admin and Owner only.
 
-Enforcement. One check per route, deny by default: every `/api/v2` route maps to a permission in `contracts/src/api/permissions.ts`, the backend refuses to start with a route that has none, and `npm run check:permissions` fails the build. Roles are read from the store on every request (no cache), so a change applies on the next request. A workspace the caller has no role in is `not_found`, never `forbidden`; a role too small for the action is `forbidden`. Lists, search, overviews, streams, downloads and chart history are filtered by the same grants; an open event stream re-checks the principal every 15 s. Installation settings are Owner and Admin only; installation status and the engine catalogue (the health and engine facts a person needs before a run) need at least one visible workspace. Admins can manage other Admins (the Owner decided that an Admin manages users except the Owner). The generic audit row of a successful change is written after the handler's own transaction; if that write fails the response is `503 storage_unavailable` saying the change was applied but not recorded, so it is never mistaken for a plain success. Attribution: the acting principal of every change is recorded in an append-only audit list (`access_audit`) that Owner and Admin can read (input chunk uploads are the exception: the `createInput` and `sealInput` rows record the upload). Runs, suites, revisions, inputs and exports also keep the ids of who created them (`access_attribution`, migration 062) and show that principal's current name, with the token's name when a token acted; older rows and loopback access read as the administrator.
+Enforcement. One check per route, deny by default: every `/api/v2` route maps to a permission in `contracts/src/api/permissions.ts`, the backend refuses to start with a route that has none, and `npm run check:permissions` fails the build. Roles are read from the store on every request (no cache), so a change applies on the next request. A workspace the caller has no role in is `not_found`, never `forbidden`; a role too small for the action is `forbidden`. Lists, search, overviews, streams, downloads and chart history are filtered by the same grants; an open event stream re-checks the principal every 15 s. Installation settings are Owner and Admin only; installation status and the engine catalogue (the health and engine facts a person needs before a run) need at least one visible workspace. Admins can manage other Admins (the Owner decided that an Admin manages users except the Owner). The generic audit row of a successful change is written after the handler's own transaction; if that write fails the response is `503 storage_unavailable` saying the change was applied but not recorded, so it is never mistaken for a plain success. Attribution: the acting principal of every change is recorded in an audit list (`access_audit`) that nobody can edit, kept for as long as [decision 101](#101-how-long-the-audit-list-is-kept) says, and that Owner and Admin can read (input chunk uploads are the exception: the `createInput` and `sealInput` rows record the upload). Runs, suites, revisions, inputs and exports also keep the ids of who created them (`access_attribution`, migration 062) and show that principal's current name, with the token's name when a token acted; older rows and loopback access read as the administrator.
 
 Tokens. Per-user tokens replace the installation token. Format `blt_` plus 43 URL-safe characters; only the SHA-256 is stored, compared in constant time; the plaintext is shown once. A name and an expiry (90 days by default, 365 at most; only the migrated installation token has none). A token's power is the intersection of its owner's current roles and the automation surface, so it drops when the role drops and dies with a disabled user. Owner and Admin can list and revoke any token. Failed attempts (a valid but unregistered provider token counts) are rate limited, checked before any lookup. Failed bearer attempts are limited per client address, not globally: a Lab token is never limited, provider-token verification and malformed values are, 60 failures a minute per address (the bundled proxy passes its socket address as `X-Beetle-Client`; no forwarded header is trusted), and the same bad token five times is refused without verification. One client's failures never refuse another's bearer, and a stream's re-check is exempt.
 
@@ -459,7 +459,7 @@ its join token, so the reply is `no-store`, never logged, and audited with the t
 
 Existing tokens keep what they had (SQLite 068, PostgreSQL step 68): `run` for all, `edit` and `settings` where "Can
 manage" was on, `agents` for none. With provider sign-in, every start still takes all but `read` and `run` from each
-token the audit log does not show as made in a signed-in session.
+token that was not made in a signed-in session (since schema 76 the token itself says so, decision 101).
 
 Clients. `createAccessToken` takes `permissions`; `canManage: true` alone still means `edit` and `settings` as well.
 `canManage` and `tokenCanManage` in replies now mean "may do more than read and run tests", which for every token made
@@ -948,3 +948,22 @@ workspace" was the only wider choice, and whoever should run one organisation ha
 
 Not chosen: an Admin of one workspace, since environments and members belong to the organisation; and a role that lowers
 the organisation's in one workspace, since "who can see this" would then need two lists to answer.
+
+## 101. How long the audit list is kept
+
+Amends 077 and 081 (25 December 2026). Nothing ever left the audit list, so it only grew.
+
+- One installation setting, `auditRetentionDays`: 7 to 3650 days, 7 unless chosen, for new and existing installations
+  alike. At least a week, so that a change made just before a weekend or a short absence can still be looked up.
+- Only the Owner or an installation Admin changes it, in a browser session. A token with "Change settings" may change
+  the other installation settings but not this one: a shorter time erases the record of what a token did. The route
+  refuses it, and so does the store. The change is an audit entry with the old and the new number.
+- The backend removes older entries by itself, 500 at a time, one second apart while more are due and hourly otherwise.
+  An index on the entry's time finds them. A pass that removed something writes one log line with the count, not an
+  audit entry. A restored backup changes nothing, so there the list stays as it was.
+- Entries go for good, without a preview: unlike run retention there is nothing to choose between.
+- One rule read old entries: at a start with provider sign-in, a token keeps more than Read and Run tests only if it was
+  made in a signed-in session. Schema 76 keeps that on the token (`session_made`), taken from the entries that exist.
+
+Not chosen: keeping entries of some actions longer, and removing by count, which a busy script could use to push out
+what somebody else did.

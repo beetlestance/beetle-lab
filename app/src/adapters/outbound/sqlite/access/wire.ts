@@ -181,6 +181,7 @@ const specs: Record<string, Record<string, Check>> = {
   },
   revokeToken: { actor, tokenId: uuid, onlyUserId: nullable(uuid), now: ts },
   recordAudit: { actor, entry, now: ts },
+  pruneAudit: { now: ts },
   listAudit: {
     before: nullable(int(Number.MAX_SAFE_INTEGER)),
     limit: int(200),
