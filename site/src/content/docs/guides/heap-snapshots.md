@@ -17,7 +17,7 @@ take one:
 | A suite without environments | Only from a target on the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is refused |
 
 Beetle Lab goes by the type of the [environment](/guides/environments/). Register your production addresses in
-a prod environment: Beetle Lab then refuses them in every other one.
+a prod environment: Beetle Lab then refuses them, and a snapshot from their hosts, in every other one.
 
 It is taken last, after the cooldown, and pauses the service while it is written. On a shared stage,
 everyone who uses the service waits.

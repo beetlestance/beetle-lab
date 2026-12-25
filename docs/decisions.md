@@ -851,7 +851,9 @@ that filled its history lost the end of this chart too, although its figures are
   history for it and no output limit changes. If little is left it has fewer windows, and if nothing useful fits there is
   no copy and the chart ends with the history, as before.
 - A complete history has no copy: nothing changes for such a run.
-- The backend reads the copy itself. The engine wrote it, unlike a profile, which comes from the target.
+- The backend reads the copy itself, and checks every row. The engine wrote it, unlike a profile, which comes from the
+  target.
+- A copy that cannot be made or written is left out; it never costs a run its result.
 - `getRunEndpointChart` marks such a reply `coversWholeRun`. The other charts and comparisons still end where the history
   does.
 - No metadata schema change. An older backend stores the file as one more artifact and draws the recorded part; a newer
@@ -874,8 +876,12 @@ machine, which left out a shared stage and let through a `prod` environment whos
   carry it: the backend decides before an agent gets the run, so agents and engines are unchanged.
 - One rule in `@beetle/contracts/recordings` serves creation, retry, preview and the page. A queued run from an earlier
   version is asked again when it is claimed.
+- A snapshot is also refused from a host that a `prod` environment names, whatever the scheme or port. The addresses are
+  those of the prod-address rule: the organization's, this workspace's and this suite's. On the agent's own machine only
+  the address itself counts, since many services share it.
 
-Accepted risk: a production service registered under a `stage` environment gives a snapshot. An address that a `prod`
-environment names is refused in every other one, so register production first.
+Accepted risk: a production service that no `prod` environment names in the organization, this workspace or this suite
+gives a snapshot when it is registered as `stage`. Register production first, best at the organization. Addresses are
+read when the run is created, not again while it waits.
 
 Not chosen: leaving out every protected environment, which would exclude a stage only because it asks for confirmation.

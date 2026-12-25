@@ -129,7 +129,8 @@ environment. Retry stays a browser operation.
   current one), and from the target the suite composes there. Other workspaces are not read.
 - Personal agents are refused for `prod`, and for `stage` without permission, at creation and at claim.
 - A `local` run names an agent or a label.
-- A heap snapshot is refused for `prod` at preview, creation and retry, and a queued run that still has one is
+- A heap snapshot is refused for `prod`, and for a target on a host those same addresses name whatever its scheme or
+  port (except the agent's own machine, a host of many services), at preview, creation and retry, and a queued run that still has one is
   cancelled when it is claimed (`run.protected_cancel`). A suite without environments gives one only from a target on
   the agent's own machine ([decision 098](../../decisions.md#098-heap-snapshots-by-environment-type)).
 - The plan's highest rate and longest duration are held against the environment's current limits, on a retry too.

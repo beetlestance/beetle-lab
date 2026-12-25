@@ -72,6 +72,12 @@ export function addressKeys(origin: string): string[] {
   const port = url.port || (url.protocol === 'https:' ? '443' : '80');
   return [origin, `port:${url.hostname}:${port}`, `host:${url.hostname}`];
 }
+/** The host alone of what `protectedAddress` or `originOf` gave. */
+export function hostOfAddress(address: string): string {
+  if (address.startsWith('host:')) return address.slice(5);
+  if (address.startsWith('port:')) return address.slice(5, address.lastIndexOf(':'));
+  return new URL(address).hostname;
+}
 /** The address names something only the agent's own machine or its network can reach. */
 export function machineAddress(value: string): boolean {
   const host = parsed(value)?.hostname.replace(/^\[|\]$/g, '') ?? '';

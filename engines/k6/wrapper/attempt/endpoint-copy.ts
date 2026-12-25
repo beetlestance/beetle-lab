@@ -1,6 +1,6 @@
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
-import { ENDPOINT_RECORDING_BYTES, endpointRecordingText } from '@beetle/contracts/k6-live';
+import { ENDPOINT_RECORDING_BYTES, ENDPOINT_RECORDING_WINDOWS, endpointRecordingText } from '@beetle/contracts/k6-live';
 import type { EndpointRecording } from '@beetle/contracts/k6-live';
 import type { EngineResult } from '@beetle/contracts';
 import type { Artifacts } from '../artifact-custody/index.js';
@@ -25,7 +25,7 @@ async function fitted(recording: EndpointRecording, allowance: number): Promise<
 
 /**
  * The copy goes into what the small files left of their own reservations, so no run's history gets less room for it.
- * `written` is everything collected before it.
+ * `written` is everything collected before it. A copy that cannot be made is left out: it never costs a run its result.
  */
 export async function endpointCopyArtifact(
   artifacts: Pick<Artifacts, 'endpointChart'>,
@@ -33,10 +33,11 @@ export async function endpointCopyArtifact(
   reserved: OutputReservation,
   written: EngineResult['artifacts'],
 ): Promise<EngineResult['artifacts']> {
-  if (!history?.endpoints) return [];
+  if (!history?.endpoints || history.endpoints.windows > ENDPOINT_RECORDING_WINDOWS) return [];
   const { numeric, warnings, diagnostics, nativeLog, reports, target } = reserved;
   const small = summaryReserve + numeric + warnings + diagnostics + nativeLog + reports + target;
   const allowance = small - (written.reduce((sum, artifact) => sum + artifact.bytes, 0) - history.bytes);
-  const content = await fitted(history.endpoints, allowance);
-  return content ? [await artifacts.endpointChart(content, allowance)] : [];
+  const content = await fitted(history.endpoints, allowance).catch(() => undefined);
+  const copy = content && (await artifacts.endpointChart(content, allowance));
+  return copy ? [copy] : [];
 }

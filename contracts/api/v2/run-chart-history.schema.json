@@ -9,7 +9,7 @@
         "sequence": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 3600
+          "maximum": 100000
         },
         "startTimeMs": {
           "type": "integer",
@@ -60,7 +60,7 @@
         "windows": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 3600
+          "maximum": 100000
         },
         "samples": {
           "type": "array",

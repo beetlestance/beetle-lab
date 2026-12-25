@@ -46,7 +46,7 @@ export const fieldIssues = {
   snapshot_prod: {
     code: 'invalid_value',
     field: { path: '/recordings/heapSnapshot', code: 'range' },
-    message: 'A prod environment never gives a heap snapshot',
+    message: 'A prod environment, and a host that one names, never gives a heap snapshot',
   },
   personal_agents_off: {
     code: 'invalid_value',

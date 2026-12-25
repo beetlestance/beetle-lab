@@ -14,6 +14,8 @@ export interface EndpointRecording {
 export const ENDPOINT_COPY = Object.freeze({ kind: 'endpoint-chart', file: 'endpoint-chart.json.gz' });
 /** The API's reply limit is 2 MiB; this leaves room for what goes around the windows. */
 export const ENDPOINT_RECORDING_BYTES = 1_900_000;
+/** The reply's own limit: a day of seconds and the time around it. */
+export const ENDPOINT_RECORDING_WINDOWS = 100_000;
 
 /** As text, with at most 900 windows, evenly spread with both ends; fewer if they would not fit. Null: none fit. */
 export function endpointRecordingText(all: EndpointRecording, maximumBytes = ENDPOINT_RECORDING_BYTES): string | null {

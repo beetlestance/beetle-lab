@@ -9,6 +9,7 @@ export { EndpointTally } from './endpoints.js';
 export {
   ENDPOINT_COPY,
   ENDPOINT_RECORDING_BYTES,
+  ENDPOINT_RECORDING_WINDOWS,
   EndpointRecorder,
   endpointRecordingText,
 } from './endpoint-recording.js';

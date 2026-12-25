@@ -14,6 +14,10 @@ export class EndpointCopy {
     }
   }
   recording(): EndpointRecording | undefined {
-    return this.recorder?.recording();
+    try {
+      return this.recorder?.recording();
+    } catch {
+      return undefined;
+    }
   }
 }

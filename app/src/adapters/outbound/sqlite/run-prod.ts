@@ -1,7 +1,9 @@
+import { isOwnMachine, mappedAddress } from '@beetle/contracts/recordings';
 import type { Environment, Suite, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import {
   addressKeys,
   fillText,
+  hostOfAddress,
   mergeValues,
   originOf,
   parseValues,
@@ -74,4 +76,25 @@ export function prodAddressProblems(
   if (!found) return [];
   const message = `${origin} is an address of the prod environment ${found.name}; it can only be run there`;
   return [problem('prod_address', '/target', message)];
+}
+
+const plainHost = (address: string) => mappedAddress(hostOfAddress(address));
+/**
+ * Decision 098: whether a prod environment names the target's host, whatever the scheme or port. A snapshot holds a
+ * service's data, so it is held to more than the traffic above. An agent's own machine is a host of many services;
+ * there only the address itself counts.
+ */
+export function onProdHost(
+  db: SqlConnection,
+  suites: SuiteSource,
+  scope: WorkspaceScope,
+  run: { revision: SuiteRevision; target: unknown },
+): boolean {
+  const origin = typeof run.target === 'string' ? originOf(run.target) : null;
+  if (!origin || isOwnMachine(origin)) return false;
+  const prod = listEnvironments(db, scope.organizationId).filter((item) => item.type === 'prod');
+  if (!prod.length) return false;
+  const revisions = revisionsToRead(suites, scope, run.revision);
+  const host = plainHost(origin);
+  return prod.some((item) => [...prodAddresses(db, scope, item, revisions)].some((named) => plainHost(named) === host));
 }

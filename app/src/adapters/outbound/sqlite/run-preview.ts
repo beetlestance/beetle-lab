@@ -111,7 +111,7 @@ export function previewRun(
     ...resolved.problems,
     ...agentProblems(environment, choice),
     ...prodAddressProblems(db, suites, scope, run),
-    ...snapshotProblems(environment.type, run.target, request.recordings),
+    ...snapshotProblems(db, { suites, scope, revision }, run, request.recordings),
     ...previewSecretProblems(db, settings, { scope, revision, choice, resolved }),
   ];
   const refusal = protectionRefusal(db, environment);

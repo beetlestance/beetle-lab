@@ -83,7 +83,13 @@ export class Runs {
     requireSameRevision(source, saved);
     checkRevisionPins(this.db, saved);
     const { copied, revision } = this.retried(scope, source, saved, command.request.expectedDigest);
-    requireSnapshotAllowed(copied, revision.config, source.recordings);
+    requireSnapshotAllowed(
+      this.db,
+      { suites: this.suites, scope, revision: saved },
+      copied,
+      revision.config,
+      source.recordings,
+    );
     requireDatasetRows(this.db, scope, revision.config);
     const admitted = this.settings.resolveRun(scope, { engineProfile: source.engine.profileId });
     const resized = resizeRetry(source, revision.config, this.allowed(admitted));
@@ -167,7 +173,13 @@ export class Runs {
       revisionId: revision.id,
     });
     const { runOn, size } = this.placed(scope, revision.suiteId, bound, command.request, sized.size);
-    requireSnapshotAllowed(bound, revision.config, command.request.recordings);
+    requireSnapshotAllowed(
+      this.db,
+      { suites: this.suites, scope, revision: saved },
+      bound,
+      revision.config,
+      command.request.recordings,
+    );
     const room = recordingRoom(
       sized.outputBytes,
       revision.config.recordings as RecordingPaths | undefined,

@@ -11,7 +11,8 @@ previous release.
 ### Changed
 
 - A run in a local or stage environment may take a heap snapshot from any target. A run in a prod environment never
-  takes one, also when its target is on the agent's own machine, which was allowed before. A suite without environments
+  takes one, also when its target is on the agent's own machine, which was allowed before. Neither does a run on a host that a prod
+  environment names. A suite without environments
   keeps the earlier rule: only a target on the agent's own machine.
 
 ### Fixed
