@@ -65,7 +65,7 @@ function workspaceOf(params: Record<string, unknown> | undefined): string | null
   return UUID.test(id) ? id : null;
 }
 /** The server has no request logger, so this writes the line itself: the operation and a closed code only. */
-function logUnwritten(operation: string, error: unknown, requestId: string): void {
+export function logUnwritten(operation: string, error: unknown, requestId: string): void {
   const own: unknown = error instanceof Error ? Object.getOwnPropertyDescriptor(error, 'code')?.value : undefined;
   const code = typeof own === 'string' && /^[a-z_]{1,64}$/.test(own) ? own : 'unknown';
   const line = { component: 'backend', event: 'audit_write_failed', operation, code, requestId };

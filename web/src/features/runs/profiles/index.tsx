@@ -4,6 +4,7 @@ import { runArtifactContentPath } from '@beetle/contracts/api';
 import type { Run, RunRecording } from '@beetle/contracts/api';
 import { PPROF, RECORDINGS } from '@beetle/contracts/recordings';
 import { readResult, useApi } from '../../../app/api.js';
+import { useSessionAccess } from '../../../app/session.js';
 import { useAdminLocked, useWriteLocked } from '../../../app/access.js';
 import { queryKeys } from '../../../app/queries.js';
 import { Button } from '../../../components/Button.js';
@@ -50,23 +51,21 @@ function Download({ run, item }: { run: Run; item: RunRecording }) {
 function Snapshot({ run, item }: { run: Run; item: RunRecording }) {
   const writeLocked = useWriteLocked(run.scope.workspaceId);
   const adminLocked = useAdminLocked();
+  const { readOnly } = useSessionAccess();
   if (!item.artifactId) return null;
   const locked = item.adminsOnly ? adminLocked : writeLocked;
+  const reason = readOnly
+    ? 'A restored backup is read-only and cannot record a download, so it gives no snapshot.'
+    : item.adminsOnly
+      ? 'Its environment is for admins only, so only an Owner or Admin can download it.'
+      : 'Downloading it needs permission to run tests.';
   return (
     <>
       <p>
         It can hold passwords, tokens or user data, and is kept as long as the run. Unzip it and load it in the Memory
         tab of your browser’s developer tools. Each download is written to the audit list.
       </p>
-      {locked ? (
-        <p>
-          {item.adminsOnly
-            ? 'Its environment is for admins only, so only an Owner or Admin can download it.'
-            : 'Downloading it needs permission to run tests.'}
-        </p>
-      ) : (
-        <Download run={run} item={item} />
-      )}
+      {locked ? <p>{reason}</p> : <Download run={run} item={item} />}
     </>
   );
 }

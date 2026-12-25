@@ -1,5 +1,6 @@
 import { artifactDownload } from '@beetle/contracts';
 import { useId, useState } from 'react';
+import { RECORDINGS } from '@beetle/contracts/recordings';
 import { runArtifactContentPath } from '@beetle/contracts/api';
 import type { Run, RunArtifactPage } from '@beetle/contracts/api';
 import { Button } from '../../../components/Button.js';
@@ -161,13 +162,18 @@ function ArtifactList({ page }: { page: RunArtifactPage }) {
                       Verify and open
                     </Button>
                   )}
-                  <a
-                    href={runArtifactContentPath({ ...params, artifactId: item.artifactId })}
-                    download={artifactDownload(item).filename}
-                    aria-label={`Download artifact ${item.relativePath}`}
-                  >
-                    Download
-                  </a>
+                  {item.kind === RECORDINGS.heapSnapshot.kind ? (
+                    // Who may have it depends on its environment, which that section knows.
+                    <a href="#result-profiles">See Profiles</a>
+                  ) : (
+                    <a
+                      href={runArtifactContentPath({ ...params, artifactId: item.artifactId })}
+                      download={artifactDownload(item).filename}
+                      aria-label={`Download artifact ${item.relativePath}`}
+                    >
+                      Download
+                    </a>
+                  )}
                 </span>
               </Td>
             </tr>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';
 import { isAdmin } from '../../../../domain/access/index.js';
 import type { Principal } from '../../../../domain/access/index.js';
@@ -5,6 +6,7 @@ import type { AccessStore } from '../../../../ports/access.js';
 import type { PublishedArtifactRead } from '../../../../ports/run-artifacts.js';
 import { ApiFault } from '../api-errors.js';
 import { callerActor } from '../access/actor.js';
+import { logUnwritten } from '../access/audit-hook.js';
 import { principalOf } from '../access/context.js';
 import { enforce } from '../access/enforce.js';
 
@@ -49,5 +51,10 @@ export async function recordSnapshotDownload(
     workspaceId,
     detail: `heap snapshot ${artifactId}, ${place}, ${part}`,
   };
-  await audit.recordAudit(callerActor(principal), entry, new Date().toISOString());
+  try {
+    await audit.recordAudit(callerActor(principal), entry, new Date().toISOString());
+  } catch (error) {
+    logUnwritten(entry.action, error, randomUUID());
+    throw error;
+  }
 }

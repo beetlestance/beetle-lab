@@ -893,7 +893,9 @@ from an environment only an Owner or Admin may run, and nothing recorded it.
 
 - A snapshot of a run in an `adminsOnly` environment is downloaded by an Owner or Admin only, a token of theirs with the
   Run tests permission included. The environment counts as such when it is now, or was at the version the run used, so
-  a change of the setting never opens an older file. Elsewhere it still needs what starting a run needs.
+  a file of an admins-only run stays closed when the environment is opened. A run made while it was open follows the
+  setting: closed with it, and open again with it. Elsewhere it needs the Member role and, of a token, Run tests, as
+  before; the list of protected environments of a service account is not asked.
 - Each download is one audit row, `run.snapshot_download`: who, the token, the run, the environment, and the bytes asked
   for. A request for a part of the file is a download too.
 - The row is written before the first byte is sent, and without it nothing is sent. It says the file was asked for and
