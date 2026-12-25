@@ -8,6 +8,7 @@ import { AccessProvider } from './access.js';
 import type { SessionAccess } from './session.js';
 import { createQueryClient, queryKeys } from './queries.js';
 import { routes, validId } from './routes.js';
+import { PageBoundary } from './PageBoundary.js';
 import { EditorProvider } from '../components/Editor.js';
 import { LoadingState } from '../components/States.js';
 import { NotFound } from '../components/NotFound.js';
@@ -117,11 +118,13 @@ function Surface() {
   useScopeRetention(pathname);
   useScrollRestoration();
   return (
-    <Suspense fallback={<LoadingState label="Loading view…" />}>
-      <PageTransition motionKey={surfaceKey(pathname)}>
-        <AppRoutes />
-      </PageTransition>
-    </Suspense>
+    <PageBoundary resetKey={pathname}>
+      <Suspense fallback={<LoadingState label="Loading view…" />}>
+        <PageTransition motionKey={surfaceKey(pathname)}>
+          <AppRoutes />
+        </PageTransition>
+      </Suspense>
+    </PageBoundary>
   );
 }
 

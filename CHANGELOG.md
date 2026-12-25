@@ -2,6 +2,22 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## 3.23.3 — 2026-12-26
+
+### Upgrading from 3.23.2
+
+- The metadata schema does not change. Agents need the same release to take runs, as before.
+
+### Fixed
+
+- A tab left open could turn blank on the next click. After a release replaced the app's files, or the sign-in in front
+  of Beetle Lab ended, the next page's code could not load, and nothing caught it. The tab now reloads itself once and
+  opens the page. It does not do so while a draft is open or Beetle Lab cannot be reached: it says what happened and
+  offers Reload.
+- An error inside one page no longer blanks the whole app.
+- The web server answered a request for a removed app file with the app's page. It now answers "not found", and
+  browsers ask for the page again each time, so they never open an old one.
+
 ## 3.23.2 — 2026-12-25
 
 ### Upgrading from 3.23.1

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import type { SettingsScope } from '@beetle/contracts/api';
+import { PageBoundary } from '../../app/PageBoundary.js';
 import { shellScope } from '../../app/navigation.js';
 import { PageTransition } from '../../components/NavigationMotion.js';
 import { LoadingState } from '../../components/States.js';
@@ -25,11 +26,13 @@ export function SettingsFrame() {
         {!choose && <p>{description}</p>}
       </header>
       <ScopeTabs scope={scope} {...(choose ? { choose: 'organization' as const } : {})} />
-      <Suspense fallback={<LoadingState label="Loading settings…" variant="cards" rows={6} />}>
-        <PageTransition motionKey={pathname + search}>
-          <Outlet />
-        </PageTransition>
-      </Suspense>
+      <PageBoundary resetKey={pathname + search}>
+        <Suspense fallback={<LoadingState label="Loading settings…" variant="cards" rows={6} />}>
+          <PageTransition motionKey={pathname + search}>
+            <Outlet />
+          </PageTransition>
+        </Suspense>
+      </PageBoundary>
     </div>
   );
 }

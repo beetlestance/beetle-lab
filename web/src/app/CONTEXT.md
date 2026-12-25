@@ -20,6 +20,8 @@ to the last pathname+search visited inside it, keyed by organization/workspace; 
 item leads to its root. Back/Forward restore scroll; a pushed new page starts at the top.
 UUID validation (public API schema, URNs included; every route param, before the frame reads)
 precedes route-scoped reads. Omitted transfer clients cannot enable transfer controls.
+PageBoundary (around the app, each frame's outlet and the YAML editor) shows a failed page with Reload; one whose
+code could not load reloads the tab once a minute at most, never over an open draft.
 No router data loaders, automatic retry, prefetch, previous-scope placeholder data or fake fallback.
 Cache: GC 60 s, staleTime 0, so a return shows cached data while it refreshes. Lists keep
 their first page; paging removes the page left. Unmounts cancel inactive reads only.

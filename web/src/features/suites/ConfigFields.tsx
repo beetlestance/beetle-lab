@@ -5,6 +5,7 @@ import { SUITE_MAXIMUM_CONFIG_BYTES } from '@beetle/contracts/api';
 import type { SuiteEditorView } from '../../app/routes.js';
 import { JsonDraftInput } from '../suite-editor/JsonDraftInput.js';
 import { SegmentedFilter } from '../../components/SegmentedFilter.js';
+import { PageBoundary } from '../../app/PageBoundary.js';
 import { LoadingState } from '../../components/States.js';
 import type { YamlBuffer } from '../suite-yaml/useYamlBuffer.js';
 import type { InputCatalog } from '../suite-editor/fields.js';
@@ -207,9 +208,11 @@ export function ConfigFields({
 
 function YamlDocument(props: ComponentProps<typeof YamlView>) {
   return (
-    <Suspense fallback={<LoadingState label="Loading the YAML editor…" />}>
-      <YamlView {...props} />
-    </Suspense>
+    <PageBoundary autoReload={false}>
+      <Suspense fallback={<LoadingState label="Loading the YAML editor…" />}>
+        <YamlView {...props} />
+      </Suspense>
+    </PageBoundary>
   );
 }
 
