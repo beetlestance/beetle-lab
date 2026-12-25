@@ -89,7 +89,7 @@ function listRefusal(db: SqlConnection, id: string, change: AccountChange): Refu
   if (!change.expectedProtectedEnvironmentIds) return 'invalid';
   const expected = lowered(change.expectedProtectedEnvironmentIds);
   if (expected.join() !== lowered(accountEnvironments(db, id)).join()) return 'conflict';
-  return mayList(db, id, lowered(change.protectedEnvironmentIds!)) ? null : 'invalid';
+  return mayList(db, lowered(change.protectedEnvironmentIds!)) ? null : 'invalid';
 }
 /** Why a change is refused; decided before anything is written, since a refusal does not roll back. */
 function patchRefusal(

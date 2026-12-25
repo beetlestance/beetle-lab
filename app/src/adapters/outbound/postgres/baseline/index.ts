@@ -101,11 +101,11 @@ export const baselineDomains: readonly BaselineDomain[] = [
       automationTokenSql +
       accessSql +
       accountEnvironmentStepSql +
-      organizationRoleStepSql +
       agentsSql +
       suitesSql +
       environmentStepSql +
       environmentSecretStepSql +
+      organizationRoleStepSql +
       inputsSql +
       suiteDeletionStepSql,
   },

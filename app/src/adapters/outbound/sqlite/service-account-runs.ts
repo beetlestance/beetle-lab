@@ -35,7 +35,9 @@ function protectedThenOrNow(db: SqlConnection, environmentId: string, version: u
 }
 
 /**
- * What a new start would ask too: the list, a role that runs tests in the run's workspace, and no `adminsOnly` as it is now.
+ * What a new start would ask too: the list where the environment is protected now, a role that runs tests in the run's
+ * workspace, and no `adminsOnly` as it is now. Ending the protection empties the list and stops no run; protected again,
+ * the account must be allowed again.
  * Returns why it would be refused, or null.
  */
 function lostPermission(
@@ -47,9 +49,6 @@ function lostPermission(
   const account = db.prepare('SELECT disabled FROM access_service_accounts WHERE id=?').get(accountId);
   if (!account) return 'the service account was deleted';
   if (Number(account.disabled) !== 0) return 'the service account is disabled';
-  if (!accountMayRun(db, accountId, environmentId)) return 'the environment is no longer allowed for the account';
-  if (!allows(workspaceRoleOf(db, 'service_account', accountId, workspaceId), 'run'))
-    return 'the account no longer has a role that runs tests in the workspace';
   const current = db
     .prepare(
       `SELECT v.document_json FROM environments e
@@ -57,8 +56,12 @@ function lostPermission(
     )
     .get(environmentId);
   if (!current) return 'the environment cannot be read';
-  const { adminsOnly } = JSON.parse(current.document_json as string) as EnvironmentSettings;
-  return adminsOnly ? 'the environment is now for admins only' : null;
+  const settings = JSON.parse(current.document_json as string) as EnvironmentSettings;
+  if (isProtected(settings) && !accountMayRun(db, accountId, environmentId))
+    return 'the environment is no longer allowed for the account';
+  if (!allows(workspaceRoleOf(db, 'service_account', accountId, workspaceId), 'run'))
+    return 'the account no longer has a role that runs tests in the workspace';
+  return settings.adminsOnly ? 'the environment is now for admins only' : null;
 }
 
 export interface RunAt {

@@ -1,6 +1,7 @@
 /**
- * PostgreSQL migration step 76: SQLite migration 076, roles on an organisation (decision 100). The baseline runs the
- * same script after its namespaces and access tables, where there is nothing to carry over.
+ * PostgreSQL migration step 76: SQLite migration 076, roles on an organisation (decision 100) and the end of leftover
+ * permissions for environments (decision 094). The baseline runs the same script after its namespaces, access and
+ * environment tables, where there is nothing to carry over.
  */
 export const organizationRoleStepSql = `
 CREATE TABLE access_organization_grants (
@@ -20,4 +21,8 @@ ALTER TABLE access_grants DROP CONSTRAINT access_grants_role_check;
 UPDATE access_grants SET role='editor' WHERE role='member';
 ALTER TABLE access_grants ADD CONSTRAINT access_grants_role_check CHECK(role IN ('viewer','executor','editor'));
 ALTER TABLE access_settings DROP COLUMN default_role;
+DELETE FROM access_service_account_environments a WHERE NOT EXISTS(
+ SELECT 1 FROM environments e JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version
+ WHERE e.id=a.environment_id AND e.archived_at IS NULL
+ AND (e.type='prod' OR (e.type='stage' AND v.document_json::json->>'confirm'='true')));
 `;

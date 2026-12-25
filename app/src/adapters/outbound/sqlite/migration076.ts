@@ -2,7 +2,8 @@
  * Decision 100: roles on an organisation, and Executor, Editor and an organisation's Admin. The stored `member` becomes
  * `editor`, which may do the same. "Viewer in every workspace" for new users is gone: whoever it covered, everyone
  * but the Owner and the installation Admins, gets the Viewer role on every organisation there is, so nobody sees
- * less; a higher role in one workspace still wins there. Metadata migration 076.
+ * less; a higher role in one workspace still wins there. Decision 094: a service account keeps no permission for an
+ * environment that is archived or no longer protected. Metadata migration 076.
  */
 export const migration076 = `
 CREATE TABLE access_organization_grants (
@@ -31,5 +32,9 @@ DROP TABLE access_grants;
 ALTER TABLE access_workspace_grants RENAME TO access_grants;
 CREATE INDEX access_grants_workspace ON access_grants(workspace_id);
 ALTER TABLE access_settings DROP COLUMN default_role;
+DELETE FROM access_service_account_environments WHERE NOT EXISTS(
+ SELECT 1 FROM environments e JOIN environment_versions v ON v.environment_id=e.id AND v.version=e.version
+ WHERE e.id=access_service_account_environments.environment_id AND e.archived_at IS NULL
+ AND (e.type='prod' OR (e.type='stage' AND json_extract(v.document_json,'$.confirm')=1)));
 PRAGMA user_version=76;
 `;

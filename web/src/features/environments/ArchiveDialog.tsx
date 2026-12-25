@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Environment } from '@beetle/contracts/api';
 import { errorMessage, useApi } from '../../app/api.js';
-import { queryKeys } from '../../app/queries.js';
 import { Banner } from '../../components/Banner.js';
 import { Button } from '../../components/Button.js';
 import { Dialog } from '../../components/Dialog.js';
 import { useWrite } from '../suites/useWrite.js';
+import { refreshEnvironments } from './EnvironmentDialog.js';
 
 export function ArchiveDialog({ environment, close }: { environment: Environment; close: () => void }) {
   const api = useApi();
@@ -19,7 +19,7 @@ export function ArchiveDialog({ environment, close }: { environment: Environment
         body: { scope, requestId, expectedVersion: environment.version },
         signal,
       }),
-    () => client.invalidateQueries({ queryKey: queryKeys.organization(scope.organizationId) }),
+    () => refreshEnvironments(client, scope.organizationId),
   );
   useEffect(() => {
     if (write.value) close();

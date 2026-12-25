@@ -27,6 +27,9 @@ Untick an environment, take the account's role away, or disable or delete the ac
 runs there are cancelled. Marking an environment **admins only** cancels its queued ones when they would start, and a
 running one at the next change to the account.
 
+If the environment stops being protected or is archived, it is unticked for every service account. Protect it again and
+you have to tick it again, also for a run that is still queued.
+
 ## The pipeline script
 
 It needs `curl`, `jq` and `uuidgen`. Keep the client secret in your CI's secret store.

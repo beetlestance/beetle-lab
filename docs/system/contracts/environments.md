@@ -121,6 +121,12 @@ transaction, each list change as `service_account.environment_add` or `_remove` 
 listed one), and each cancellation above once as `run.protected_cancel`, by the system, with the reason, account and
 environment. Retry stays a browser operation.
 
+Ending an environment's protection or archiving it takes it off every account's list in the same transaction, audited as
+`service_account.environment_remove` for each account by whoever changed the environment. No run is cancelled by that
+alone: at claim the list counts only where the environment is protected then. So a run queued before its environment
+was unprotected still starts, one whose environment was protected again needs the account allowed again, and one in an
+archived protected environment is cancelled.
+
 ## Checks on every run
 
 - A target matching an address of a prod environment is refused outside a prod environment. A URL value matches scheme,

@@ -30,6 +30,13 @@ previous release.
 - The Access tab of a workspace is for the organisation's Admins too, and shows the roles that come from the organisation.
 - A service account can have a role on an organisation. For a protected run Executor is enough.
 
+### Fixed
+
+- A service account no longer gets a protected environment back by itself. When an environment stops being protected or
+  is archived, every service account loses its permission for it, with an audit entry, and protecting it again needs a
+  new tick under **Protected runs**. The upgrade removes permissions left over from environments that are unprotected or
+  archived now.
+
 ## 3.21.0 — 2026-12-25
 
 ### Upgrading from 3.20.0

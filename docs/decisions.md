@@ -795,6 +795,12 @@ saved the revision.** What is decided instead is which machine may send traffic 
 - Taking an environment off the list cancels the account's unfinished runs there; disabling or deleting the account
   cancels its unfinished protected runs, and losing the Member role on a workspace cancels those in that workspace. A
   queued run whose environment became `adminsOnly` is cancelled when it is claimed.
+- An environment that stops being protected, or is archived, leaves every account's list in the same transaction, with
+  an audit row for each account (added in 3.22.0). Before, the entry stayed unseen and the permission came back when the
+  environment was protected again. Now an Owner or installation Admin must allow the account again. Ending the
+  protection stops no run: a queued one starts if the environment is still unprotected when it is claimed, and is
+  cancelled if it was protected again and the account not allowed again. A queued run of an archived protected
+  environment is cancelled when it is claimed. Metadata schema 76 clears the entries left from before.
 - At most one unfinished run started by service accounts per protected environment. People are not limited.
 - Starting such a run, cancelling one that lost its permission, and changing a list write audit rows in the same
   transaction. A change of the list names the list it was made from, so an old page cannot bring an environment back.
