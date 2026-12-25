@@ -1,6 +1,6 @@
 {
   "name": "beetle-lab",
-  "version": "3.23.2",
+  "version": "3.23.3",
   "description": "Local container-based testing workbench with isolated k6 engines.",
   "private": true,
   "beetle": {

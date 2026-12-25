@@ -11,6 +11,7 @@ import { routes } from '../routes.js';
 import { workspaceSection } from '../navigation.js';
 import { NotFound } from '../../components/NotFound.js';
 import { LoadingState } from '../../components/States.js';
+import { PageBoundary } from '../PageBoundary.js';
 import { PageTransition } from '../../components/NavigationMotion.js';
 import { WorkspaceHeading } from './WorkspaceHeading.js';
 import { WorkspaceTabs } from './WorkspaceTabs.js';
@@ -80,11 +81,13 @@ export function WorkspaceFrame({ organizationId, workspaceId }: { organizationId
         />
         <WorkspaceTabs organizationId={organizationId} workspaceId={workspaceId} current={workspaceSection(pathname)} />
         <RoleNotice workspaceId={workspaceId} />
-        <Suspense fallback={<LoadingState label="Loading view…" />}>
-          <PageTransition motionKey={pathname}>
-            <Outlet />
-          </PageTransition>
-        </Suspense>
+        <PageBoundary resetKey={pathname}>
+          <Suspense fallback={<LoadingState label="Loading view…" />}>
+            <PageTransition motionKey={pathname}>
+              <Outlet />
+            </PageTransition>
+          </Suspense>
+        </PageBoundary>
       </div>
     </FrameWorkspace.Provider>
   );
