@@ -65,7 +65,7 @@ function lostPermission(
   return adminsOnly ? 'the environment is now for admins only' : null;
 }
 
-interface RunAt {
+export interface RunAt {
   readonly organizationId: string;
   readonly workspaceId: string;
   readonly runId: string;
@@ -81,6 +81,13 @@ function cancel(db: SqlConnection, run: RunAt): boolean {
   const request = { scope, requestId: randomUUID() };
   new RunCancellations(db, reads).cancel({ kind: 'cancelRun', id: run.runId, request, intentDigest: '' });
   return reads.get({ scope, id: run.runId }).version !== before;
+}
+
+/** Cancels the run and audits why, once. */
+export function cancelBySystem(db: SqlConnection, run: RunAt, detail: string): void {
+  if (!cancel(db, run)) return;
+  const target = { targetKind: 'run', targetId: run.runId, workspaceId: run.workspaceId };
+  audit(db, SYSTEM, { action: 'run.protected_cancel', ...target, detail }, new Date().toISOString());
 }
 
 /**
@@ -99,11 +106,7 @@ export function cancelDisallowedAccountRun(db: SqlConnection, run: RunAt): boole
   const reason = lostPermission(db, accountId, environmentId, run.workspaceId);
   if (reason === null) return false;
   if (!protectedThenOrNow(db, environmentId, row!.environment_version)) return false;
-  if (cancel(db, run)) {
-    const detail = `${reason}; account ${accountId} environment ${environmentId}`;
-    const target = { targetKind: 'run', targetId: run.runId, workspaceId: run.workspaceId };
-    audit(db, SYSTEM, { action: 'run.protected_cancel', ...target, detail }, new Date().toISOString());
-  }
+  cancelBySystem(db, run, `${reason}; account ${accountId} environment ${environmentId}`);
   return true;
 }
 

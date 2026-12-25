@@ -23,10 +23,20 @@ export function mappedAddress(host: string): string {
 /**
  * Decision 083: whether a target certainly is a service on the machine of whichever agent runs the
  * test. A `.local` name or a name without a dot can be one server that several machines reach.
- * Decision 084: only such a target gives a heap snapshot.
  */
 export function isOwnMachine(target: string): boolean {
   const host = targetHost(target);
   if (host === null) return false;
   return IP_ADDRESS.test(host) ? OWN_ADDRESSES.test(mappedAddress(host)) : OWN_NAMES.test(host);
+}
+
+/**
+ * Decision 098: why a run may not take a heap snapshot, or null. A prod environment never gives one, wherever its
+ * target is; a local or stage one does. Without an environment (null) nobody said what the target is, so only the
+ * agent's own machine gives one.
+ */
+export function snapshotRefusal(type: 'local' | 'stage' | 'prod' | null, target: unknown): 'prod' | 'target' | null {
+  if (type === 'local' || type === 'stage') return null;
+  if (type !== null) return 'prod';
+  return typeof target === 'string' && isOwnMachine(target) ? null : 'target';
 }

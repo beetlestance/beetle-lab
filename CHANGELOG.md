@@ -2,6 +2,14 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Changed
+
+- A run in a local or stage environment may take a heap snapshot from any target. A run in a prod environment never
+  takes one, also when its target is on the agent's own machine, which was allowed before. A suite without environments
+  keeps the earlier rule: only a target on the agent's own machine.
+
 ## 3.19.0 — 2026-12-25
 
 ### Upgrading from 3.18.0
