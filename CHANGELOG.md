@@ -7,7 +7,7 @@ previous release.
 ### Upgrading from 3.21.0
 
 - The metadata schema changes to 76. Let every run and export finish, or cancel them, before you upgrade.
-- **Member** is now **Editor**, with everything Member had. An Editor can now also delete a run, which only an Admin could.
+- **Member** is now **Editor**, with everything Member had.
 - **Default role for new users** is gone. If it was Viewer, everyone who has signed in so far, but the Owner and Admins, becomes Viewer of
   every organisation there is, so nobody sees less. People who sign in later, and organisations made later, start
   without access.

@@ -5,9 +5,6 @@ import type { RetentionMetadata } from '../../../../ports/retention.js';
 import { requireRule, sameScope } from '../../../../domain/namespaces/index.js';
 import { retentionPreview, retentionTraversal } from '../../../../application/retention/index.js';
 import { registerApiOperation } from '../api-route.js';
-import { ApiFault } from '../api-errors.js';
-import { allows, roleIn } from '../../../../domain/access/index.js';
-import type { Principal } from '../../../../domain/access/index.js';
 interface Options {
   readonly driverState?: () => RetentionDriverState;
   readonly store: RetentionMetadata;
@@ -18,23 +15,6 @@ interface Options {
 function scope(params: { organizationId: string; workspaceId: string }): WorkspaceScope {
   return { kind: 'workspace', organizationId: params.organizationId, workspaceId: params.workspaceId };
 }
-/**
- * Decision 100: an Editor deletes one run, so the batch made for that is theirs to see, apply and discard. A batch of
- * the retention policy is for the organisation's Admins.
- */
-async function requireBatch(
-  store: RetentionMetadata,
-  principal: Principal | undefined,
-  at: { scope: WorkspaceScope; id: string },
-): Promise<void> {
-  if (!principal || allows(roleIn(principal, at.scope.workspaceId), 'admin')) return;
-  const { kind } = await store.getPreview(at);
-  if (kind !== 'manual') throw new ApiFault('forbidden');
-}
-const batchAt = (params: { organizationId: string; workspaceId: string; snapshotId: string }) => ({
-  scope: scope(params),
-  id: params.snapshotId.toLowerCase(),
-});
 /** Authenticated metadata-only maintenance; native originals stay owned by the driver. */
 export function registerRetentionRoutes(server: FastifyInstance, options: Options): void {
   if (typeof options.authorize !== 'function') throw new Error('Retention authorization guard required');
@@ -61,9 +41,8 @@ export function registerRetentionRoutes(server: FastifyInstance, options: Option
     registerApiOperation(
       scoped,
       'applyWorkspaceRetention',
-      async ({ params, body, principal }) => {
+      async ({ params, body }) => {
         requireRule(body.scope.kind === 'workspace' && sameScope(scope(params), body.scope), 'not_found');
-        await requireBatch(store, principal, { scope: scope(params), id: body.snapshotId.toLowerCase() });
         return store.apply({
           id: dependencies.newId(),
           appliedAt: dependencies.now(),
@@ -90,27 +69,27 @@ export function registerRetentionRoutes(server: FastifyInstance, options: Option
       },
       { bodyLimit: 4096 },
     );
-    registerApiOperation(scoped, 'getWorkspaceRetentionPreview', async ({ params, principal }) => {
-      await requireBatch(store, principal, batchAt(params));
-      return retentionPreview(await store.getPreview(batchAt(params)));
-    });
+    registerApiOperation(scoped, 'getWorkspaceRetentionPreview', async ({ params }) =>
+      retentionPreview(await store.getPreview({ scope: scope(params), id: params.snapshotId.toLowerCase() })),
+    );
     registerApiOperation(scoped, 'listWorkspaceRetention', async ({ params }) => {
       const value = await store.list(scope(params));
       return { ...value, items: value.items.map((item) => ({ ...item })) };
     });
-    registerApiOperation(scoped, 'getWorkspaceRetentionStatus', async ({ params, principal }) => {
-      await requireBatch(store, principal, batchAt(params));
-      const value = await store.get(batchAt(params), Date.parse(dependencies.now()));
+    registerApiOperation(scoped, 'getWorkspaceRetentionStatus', async ({ params }) => {
+      const value = await store.get(
+        { scope: scope(params), id: params.snapshotId.toLowerCase() },
+        Date.parse(dependencies.now()),
+      );
       return {
         ...value,
         items: value.items.map((item) => ({ ...item })),
         driverState: cleanupDriverState(dependencies.driverState),
       };
     });
-    registerApiOperation(scoped, 'discardWorkspaceRetention', async ({ params, principal }) => {
-      await requireBatch(store, principal, batchAt(params));
-      return store.discard(batchAt(params), Date.parse(dependencies.now()));
-    });
+    registerApiOperation(scoped, 'discardWorkspaceRetention', async ({ params }) =>
+      store.discard({ scope: scope(params), id: params.snapshotId.toLowerCase() }, Date.parse(dependencies.now())),
+    );
   });
 }
 

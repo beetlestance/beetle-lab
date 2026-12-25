@@ -65,12 +65,11 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   previewInstallationRetention: 'admin',
   previewOrganizationRetention: 'org:admin',
   previewWorkspaceRetention: 'ws:admin',
-  // The four that name a batch: the handler asks for the organisation's Admin unless it is the deletion of one run.
-  applyWorkspaceRetention: 'ws:write',
+  applyWorkspaceRetention: 'ws:admin',
   listWorkspaceRetention: 'ws:admin',
-  getWorkspaceRetentionStatus: 'ws:write',
-  discardWorkspaceRetention: 'ws:write',
-  getWorkspaceRetentionPreview: 'ws:write',
+  getWorkspaceRetentionStatus: 'ws:admin',
+  discardWorkspaceRetention: 'ws:admin',
+  getWorkspaceRetentionPreview: 'ws:admin',
   getWorkspaceRetirementPreview: 'ws:admin',
   // Session
   openLocalBrowserSession: 'exchange',
@@ -130,6 +129,7 @@ const operationNeeds: Readonly<Record<string, Need>> = {
   unpinRun: 'ws:write',
   // It frees what a lost run held on a shared agent.
   clearRunSetAside: 'admin',
+  // Only the preview: applying it, which deletes the run, is `applyWorkspaceRetention`.
   previewRunDeletion: 'ws:write',
   getRunQueue: 'ws:read',
   listRunEvents: 'ws:read',

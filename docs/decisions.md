@@ -918,7 +918,7 @@ workspace" was the only wider choice, and whoever should run one organisation ha
 
 - Four roles, each with what the one before it may do. **Viewer** reads. **Executor** starts, cancels, retries and
   exports runs, and connects a personal agent. **Editor** changes suites, inputs, folders, notes and pins, and deletes a
-  run or a suite. **Admin** manages one organisation: its members, workspaces, environments, secrets, workspace values,
+  suite, as Member did. **Admin** deletes runs and manages one organisation: its members, workspaces, environments, secrets, workspace values,
   required agent labels, personal agents, settings, retention and overview, and its admins-only environments.
 - A role is held on an organisation, where it reaches every workspace, later ones too, or on one workspace. A workspace
   gives at most Editor. Where both apply the higher counts, so a workspace adds to the organisation's role and never

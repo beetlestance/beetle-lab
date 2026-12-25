@@ -98,8 +98,8 @@ Signing in gives no access. Until someone gives them a role, a new person sees n
 | -------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
 | Viewer   | Organisation or workspace | Read suites, inputs, runs and results                                                            |
 | Executor | Organisation or workspace | Viewer, and start, cancel, repeat and export runs, and connect a personal agent                  |
-| Editor   | Organisation or workspace | Executor, and change suites, inputs, folders, notes and pins, and delete runs                    |
-| Admin    | Organisation              | Editor, and manage its members, workspaces, environments, secrets, settings and retention        |
+| Editor   | Organisation or workspace | Executor, and change suites, inputs, folders, notes and pins                                     |
+| Admin    | Organisation              | Editor, and delete runs and manage its members, workspaces, environments, secrets and settings   |
 | Admin    | Installation              | Everything in every organisation, and users, service accounts, shared agents, upgrades and audit |
 | Owner    | Installation              | The same, and the only one who can transfer ownership. There is exactly one                      |
 
