@@ -2,6 +2,7 @@ import { bodyFor } from './request-body.js';
 import { validate } from '@beetle/contracts';
 import type { ClientResult, ProtocolName, ProtocolTypes, RunnerTransport } from '@beetle/contracts';
 import type { RunnerAttemptIdentity } from '../../../ports/runner.js';
+import type { KeptConnection } from './kept.js';
 import type { CallCredits } from './lifetime.js';
 import { matchesReply, scopeHeaders } from './identity.js';
 import { nativeCall } from './native.js';
@@ -14,7 +15,12 @@ export interface Connection {
   readonly installationId: string;
   readonly credits: CallCredits;
   readonly io: NativeIo;
+  /** Remote agents only. */
+  readonly kept?: KeptConnection | undefined;
 }
+
+/** The reads repeated for as long as an agent is connected, and while one of its attempts runs. */
+const POLLED: ReadonlySet<ProtocolName> = new Set(['Capabilities', 'AttemptSnapshot']);
 
 function expectedStatus(status: number, successStatus: number): boolean {
   return status === successStatus || (status >= 400 && status <= 599);
@@ -74,6 +80,8 @@ export function createTransport(connection: Connection, identity?: RunnerAttempt
               body: body.value,
               signal: original.signal,
               responseBytes: 1_048_576,
+              // The connection itself is only given to a GET (native.ts).
+              ...(POLLED.has(call.response) ? { kept: connection.kept } : {}),
             },
             connection.io,
           );

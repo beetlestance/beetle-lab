@@ -109,7 +109,7 @@ export async function openAgentRuntime(
   const outputMetadata = captureOutputMetadata(metadata);
   const deliveryMetadata = captureDeliveryMetadata(metadata);
   const freeSpaceReserveBytes = configuration.freeSpaceReserveBytes;
-  const local = createRunnerGateway(options.connection, undefined, options.secrets);
+  const local = createRunnerGateway(options.connection, options.secrets);
   // Decision 078: everything about a run goes to the agent whose journal holds it.
   const gateway = remote ? routedGateway(local, remote) : local;
   if (typeof gateway.output !== 'function' || typeof gateway.attempt !== 'function')

@@ -77,7 +77,10 @@ reasons and no exception text, configuration or URL. Only a schema-valid scoped
 | Responses                              | Encoded and validated; history ≤ 2 MiB / 65536 nodes | ≤ 1 MiB normally, history ≤ 2 MiB; ≤ 4096 fragments |
 
 Saturation is a typed failure without a queue (429 on the agent). Neither side retries, follows
-redirects, uses proxies, keep-alive or decompression. The client resolves DNS once (≤ 8
+redirects, uses proxies or decompression. Each request has its own connection and ends it, except that the backend reads
+a remote agent's capabilities and attempt snapshots over one keep-alive connection
+([decision 103](../../decisions.md#103-a-remote-agent-is-polled-over-one-connection)): a read that fails with nothing
+received on a reused connection is sent once more, a mutation never. The client resolves DNS once (≤ 8
 addresses), uses one, and never falls back to another address for a mutation. Aborting or a
 deadline never releases credit before the original socket closes; a complete valid reply
 received before abort stays a positive result after full validation. An Offer slot is taken

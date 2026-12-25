@@ -3,7 +3,7 @@ import type { Capabilities, ClientResult } from '@beetle/contracts';
 import { AgentTunnel } from '../../adapters/inbound/agent-link/index.js';
 import type { TunnelFacts } from '../../adapters/inbound/agent-link/index.js';
 import { openCapacitySource } from '../../adapters/outbound/capacity/index.js';
-import { createRunnerGateway } from '../../adapters/outbound/runner/index.js';
+import { createRemoteGateway } from '../../adapters/outbound/runner/index.js';
 import type { AgentGateway } from '../../adapters/outbound/runner/index.js';
 import type { Metadata } from '../../adapters/outbound/sqlite/index.js';
 import { AgentStatusBoard } from '../../application/installation-status/index.js';
@@ -109,7 +109,7 @@ export class RemoteAgent {
     return { ...this.options.connection, origin: this.tunnel.origin() };
   }
   private newGateway(): AgentGateway {
-    return createRunnerGateway(
+    return createRemoteGateway(
       { configuration: this.configuration(), token: this.credential },
       this.options.inputs,
       this.options.secrets,

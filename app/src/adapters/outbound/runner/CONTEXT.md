@@ -8,7 +8,11 @@ Generated runner methods, shared bounded encoding, and shipped validators own DT
 Two Offer and eight ordinary original calls share credits across every facade.
 The output facade uses a maximum-two source subset of those same eight ordinary
 credits, acquired before request capture and retained through original native close.
-No queue, retries, redirect, address fallback, proxy, keepalive or transport encoding.
+No queue, redirect, address fallback, proxy or transport encoding.
+`kept.ts`, remote agents only (decision 103, `createRemoteGateway`): capability and attempt-snapshot reads share one
+keep-alive connection, one at a time; busy means an ordinary own connection. `native.ts` gives it to a bodyless GET
+only, retries such a read once when a reused connection failed with nothing received, and drops the connection after
+any other failure. Everything else is one connection per request, never retried.
 `source-bundle.ts` is the one reply that is not JSON: a bounded gzip body (<=4259840 bytes),
 read into one fixed buffer as it arrives and decompressed only as the caller takes it. It holds a source credit for
 at most 30 s. A cut body ends the stream early; a 404 `invalid_protocol` means an older agent.

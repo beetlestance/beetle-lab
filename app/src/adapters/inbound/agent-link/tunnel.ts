@@ -10,6 +10,8 @@ const PARKED_LIMIT = 8;
 const WAITING_LIMIT = 16;
 /** How long a request waits for the agent to park its next connection. */
 const WAIT_MS = 2000;
+/** Ages a parked connection out up to this much early, so that those parked together do not all go at once. */
+const PARKED_SPREAD_MS = 15_000;
 
 export class AgentTunnel {
   private readonly parked: { socket: Socket; timer: NodeJS.Timeout; ended: () => void }[] = [];
@@ -78,7 +80,14 @@ export class AgentTunnel {
     }
     const entry = {
       socket,
-      timer: setTimeout(() => socket.destroy(), PARKED_BACKEND_MS),
+      timer: setTimeout(
+        () => {
+          // Aged out, not lost: the agent stays online while its next one arrives.
+          this.parkedAt = performance.now();
+          socket.destroy();
+        },
+        PARKED_BACKEND_MS - PARKED_SPREAD_MS * Math.random(),
+      ),
       ended: () => void socket.destroy(),
     };
     this.parked.push(entry);

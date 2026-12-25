@@ -1,8 +1,10 @@
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:http';
+import type { Agent } from 'node:http';
 import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
 import { isIP } from 'node:net';
 import type { Socket } from 'node:net';
+import type { KeptConnection } from './kept.js';
 import { receiveBytes, receiveJson } from './response.js';
 import type { ByteSink } from './response.js';
 import { endSpan, startAgentCallSpan } from '@beetle/contracts/otel-export';
@@ -31,11 +33,13 @@ export interface NativeInput {
   readonly responseBytes: number;
   /** Takes a 200 `application/octet-stream` reply as it arrives; any other reply stays JSON. */
   readonly sink?: ByteSink;
+  /** A remote agent's polling connection; only a GET ever uses it. */
+  readonly kept?: KeptConnection | undefined;
 }
 export type NativeResult =
   { ok: true; status: number; value: unknown; liveFreshForMs?: string } | { ok: false; kind: 'transport' | 'response' };
 
-function pinnedOptions(input: NativeInput, address: Address): RequestOptions {
+function pinnedOptions(input: NativeInput, address: Address, agent: Agent | undefined): RequestOptions {
   return {
     protocol: 'http:',
     hostname: address.address,
@@ -43,13 +47,13 @@ function pinnedOptions(input: NativeInput, address: Address): RequestOptions {
     port: input.origin.port || 80,
     path: input.path,
     method: input.method,
-    agent: false,
+    agent: agent ?? false,
     maxHeaderSize: 16_384,
     insecureHTTPParser: false,
     headers: {
       ...input.headers,
       host: input.origin.host,
-      connection: 'close',
+      connection: agent ? 'keep-alive' : 'close',
       'content-type': input.body instanceof Uint8Array ? 'application/octet-stream' : 'application/json',
       'accept-encoding': 'identity',
       ...(input.body === undefined ? {} : { 'content-length': Buffer.byteLength(input.body).toString() }),
@@ -58,9 +62,9 @@ function pinnedOptions(input: NativeInput, address: Address): RequestOptions {
 }
 
 /**
- * No address fallback: even a lost reply to a mutation is never retried. While trace export is on
- * (decision 054) the call is one client span named by its route template, and its `traceparent`
- * header lets the agent's span join the trace; with export off nothing is added.
+ * No address fallback: even a lost reply to a mutation is never retried, and a mutation never shares a connection.
+ * While trace export is on (decision 054) the call is one client span named by its route template, and its
+ * `traceparent` header lets the agent's span join the trace; with export off nothing is added.
  */
 export async function nativeCall(input: NativeInput, io: NativeIo): Promise<NativeResult> {
   const span = startAgentCallSpan(input.method, input.path);
@@ -86,7 +90,26 @@ async function untracedCall(input: NativeInput, io: NativeIo): Promise<NativeRes
   if (!addresses.every((value) => isIP(value.address) === value.family && [4, 6].includes(value.family))) {
     return { ok: false, kind: 'transport' };
   }
-  return ownSocket(input, io, addresses[0]!);
+  return send(input, io, addresses[0]!);
+}
+
+/**
+ * A GET with a polling connection goes over it when it is free. A peer may have closed an idle connection just as
+ * the request left; then, with nothing received and the deadline not passed, the read goes once more on a new one.
+ */
+async function send(input: NativeInput, io: NativeIo, address: Address): Promise<NativeResult> {
+  const lease = input.method === 'GET' && input.body === undefined ? input.kept?.take() : undefined;
+  if (!lease) return (await ownSocket(input, io, address, undefined)).result;
+  let failed = true;
+  try {
+    let done = await ownSocket(input, io, address, lease.agent);
+    const lost = !done.result.ok && done.result.kind === 'transport';
+    if (lost && done.reused && !input.signal.aborted) done = await ownSocket(input, io, address, lease.agent);
+    failed = !done.result.ok;
+    return done.result;
+  } finally {
+    lease.release(failed);
+  }
 }
 
 interface SocketOwner {
@@ -99,13 +122,19 @@ interface SocketOwner {
   result: NativeResult;
 }
 
-function ownSocket(input: NativeInput, io: NativeIo, address: Address): Promise<NativeResult> {
+interface Settled {
+  result: NativeResult;
+  /** The request left on a connection that had already carried one. */
+  reused: boolean;
+}
+
+function ownSocket(input: NativeInput, io: NativeIo, address: Address, agent: Agent | undefined): Promise<Settled> {
   return new Promise((resolve) => {
     let req: ClientRequest;
     try {
-      req = io.request(pinnedOptions(input, address));
+      req = io.request(pinnedOptions(input, address, agent));
     } catch {
-      resolve({ ok: false, kind: 'transport' });
+      resolve({ result: { ok: false, kind: 'transport' }, reused: false });
       return;
     }
     const owner: SocketOwner = {
@@ -117,10 +146,17 @@ function ownSocket(input: NativeInput, io: NativeIo, address: Address): Promise<
       responseClosed: true,
       result: { ok: false, kind: 'transport' },
     };
+    const socketClosed = () => {
+      owner.socketClosed = true;
+      finish();
+    };
     const finish = () => {
-      if (!owner.requestClosed || !owner.socketClosed || !owner.responseClosed) return;
+      // A kept connection stays open behind a complete reply; after anything else the socket must be gone.
+      const socketDone = owner.socketClosed || (agent !== undefined && owner.result.ok);
+      if (!owner.requestClosed || !socketDone || !owner.responseClosed) return;
       input.signal.removeEventListener('abort', stop);
-      resolve(owner.result);
+      owner.socket?.off('close', socketClosed);
+      resolve({ result: owner.result, reused: req.reusedSocket });
     };
     const stop = () => {
       owner.response?.destroy();
@@ -134,13 +170,12 @@ function ownSocket(input: NativeInput, io: NativeIo, address: Address): Promise<
     req.once('socket', (socket) => {
       owner.socket = socket;
       owner.socketClosed = socket.closed;
-      socket.once('close', () => {
-        owner.socketClosed = true;
-        finish();
-      });
+      socket.once('close', socketClosed);
       if (input.signal.aborted) stop();
     });
-    req.once('response', (response) => ownResponse(owner, response, { finish, fail, stop }, input));
+    // A complete reply ends the connection it came on, unless that is the kept one.
+    const done = agent === undefined ? stop : () => undefined;
+    req.once('response', (response) => ownResponse(owner, response, { finish, fail, done }, input));
     req.once('close', () => {
       owner.requestClosed = true;
       finish();
@@ -162,7 +197,7 @@ function ownSocket(input: NativeInput, io: NativeIo, address: Address): Promise<
 function ownResponse(
   owner: SocketOwner,
   response: IncomingMessage,
-  callbacks: { finish(): void; fail(): void; stop(): void },
+  callbacks: { finish(): void; fail(): void; done(): void },
   input: NativeInput,
 ): void {
   owner.response = response;
@@ -182,7 +217,7 @@ function ownResponse(
       value,
       ...(typeof freshForMs === 'string' ? { liveFreshForMs: freshForMs } : {}),
     };
-    callbacks.stop();
+    callbacks.done();
   };
   const octets = response.headers['content-type'] === 'application/octet-stream';
   if (input.sink && response.statusCode === 200 && octets)
