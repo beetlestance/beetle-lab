@@ -49,6 +49,8 @@ COPY LICENSE /usr/share/licenses/beetle-lab/LICENSE
 USER root
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3
 USER 101:101
+# A configuration nginx refuses fails the build, not the start.
+RUN nginx -t && rm -rf /tmp/*
 EXPOSE 8080
 HEALTHCHECK NONE
 STOPSIGNAL SIGQUIT

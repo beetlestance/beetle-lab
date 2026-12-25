@@ -38,7 +38,7 @@ not check its certificate. `http://` works too, where there is no TLS in front.
 `docker-compose.yml`, from the release you have installed:
 
 ```sh
-curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.1/compose.agents.yml
+curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.23.0/compose.agents.yml
 ```
 
 Open the port to your agent hosts and nothing else, with a firewall: anyone who can reach it can use up the room the
@@ -74,7 +74,7 @@ workspace by claiming more capacity than it has.
 2. On the new host, download `compose.agent.yml` from the same release into an empty directory:
 
    ```sh
-   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.22.1/compose.agent.yml
+   curl -fsSLO https://github.com/beetlestance/beetle-lab/releases/download/v3.23.0/compose.agent.yml
    ```
 
    Create `.env` beside it with the lines from the dialog.
