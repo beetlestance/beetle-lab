@@ -880,7 +880,9 @@ machine, which left out a shared stage and let through a `prod` environment whos
 - A suite without environments keeps the earlier rule, since nobody said what its target is.
 - The type is the stored environment's and is fixed when it is created. No request states it, and the offer does not
   carry it: the backend decides before an agent gets the run, so agents and engines are unchanged.
-- One rule in `@beetle/contracts/recordings` serves creation, retry, preview and the page. A queued run from an earlier
+- One rule, on `@beetle/contracts/recordings` and the stored addresses, serves creation, retry and preview. The preview
+  says in `snapshotRefusal` whether a snapshot may be taken, whether or not one is asked for, and the page offers it by
+  that; a suite without environments has no preview and the page asks the shared part itself. A queued run from an earlier
   version is asked again when it is claimed.
 - A snapshot is also refused from a host that a `prod` environment names, whatever the scheme or port. The addresses are
   those of the prod-address rule: the organization's, this workspace's and this suite's. On the agent's own machine only

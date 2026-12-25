@@ -46,7 +46,9 @@ message says so.
 `POST …/runs/preview` returns the address, values with levels, secret references, files, requests, peak load, agent,
 problems, `refusal` (why this caller may not start it) and `digest`. It also takes the `budget` and `recordings` of
 the start, and `sizeProblems` says why that start would be refused for its size (`sizeLimits` in
-`contracts/src/run-plan`, the start's own rule); they do not change `problems` or `digest`. `createRun` takes `environmentId` and
+`contracts/src/run-plan`, the start's own rule); only a refused heap
+snapshot is a problem of its own. `snapshotRefusal` says whether one may be taken there, asked for or not: `prod`, `prod_host`
+(the address is on a host that a prod environment names, which is not said) or null. `createRun` takes `environmentId` and
 `expectedDigest`; a protected environment requires the digest, and a changed one is a `conflict`.
 `GET …/runs/{runId}/config` returns what the run ran.
 

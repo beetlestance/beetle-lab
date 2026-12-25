@@ -54,7 +54,7 @@
     "api/v2/settings-values.schema.json": "1c21cc9d9a0659cdbef9d8b48215625f7eeefe1cc6484b523d1c0779d0e81f10",
     "api/v2/settings.schema.json": "aaf9c415020b25b04bce515956e2077bb74f15614a04c137d6211a345c1ec2f8",
     "api/v2/suite-combine.schema.json": "cc8489ad9a3720797b62586cb42920b344310b99db1129f3d4c56a4e60a3171e",
-    "api/v2/suite-environments.schema.json": "2d53550da607aba1df99fda31dec7a0129f40f74ac0ccab0db5675302d5029ac",
+    "api/v2/suite-environments.schema.json": "e35d8dc26622189533f988e7c67c03a4d7506ceb07509f0e5b5b5f73c327c650",
     "api/v2/suite-listing.schema.json": "2aba95e18b1ab3d205d5e2a7590ad0d73fa0c3c59cf111845e08b5585117199b",
     "api/v2/suite-requests.schema.json": "8401f2534f320a56bc87c6ae7e688396d24310058fc03a17a8028911584a490c",
     "api/v2/suite.schema.json": "a973b1ee20c7be249759ed471a2784a2c203f8509864b2bf3f418861c5fee895",

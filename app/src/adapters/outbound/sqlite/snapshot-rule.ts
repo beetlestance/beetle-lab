@@ -2,7 +2,7 @@
  * Decision 098: a heap snapshot holds the service's data, so a run in a prod environment never takes one. The type is
  * the stored environment's, which is fixed when it is created; no request can state it.
  */
-import type { RunEnvironment, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
+import type { RunEnvironment, RunPreview, SuiteRevision, WorkspaceScope } from '@beetle/contracts/api';
 import { snapshotRefusal } from '@beetle/contracts/recordings';
 import type { RecordingChoice } from '@beetle/contracts/recordings';
 import { problem } from '../../../domain/environments/index.js';
@@ -22,10 +22,19 @@ interface Place {
   readonly scope: WorkspaceScope;
   readonly revision: SuiteRevision;
 }
-function refusalOf(db: SqlConnection, place: Place, type: Type | null, target: unknown) {
+type Refusal = RunPreview['snapshotRefusal'];
+/** The one rule: of a start, a retry and a preview. Only a suite without environments can meet `target`. */
+export function snapshotRefusalOf(db: SqlConnection, place: Place, type: Type, target: unknown): Refusal;
+export function snapshotRefusalOf(
+  db: SqlConnection,
+  place: Place,
+  type: Type | null,
+  target: unknown,
+): Refusal | 'target';
+export function snapshotRefusalOf(db: SqlConnection, place: Place, type: Type | null, target: unknown) {
   const refusal = snapshotRefusal(type, target);
   if (refusal) return refusal;
-  return onProdHost(db, place.suites, place.scope, { revision: place.revision, target }) ? 'prod' : null;
+  return onProdHost(db, place.suites, place.scope, { revision: place.revision, target }) ? 'prod_host' : null;
 }
 
 /** Asked of every new run and every retry. Nothing is a suite without environments, whose type nobody knows. */
@@ -37,17 +46,12 @@ export function requireSnapshotAllowed(
   choice: RecordingChoice | undefined,
 ): void {
   if (choice?.heapSnapshot !== true) return;
-  const refusal = refusalOf(db, place, made?.environment.type ?? null, config.target);
-  if (refusal) throw new StorageError(refusal === 'prod' ? 'snapshot_prod' : 'snapshot_target');
+  const refusal = snapshotRefusalOf(db, place, made?.environment.type ?? null, config.target);
+  if (refusal) throw new StorageError(refusal === 'target' ? 'snapshot_target' : 'snapshot_prod');
 }
-/** The same refusal in a preview, which always names an environment. */
-export function snapshotProblems(
-  db: SqlConnection,
-  place: Place,
-  run: { readonly type: Type; readonly target: unknown },
-  choice: RecordingChoice | undefined,
-): RunProblem[] {
-  if (choice?.heapSnapshot !== true || !refusalOf(db, place, run.type, run.target)) return [];
+/** What the refusal means for a preview that asks for a snapshot. */
+export function snapshotProblems(refusal: Refusal, choice: RecordingChoice | undefined): RunProblem[] {
+  if (choice?.heapSnapshot !== true || !refusal) return [];
   const message = 'A prod environment, and a host that one names, never gives a heap snapshot';
   return [problem('config_invalid', '/recordings/heapSnapshot', message)];
 }

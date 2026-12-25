@@ -36,6 +36,8 @@ previous release.
 
 ### Fixed
 
+- **Start run** no longer offers a heap snapshot that the start would refuse because the address belongs to a prod
+  environment; it says why. `previewRun` returns `snapshotRefusal`: `prod`, `prod_host` or null.
 - A service account no longer gets a protected environment back by itself. When an environment stops being protected or
   is archived, every service account loses its permission for it, with an audit entry, and protecting it again needs a
   new tick under **Protected runs**. The upgrade removes permissions left over from environments that are unprotected or

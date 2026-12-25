@@ -20,7 +20,7 @@ import { environmentDemand } from './run-admission.js';
 import { needsStoredSecrets, secretAgentProblems } from './secret-agents.js';
 import type { Settings } from './settings.js';
 import { prodAddressProblems } from './run-prod.js';
-import { snapshotProblems } from './snapshot-rule.js';
+import { snapshotProblems, snapshotRefusalOf } from './snapshot-rule.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 
@@ -107,11 +107,12 @@ export function previewRun(
   const { environment } = resolved;
   const choice = chosenAgent(request.runOn, resolved);
   const run = { revision, target: resolved.revision.config.target, type: environment.type };
+  const noSnapshot = snapshotRefusalOf(db, { suites, scope, revision }, run.type, run.target);
   const problems = [
     ...resolved.problems,
     ...agentProblems(environment, choice),
     ...prodAddressProblems(db, suites, scope, run),
-    ...snapshotProblems(db, { suites, scope, revision }, run, request.recordings),
+    ...snapshotProblems(noSnapshot, request.recordings),
     ...previewSecretProblems(db, settings, { scope, revision, choice, resolved }),
   ];
   const refusal = protectionRefusal(db, environment);
@@ -123,6 +124,7 @@ export function previewRun(
     agent: choice.agent,
     agentFrom: choice.from,
     agentLabels: requiredLabels(db, scope, revision.suiteId, choice.agent !== null),
+    snapshotRefusal: noSnapshot,
     problems: problems.slice(0, 32),
     refusal: refusal && REFUSALS[refusal],
     // Read only from a plan that resolved, as a start does.

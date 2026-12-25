@@ -199,7 +199,8 @@ the Node.js example in <https://www.beetlestance.com/lab/docs/guides/profiles/> 
 <https://www.beetlestance.com/lab/docs/guides/go-profiles/>: off by default,
 never public, ending by themselves, nothing written to disk. A heap snapshot (`heapSnapshot`) copies the
 service's memory, passwords and user data included, and can pause it for many seconds or get it killed for lack of memory: ask for one, or add its route, only when the user asks for
-a heap snapshot by name. It works only for Node.js, in a local or stage environment and never in a prod one; a suite
+a heap snapshot by name. It works only for Node.js, in a local or stage environment and never in a prod one or from a host that a prod one names
+(`snapshotRefusal` in `previewRun`, MCP `preview_run`, is null where it is allowed); a suite
 without environments needs a target on the agent's own machine. You cannot read the file.
 
 ### Export a standalone script

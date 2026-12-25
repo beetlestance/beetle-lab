@@ -45,7 +45,7 @@ export const runTools: readonly Tool[] = [
           'Which agent: {"kind": "agent", "agentId": "..."}, {"kind": "label", "label": "..."} or {"kind": "any"}. Omitted: the suite\'s default',
         ),
         recordings: object(
-          '{"cpuProfile": boolean, "memoryProfile": boolean}: record inside the service, only for paths the revision configures and only when the user asks. See get_run_profiles. "heapSnapshot" copies the service\u2019s memory, secrets included: set it only when the user asks for a heap snapshot by name. A prod environment never gives one.',
+          '{"cpuProfile": boolean, "memoryProfile": boolean}: record inside the service, only for paths the revision configures and only when the user asks. See get_run_profiles. "heapSnapshot" copies the service\u2019s memory, secrets included: set it only when the user asks for a heap snapshot by name. A prod environment, and a host that one names, never gives one: see snapshotRefusal in preview_run.',
         ),
       },
       [...WORKSPACE_IDS, 'requestId', 'revisionId'],
