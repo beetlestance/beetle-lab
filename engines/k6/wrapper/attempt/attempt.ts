@@ -4,6 +4,7 @@ import {
   sealResult,
   resultEvidence,
   performanceReports,
+  reportArtifacts,
   archiveAccounting,
   writeNumericEvidence,
   targetReportWithSpan,
@@ -23,6 +24,7 @@ import { publishK6Result, type ResultPublication } from '../publication/index.js
 import { Artifacts, outputRoot } from '../artifact-custody/index.js';
 import { AttemptTarget, recordingBytes, recordingRun } from './target.js';
 import { executionLimits } from './reservation.js';
+import { endpointCopyArtifact } from './endpoint-copy.js';
 import { MetricArchive } from './archive/index.js';
 import type { MetricWindow } from '../../aggregation/index.js';
 import { AttemptLive, syncHistory } from './live.js';
@@ -309,9 +311,8 @@ class Attempt {
     artifacts.push(...presentArtifacts(warnings, diagnostics, target, nativeLog));
     if (summary?.ok) artifacts.push(await this.artifacts!.summary(summary.evidence));
     artifacts.push(await writeNumericEvidence(this.artifacts!, evidence, mapped.diagnostics, history, numericBytes));
-    const reportAllowance = this.reservation!.reports / 2;
-    artifacts.push(await this.artifacts!.report('performance-report', reports.text, reportAllowance));
-    artifacts.push(await this.artifacts!.report('metrics-csv', reports.csv, reportAllowance));
+    artifacts.push(...(await reportArtifacts(this.artifacts!, reports, this.reservation!)));
+    artifacts.push(...(await endpointCopyArtifact(this.artifacts!, history, this.reservation!, artifacts)));
     this.quiet.artifacts = this.artifactQuiescence();
     await this.notifications.quiesce();
     this.fence.check();

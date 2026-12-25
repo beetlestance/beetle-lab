@@ -101,6 +101,17 @@ export function performanceReports(
     throw new AttemptError(error instanceof ReportError && error.code === 'output_limit' ? 'output_limit' : 'artifact');
   }
 }
+export async function reportArtifacts(
+  artifacts: Pick<Artifacts, 'report'>,
+  reports: { readonly text: Uint8Array; readonly csv: Uint8Array },
+  reservation: OutputReservation,
+): Promise<EngineResult['artifacts']> {
+  const allowance = reservation.reports / 2;
+  return [
+    await artifacts.report('performance-report', reports.text, allowance),
+    await artifacts.report('metrics-csv', reports.csv, allowance),
+  ];
+}
 export function archiveAccounting(
   archive: MetricArchive | undefined,
   historyAtCollect: number,

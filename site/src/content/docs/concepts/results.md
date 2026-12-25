@@ -89,11 +89,11 @@ During a run the chart shows the windows the page received, about one in two; th
 table counts every request. After the run the chart is rebuilt from the run's
 metric archive, up to 900 points per line. A run whose archive is not kept shows
 the whole-run table without the chart, and says so. A long, busy run can fill its
-chart history before it ends. The chart then marks where the recording stops, its
-table counts only the recorded part, and a second table below covers the whole
-run. A run on a remote agent from
-an earlier release follows only the first six requests live until the agent is
-updated.
+chart history before it ends. The endpoint chart and table still cover the whole
+run, from a small copy kept with the result; the other charts end where the
+recording stops, and say so, as the endpoint chart of an older run does. A run on
+a remote agent from an earlier release follows only the first six requests live
+until the agent is updated.
 
 ## Warnings
 

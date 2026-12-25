@@ -6,6 +6,13 @@ import type { K6MetricShape } from '../k6-metrics/index.js';
 import type { K6LiveApproval, K6LiveAssignment } from './types.js';
 import { ENDPOINT_MAXIMUM } from '../api/endpoint-rows.js';
 export { EndpointTally } from './endpoints.js';
+export {
+  ENDPOINT_COPY,
+  ENDPOINT_RECORDING_BYTES,
+  EndpointRecorder,
+  endpointRecordingText,
+} from './endpoint-recording.js';
+export type { EndpointRecording } from './endpoint-recording.js';
 export type { K6LiveApproval, K6LiveAssignment } from './types.js';
 /** Trusted image metadata only; never a suite/Offer option. */
 export const K6_LIVE_METRIC_IMAGE_ENV = 'BEETLE_K6_LIVE_METRICS_V2';

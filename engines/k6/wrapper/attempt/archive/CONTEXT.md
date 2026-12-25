@@ -24,3 +24,5 @@ agent/backend history reads validate this prefix through the retained native rea
 sealed readers, lifecycle spool and ACK/result authority remain unchanged.
 Contract: docs/system/contracts/results.md. Focused checks:
 vitest run engines/k6/test/metric-archive engines/k6/test/attempt.
+EndpointCopy (endpoints.ts) adds up every endpoint over all windows, also those a full history leaves out;
+its recording is evidence only beside a full history, and is written last (../endpoint-copy.ts) from unused small-file reservations.

@@ -839,3 +839,25 @@ Amends 095 (25 December 2026). Combining copies leaves the old ones, and only a 
 
 Not chosen: archiving a suite, deleting its runs with it, and removing its exports. Exports have no removal yet, so a
 suite that was exported cannot be deleted.
+
+## 097. The endpoint chart of a cut history is kept with the result
+
+Amends 091 and 092 (25 December 2026). The chart of every endpoint is rebuilt from the per-second history, so a run
+that filled its history lost the end of this chart too, although its figures are a small part of what was cut.
+
+- The engine adds up every endpoint second by second beside the history. Only when the history was cut does it write the
+  result, one gzipped file of kind `endpoint-chart`: at most 900 windows spread over the whole run, and totals over all of
+  them. It is the reply the chart worker builds from a complete history, so both read alike.
+- The file goes into what the summary, numeric, report and log files left of their own reservations. No run gets less
+  history for it and no output limit changes. If little is left it has fewer windows, and if nothing useful fits there is
+  no copy and the chart ends with the history, as before.
+- A complete history has no copy: nothing changes for such a run.
+- The backend reads the copy itself. The engine wrote it, unlike a profile, which comes from the target.
+- `getRunEndpointChart` marks such a reply `coversWholeRun`. The other charts and comparisons still end where the history
+  does.
+- No metadata schema change. An older backend stores the file as one more artifact and draws the recorded part; a newer
+  one does the same for a result without the file.
+
+Not chosen: a share of its own, which would cut the history of runs that fit today; keeping every window, about 3.7 MB
+for 35 minutes of 64 endpoints, of which a page draws 900; and a copy for a stopped run that sealed no result, whose
+chart is rebuilt from the files the agent holds.

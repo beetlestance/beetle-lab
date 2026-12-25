@@ -37,7 +37,7 @@
     "api/v2/retention.schema.json": "c87ee28dbf6af3218dbca12c07bc151de906624bea8072c36ea5e7702dde4b90",
     "api/v2/revision-script.schema.json": "f76055b896a32c85414f6397f89c323cd9a4db10f01903e60cc7f714e797405f",
     "api/v2/run-artifacts.schema.json": "4fb582f4aafc0522f2d7f82fefda0fdf0ab1560acd458bf172b8a0eef26523df",
-    "api/v2/run-chart-history.schema.json": "9a50c17e133896a51d0ac1902eb05aa66102d11242b45a4c03cacdcb53adbc3b",
+    "api/v2/run-chart-history.schema.json": "c20e3e20f0538d686d6651e14c2253e4677f77896c9169abbd7b1096b32854a5",
     "api/v2/run-comparison.schema.json": "dc8d557affbc357dd35cb03fb78b32687dadbb5f06dd8c41fce70e5c69672852",
     "api/v2/run-event-stream.schema.json": "4f460ad19920e155ac3571e69b6c360696996efa8b588a8aec79e447d6eab8ce",
     "api/v2/run-events.schema.json": "1e9f5d24aaac78ff7909396ef2d056c3c963891d7874e4cee45052c545b21dbf",

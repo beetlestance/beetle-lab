@@ -38,7 +38,7 @@ export function useResultEndpoints(
   const durationMs = overview?.testDurationMs ?? null;
   const coverage = recordedCoverage(reads, overview);
   // The chart waits for these two: drawn without them, a cut history would read as the whole run.
-  const unsettled = !coverage && (reads.overview.isPending || reads.chartHistory.isPending);
+  const unsettled = !coverage && !chart?.coversWholeRun && (reads.overview.isPending || reads.chartHistory.isPending);
   return useMemo(() => {
     if (chart) return unsettled ? null : recordedEndpoints(chart, durationMs, coverage);
     return recovered ? historyEndpoints(mergeHistory(emptyHistory(null), recovered, plan, null)) : null;

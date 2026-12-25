@@ -3,6 +3,7 @@ import { captureK6Warnings } from '@beetle/contracts/k6-warnings';
 import { K6_NATIVE_LOG_BYTES, K6_NATIVE_LOG_FILE, K6_NATIVE_LOG_KIND } from '@beetle/contracts/k6-native-log';
 import { captureTargetRuntimeReport } from '@beetle/contracts/target-runtime';
 import { recordingFile, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import { ENDPOINT_COPY } from '@beetle/contracts/k6-live';
 import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
@@ -246,6 +247,13 @@ export class Artifacts {
     if (content.length < 1 || content.length > maximumBytes) throw new AttemptError('output_limit');
     const bytes = Buffer.from(content);
     return this.custody(file, bytes.length, hash(bytes), bytes, kind);
+  }
+  /** The gzipped endpoint chart kept beside a cut history (decision 097). */
+  async endpointChart(content: Uint8Array, allowance: number): Promise<Artifact> {
+    this.options.fence.check();
+    if (content.length < 1 || content.length > allowance) throw new AttemptError('output_limit');
+    const bytes = Buffer.from(content);
+    return this.custody(ENDPOINT_COPY.file, bytes.length, hash(bytes), bytes, ENDPOINT_COPY.kind);
   }
   async recordings(report: RecordingsReport): Promise<Artifact> {
     const { file, kind, maximumBytes } = RECORDINGS_REPORT;

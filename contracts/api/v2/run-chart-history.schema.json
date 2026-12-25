@@ -36,7 +36,7 @@
     },
     "RunEndpointChart": {
       "type": "object",
-      "description": "Every endpoint over a recorded run, rebuilt from its metric archive. `samples` and `totals` are present when `state` is `ready`; their rows are those of `LiveEndpointPart`. At most 900 windows are listed, and `totals` covers all `windows`. `pending`: ask again.",
+      "description": "Every endpoint over a recorded run, rebuilt from its metric archive, or from the copy the engine keeps when that archive ends early. `samples` and `totals` are present when `state` is `ready`; their rows are those of `LiveEndpointPart`. At most 900 windows are listed, and `totals` covers all `windows`. `pending`: ask again. `coversWholeRun` is there, and true, only for such a copy: the metric archive ends before the chart does.",
       "properties": {
         "id": {
           "$ref": "https://beetle-lab.dev/contracts/api/v2/common#/$defs/Uuid"
@@ -72,7 +72,8 @@
         "totals": {
           "type": "string",
           "maxLength": 8192
-        }
+        },
+        "coversWholeRun": { "const": true }
       },
       "required": [
         "id",

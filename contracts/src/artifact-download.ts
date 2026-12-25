@@ -3,11 +3,12 @@ import type { Artifact } from './generated/types.js';
 /** Fixed safe media/extension policy. Engine filenames never become attachment paths. */
 export function artifactDownload(artifact: Pick<Artifact, 'artifactId' | 'kind'>) {
   if (!validatePrimitive('uuid', artifact.artifactId).ok) throw new Error('Invalid artifact ID');
-  const format = profileFormat(artifact.kind) ?? artifactFormat(artifact.kind);
+  const format = ownFormat(artifact.kind) ?? artifactFormat(artifact.kind);
   return { ...format, filename: `artifact-${artifact.artifactId.toLowerCase()}.${format.extension}` };
 }
-/** Each runtime's own extensions, so a downloaded profile opens in its own tools. */
-function profileFormat(kind: string) {
+/** Compressed files, and each runtime's own extensions, so a downloaded profile opens in its own tools. */
+function ownFormat(kind: string) {
+  if (kind === 'endpoint-chart') return { contentType: 'application/gzip', extension: 'json.gz' };
   // A compressed file: developer tools open it once it is unzipped.
   if (kind === 'heap-snapshot') return { contentType: 'application/gzip', extension: 'heapsnapshot.gz' };
   // Go's pprof files are already gzipped; `go tool pprof` reads them as they are.

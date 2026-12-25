@@ -2,6 +2,14 @@ Beetle Lab follows [semantic versioning](https://semver.org/). Each release on G
 carries its section of this file, followed by the pull requests merged since the
 previous release.
 
+## Unreleased
+
+### Fixed
+
+- The endpoint chart and table cover the whole run also when its per-second history was cut because its space was full.
+  The engine keeps a small copy of them with such a result. Runs made before this version, and runs on an older agent,
+  still show the recorded part and say where it ends.
+
 ## 3.19.0 — 2026-12-25
 
 ### Upgrading from 3.18.0

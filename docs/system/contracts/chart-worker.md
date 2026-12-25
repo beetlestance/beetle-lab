@@ -54,6 +54,11 @@ text would not fit, with totals over all of them. A recording of more than 3600 
 the last 4 answers in memory, by content; nothing is stored. The reply's `state` is `ready`, `pending` (ask again),
 `not_recorded`, `limit`, `malformed` or `unavailable`.
 
+A run whose per-second history was cut has an `endpoint-chart` artifact instead
+([decision 097](../../decisions.md#097-the-endpoint-chart-of-a-cut-history-is-kept-with-the-result)): the same recording
+over the whole run, made by the engine and gzipped. The backend reads it itself, at most 1.9 MB unpacked, and answers
+with `coversWholeRun`. The worker is not asked.
+
 ## Reasons
 
 A failed job carries exactly one of `timeout`, `limit`, `malformed`, `queue_full`, `missing`, `interrupted`.
