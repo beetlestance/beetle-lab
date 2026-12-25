@@ -26,6 +26,8 @@ targetIntervalMs comes only from source.targetSampling (validated config), else 
 EndpointTally (endpoints.ts) turns complete metric windows into the endpoint part:
 each window's rows and running totals from merged distributions. The engine's
 publisher and the chart worker share it.
+EndpointRecorder and endpointRecordingText (endpoint-recording.ts) make the whole-run recording of decision 097:
+the engine keeps it beside a cut history, and the chart worker builds the same text from a complete one.
 
 The internal k6 history checkpoint stores a complete metric prefix with an
 optional approved target prefix. It uses two fixed names, canonical JSON and a

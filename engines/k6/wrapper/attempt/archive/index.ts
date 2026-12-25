@@ -19,6 +19,8 @@ import { MetricFiles, names } from './files.js';
 import type { Lane } from './files.js';
 import type { ArchivePrefix } from './prefix.js';
 import { P95Preview } from './p95-preview.js';
+import { EndpointCopy } from './endpoints.js';
+import type { EndpointRecording } from '@beetle/contracts/k6-live';
 import type { RunHistorySummary } from '@beetle/contracts/api';
 export type { ArchivePrefix } from './prefix.js';
 
@@ -42,6 +44,8 @@ export interface ArchiveEvidence {
   readonly bytes: number;
   /** Present only when the history filled its space: the seconds from its start that it covers. */
   readonly keptMs?: number;
+  /** Beside a full history only: every endpoint over the whole run (decision 097). */
+  readonly endpoints?: EndpointRecording | undefined;
 }
 interface Position {
   bytes: number;
@@ -74,6 +78,7 @@ export class MetricArchive {
   /** What the windows weigh before gzip; no reader decodes more (decision 093). */
   private decoded = 0;
   private readonly p95Preview = new P95Preview();
+  private readonly endpointCopy = new EndpointCopy();
   private through = -1;
   private from = -1;
   private full = false;
@@ -235,6 +240,7 @@ export class MetricArchive {
         end - start !== 1000
       )
         throw new AttemptError('artifact');
+      this.endpointCopy.add(window);
       if (this.full) return;
       if (this.count === 65536) throw new AttemptError('output_limit');
       const sequence = this.count + 1;
@@ -287,7 +293,7 @@ export class MetricArchive {
         windows: this.count,
         // A preview of part of the run would read as the whole run's shape, so a cut history has none.
         ...(this.full
-          ? { keptMs: this.count ? this.through - this.from : 0 }
+          ? { keptMs: this.count ? this.through - this.from : 0, endpoints: this.endpointCopy.recording() }
           : { httpP95Preview: this.p95Preview.finish() }),
         dataArtifactId: this.dataId,
         indexArtifactId: this.indexId,

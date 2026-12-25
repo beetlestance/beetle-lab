@@ -3,8 +3,8 @@
 import { createReadStream } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { chartSampleOrdinals, encodeEndpointRows, encodeEndpointTotals } from '@beetle/contracts/api';
-import { EndpointTally } from '@beetle/contracts/k6-live';
+import { encodeEndpointRows, encodeEndpointTotals } from '@beetle/contracts/api';
+import { endpointRecordingText, EndpointTally } from '@beetle/contracts/k6-live';
 import {
   decodeHistoryRecord,
   HistoryRecords,
@@ -18,8 +18,6 @@ import { ENDPOINT_DATA_FILE, ENDPOINT_FILE, EXIT_LIMIT, EXIT_MALFORMED } from '.
 
 /** What a recording may hold, as for the other reads of the archive. */
 const MAXIMUM_WINDOWS = 3600;
-/** The API's reply limit is 2 MiB; this leaves room for what goes around the windows. */
-const MAXIMUM_BYTES = 1_900_000;
 class TooLarge extends Error {}
 
 type Sample = EndpointRecording['samples'][number];
@@ -75,22 +73,12 @@ async function scan(path: string): Promise<{ all: Sample[]; totals: string }> {
   return { all, totals: encodeEndpointTotals(tally.totals()) };
 }
 
-/** At most 900 windows, evenly spread with both ends; fewer if their text would not fit a reply. */
-function recording({ all, totals }: { all: Sample[]; totals: string }): string {
-  let samples = chartSampleOrdinals(all.length).map((ordinal) => all[ordinal - 1]!);
-  for (;;) {
-    const value: EndpointRecording = { windows: all.length, samples, totals };
-    const text = JSON.stringify(value);
-    if (Buffer.byteLength(text) <= MAXIMUM_BYTES) return text;
-    if (samples.length < 4) throw new TooLarge();
-    samples = samples.filter((_, index) => index % 2 === 0 || index === samples.length - 1);
-  }
-}
-
 const directory = process.argv[2];
 if (!directory) process.exit(EXIT_MALFORMED);
 try {
-  const text = recording(await scan(join(directory, ENDPOINT_DATA_FILE)));
+  const { all, totals } = await scan(join(directory, ENDPOINT_DATA_FILE));
+  const text = endpointRecordingText({ windows: all.length, samples: all, totals });
+  if (text === null) throw new TooLarge();
   await writeFile(join(directory, ENDPOINT_FILE), text, { mode: 0o600 });
 } catch (error) {
   process.exitCode = error instanceof TooLarge ? EXIT_LIMIT : EXIT_MALFORMED;

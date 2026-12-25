@@ -1,17 +1,29 @@
 ---
 title: Take a heap snapshot
-description: Download what a Node.js service on the agent's own machine holds in memory after a load, and know what taking it costs.
+description: Download what a Node.js service holds in memory after a load, and know where it is allowed and what taking it costs.
 sidebar:
   order: 1.82
 ---
 
 Heap snapshots work with Node.js services only. Leave `heapSnapshotPath` out of a Go suite.
 
-A heap snapshot can hold passwords, tokens or user data. Beetle Lab takes one only from a target on
-the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is
-refused. It is taken last, after the cooldown, and pauses the service while it is written.
+A heap snapshot can hold passwords, tokens or user data, so where a run goes decides whether it may
+take one:
 
-One route, called once with no body, answers with the snapshot:
+| The run is in                | Heap snapshot                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A local or stage environment | Allowed                                                                                                                           |
+| A prod environment           | Never, whoever starts the run                                                                                                     |
+| A suite without environments | Only from a target on the agent's own machine, such as `localhost` or `host.docker.internal`; a container or host name is refused |
+
+Beetle Lab goes by the type of the [environment](/guides/environments/). Register your production addresses in
+a prod environment: Beetle Lab then refuses them, and a snapshot from their hosts, in every other one.
+
+It is taken last, after the cooldown, and pauses the service while it is written. On a shared stage,
+everyone who uses the service waits.
+
+One route, called once with no body, answers with the snapshot. Beetle Lab sends no credentials with the call, so keep
+the route off any public address and use HTTPS when the service is on another machine:
 
 ```js
 import { pipeline } from 'node:stream';

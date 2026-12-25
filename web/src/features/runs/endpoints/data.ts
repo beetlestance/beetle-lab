@@ -18,7 +18,8 @@ export function historyEndpoints(history: LiveHistory): EndpointData | null {
 
 /**
  * A finished run's chart, rebuilt from its archive. `durationMs` is the measured length of the test, and
- * `coverage` says whether the archive ends before it (decision 092); without it that is not known.
+ * `coverage` says whether the archive ends before it (decision 092); without it that is not known. A chart that covers
+ * the whole run was kept beside a cut archive (decision 097), so that end is not its own.
  */
 export function recordedEndpoints(
   chart: RunEndpointChart,
@@ -39,16 +40,20 @@ export function recordedEndpoints(
   return {
     windows,
     totals: decodeEndpointTotals(chart.totals ?? ''),
-    ...recordedSpan(chart.windows ?? null, durationMs, coverage),
+    ...(chart.coversWholeRun
+      ? { seconds: wholeSeconds(chart.windows ?? null, durationMs) }
+      : recordedSpan(chart.windows ?? null, durationMs, coverage)),
   };
 }
+
+const wholeSeconds = (windows: number | null, durationMs: number | null) => (durationMs ? durationMs / 1000 : windows);
 
 function recordedSpan(
   windows: number | null,
   durationMs: number | null,
   coverage: RunMetricCoverage | null,
 ): Pick<EndpointData, 'seconds' | 'notice' | 'cut'> {
-  const whole = durationMs ? durationMs / 1000 : windows;
+  const whole = wholeSeconds(windows, durationMs);
   if (!coverage) return { seconds: whole, notice: 'Whether this recording covers the whole run could not be read.' };
   const at = coverage.historyKeptMs;
   if (at === undefined) return { seconds: whole };

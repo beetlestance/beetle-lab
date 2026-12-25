@@ -86,6 +86,7 @@ const holds: Record<string, string> = {
   'target-runtime': 'Target runtime samples',
   'metric-windows': 'Recorded metric windows, each second gzipped',
   'metric-index': 'Metric window lookup index',
+  'endpoint-chart': 'Endpoint chart of the whole run, kept because the metric windows end early; gzipped',
   'cpu-profile': 'CPU profile (.cpuprofile)',
   'memory-profile': 'Memory held by function (.heapprofile)',
   'cpu-profile-pprof': 'CPU profile (.pb.gz)',

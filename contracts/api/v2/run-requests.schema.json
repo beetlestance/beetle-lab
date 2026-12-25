@@ -38,7 +38,7 @@
       "properties": {
         "cpuProfile": { "type": "boolean" },
         "memoryProfile": { "type": "boolean" },
-        "heapSnapshot": { "description": "Only for a target on the agent's own machine. The file holds whatever the service had in memory.", "type": "boolean" }
+        "heapSnapshot": { "description": "Never in a prod environment. A suite without environments needs a target on the agent's own machine. The file holds whatever the service had in memory.", "type": "boolean" }
       },
       "additionalProperties": false
     },

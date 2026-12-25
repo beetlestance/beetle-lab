@@ -1,3 +1,5 @@
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import type { OutputByteStore } from '../../../../ports/output-bytes.js';
 import type { RunAttemptReadKey } from '../../../../ports/run-artifacts.js';
@@ -15,6 +17,9 @@ interface Options extends Omit<RunProfilesOptions, 'read'> {
   endpoints: EndpointArchiveReader | undefined;
 }
 const READ_MS = 20_000;
+const decompress = promisify(gunzip);
+const unpack = async (content: Uint8Array, maximumBytes: number) =>
+  (await decompress(content, { maxOutputLength: maximumBytes })).toString('utf8');
 
 /** One published file, whole: a profile, its small report, or a metric archive. */
 function reader(options: Options): RunProfilesOptions['read'] {
@@ -66,7 +71,7 @@ export function registerRunProfileRoute(server: FastifyInstance, options: Option
       runProfiles({ ...options, read }, attemptKey(params)),
     );
     registerApiOperation(scoped, 'getRunEndpointChart', ({ params }) =>
-      runEndpointChart({ ...options, reader: options.endpoints, read }, attemptKey(params)),
+      runEndpointChart({ ...options, reader: options.endpoints, read, unpack }, attemptKey(params)),
     );
   });
 }

@@ -29,7 +29,7 @@ export { unchosenWrites, usableShape } from './select.js';
 export type { ConfigRequest } from './select.js';
 export { limitProblems, planLoad } from './limits.js';
 export type { PlanLoad } from './limits.js';
-export { addressKeys, machineAddress, originOf, protectedAddress } from './address.js';
+export { addressKeys, hostOfAddress, machineAddress, originOf, protectedAddress } from './address.js';
 export { combineSuites } from './combine/index.js';
 export type {
   Combination,

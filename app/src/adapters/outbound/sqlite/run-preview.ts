@@ -20,6 +20,7 @@ import { environmentDemand } from './run-admission.js';
 import { needsStoredSecrets, secretAgentProblems } from './secret-agents.js';
 import type { Settings } from './settings.js';
 import { prodAddressProblems } from './run-prod.js';
+import { snapshotProblems } from './snapshot-rule.js';
 import { normalizedScope } from './suites.js';
 import type { Suites } from './suites.js';
 
@@ -110,6 +111,7 @@ export function previewRun(
     ...resolved.problems,
     ...agentProblems(environment, choice),
     ...prodAddressProblems(db, suites, scope, run),
+    ...snapshotProblems(db, { suites, scope, revision }, run, request.recordings),
     ...previewSecretProblems(db, settings, { scope, revision, choice, resolved }),
   ];
   const refusal = protectionRefusal(db, environment);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { CreateRunRequest, SuiteRevision } from '@beetle/contracts/api';
-import { isOwnMachine, RECORDING_NAMES, RECORDINGS, recordingBytes } from '@beetle/contracts/recordings';
+import type { CreateRunRequest, RunEnvironment, SuiteRevision } from '@beetle/contracts/api';
+import { RECORDING_NAMES, RECORDINGS, recordingBytes, snapshotRefusal } from '@beetle/contracts/recordings';
 import type { RecordingChoice as Choice, RecordingName, RecordingPaths } from '@beetle/contracts/recordings';
 import { Checkbox } from '../../components/Fields.js';
 import { formatBytes } from '../run-results/format.js';
@@ -11,15 +11,29 @@ const labels: Readonly<Record<RecordingName, string>> = {
   heapSnapshot: 'Take a heap snapshot after the load',
 };
 
-/** The run's choice of recordings, limited to what the selected revision has a path for. */
-export function useRecordings(config: SuiteRevision['config'] | undefined) {
+type NoSnapshot = ReturnType<typeof snapshotRefusal> | 'unchosen';
+const NO_SNAPSHOT: Readonly<Record<NonNullable<NoSnapshot>, string>> = {
+  prod: 'No heap snapshot here: a prod environment never gives one.',
+  target:
+    'No heap snapshot here: a suite without environments gives one only from a target on the agent’s own machine, such as localhost or host.docker.internal.',
+  unchosen: 'Choose an environment first: local and stage ones may give a heap snapshot, a prod one never does.',
+};
+
+/**
+ * The run's choice of recordings, limited to what the selected revision has a path for. The type is the chosen
+ * environment's, null for a suite without environments and undefined until one is chosen.
+ */
+export function useRecordings(
+  config: SuiteRevision['config'] | undefined,
+  type: RunEnvironment['type'] | null | undefined,
+) {
   const [chosenBoxes, setChoice] = useState<Choice>({});
   const saved = config as { recordings?: RecordingPaths; target?: string } | undefined;
   const paths = saved?.recordings;
   const offered = RECORDING_NAMES.filter((name) => paths?.[RECORDINGS[name].pathKey] !== undefined);
-  // Only a service on the agent's own machine gives a snapshot; the server refuses any other.
-  const ownMachine = typeof saved?.target === 'string' && isOwnMachine(saved.target);
-  const choice: Choice = ownMachine ? chosenBoxes : { ...chosenBoxes, heapSnapshot: false };
+  // The server refuses by the same rule.
+  const noSnapshot: NoSnapshot = type === undefined ? 'unchosen' : snapshotRefusal(type, saved?.target);
+  const choice: Choice = noSnapshot ? { ...chosenBoxes, heapSnapshot: false } : chosenBoxes;
   const names = offered.filter((name) => choice[name]);
   /** As a request sends it; nothing when none is chosen. */
   const chosen: CreateRunRequest['recordings'] = names.length
@@ -29,17 +43,11 @@ export function useRecordings(config: SuiteRevision['config'] | undefined) {
     if (chosen) body.recordings = chosen;
   };
   const toggle = (name: RecordingName, checked: boolean) => setChoice({ ...chosenBoxes, [name]: checked });
-  return { offered, choice, chosen, toggle, attach, ownMachine, addedBytes: recordingBytes(paths, choice) };
+  return { offered, choice, chosen, toggle, attach, noSnapshot, addedBytes: recordingBytes(paths, choice) };
 }
 
-function SnapshotWarning({ ownMachine }: { ownMachine: boolean }) {
-  if (!ownMachine)
-    return (
-      <p>
-        No heap snapshot here: it is taken only from a target on the agent’s own machine, such as localhost or
-        host.docker.internal.
-      </p>
-    );
+function SnapshotWarning({ noSnapshot }: { noSnapshot: NoSnapshot }) {
+  if (noSnapshot) return <p>{NO_SNAPSHOT[noSnapshot]}</p>;
   return (
     <p>
       Heap snapshots work with Node.js services only. A heap snapshot can hold passwords, tokens or user data. It is
@@ -59,11 +67,11 @@ export function RecordingFields({ recordings }: { recordings: ReturnType<typeof 
           key={name}
           label={labels[name]}
           checked={recordings.choice[name] === true}
-          disabled={name === 'heapSnapshot' && !recordings.ownMachine}
+          disabled={name === 'heapSnapshot' && recordings.noSnapshot !== null}
           onChange={(event) => recordings.toggle(name, event.target.checked)}
         />
       ))}
-      {recordings.offered.includes('heapSnapshot') && <SnapshotWarning ownMachine={recordings.ownMachine} />}
+      {recordings.offered.includes('heapSnapshot') && <SnapshotWarning noSnapshot={recordings.noSnapshot} />}
       {recordings.addedBytes > 0 && (
         <p>
           Adds up to {formatBytes(recordings.addedBytes)} to this run’s output limit. Profiles name your service’s

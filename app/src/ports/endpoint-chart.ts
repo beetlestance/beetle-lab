@@ -1,11 +1,6 @@
-import type { LiveMetricHistorySample } from '@beetle/contracts/api';
+import type { EndpointRecording } from '@beetle/contracts/k6-live';
 
-/** Every endpoint of one recorded run: rows of at most 900 windows, and totals over all of them. */
-export interface EndpointRecording {
-  readonly windows: number;
-  readonly samples: readonly Omit<LiveMetricHistorySample, 'series'>[];
-  readonly totals: string;
-}
+export type { EndpointRecording } from '@beetle/contracts/k6-live';
 export type EndpointRecordingRead =
   | { readonly state: 'ready'; readonly recording: EndpointRecording }
   /** `pending`: the chart worker has not answered yet; ask again. */

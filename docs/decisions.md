@@ -551,8 +551,7 @@ each run chooses, and both are off unless chosen.
   receive no work after the upgrade until they are updated.
 
 A heap snapshot (added 23 December 2026) holds whatever the service has in memory, so it has stricter rules than the
-two profiles. It is taken only from a target that certainly is on the agent's own machine, one `POST` after the
-cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
+two profiles. Where it may be taken is in 098. It is one `POST` after the cooldown, gzipped as it arrives and dropped over 32 MiB. Lab never parses it. Downloading needs what starting a run
 needs. It goes when its run is deleted; deleting one file alone would change the output deletion ledger in both
 databases, so it was not built.
 
@@ -839,3 +838,50 @@ Amends 095 (25 December 2026). Combining copies leaves the old ones, and only a 
 
 Not chosen: archiving a suite, deleting its runs with it, and removing its exports. Exports have no removal yet, so a
 suite that was exported cannot be deleted.
+
+## 097. The endpoint chart of a cut history is kept with the result
+
+Amends 091 and 092 (25 December 2026). The chart of every endpoint is rebuilt from the per-second history, so a run
+that filled its history lost the end of this chart too, although its figures are a small part of what was cut.
+
+- The engine adds up every endpoint second by second beside the history. Only when the history was cut does it write the
+  result, one gzipped file of kind `endpoint-chart`: at most 900 windows spread over the whole run, and totals over all of
+  them. It is the reply the chart worker builds from a complete history, so both read alike.
+- The file goes into what the summary, numeric, report and log files left of their own reservations. No run gets less
+  history for it and no output limit changes. If little is left it has fewer windows, and if nothing useful fits there is
+  no copy and the chart ends with the history, as before.
+- A complete history has no copy: nothing changes for such a run.
+- The backend reads the copy itself, and checks every row. The engine wrote it, unlike a profile, which comes from the
+  target.
+- A copy that cannot be made or written is left out; it never costs a run its result.
+- `getRunEndpointChart` marks such a reply `coversWholeRun`. The other charts and comparisons still end where the history
+  does.
+- No metadata schema change. An older backend stores the file as one more artifact and draws the recorded part; a newer
+  one does the same for a result without the file.
+
+Not chosen: a share of its own, which would cut the history of runs that fit today; keeping every window, about 3.7 MB
+for 35 minutes of 64 endpoints, of which a page draws 900; and a copy for a stopped run that sealed no result, whose
+chart is rebuilt from the files the agent holds.
+
+## 098. Heap snapshots by environment type
+
+Amends 084 and 087 (25 December 2026). A snapshot was taken only from a target that certainly is on the agent's own
+machine, which left out a shared stage and let through a `prod` environment whose address is local to its agent.
+
+- A run in a `local` or `stage` environment may take a heap snapshot, wherever the target is. A `stage` that asks for
+  confirmation may too: its preview and typed name still apply.
+- A run in a `prod` environment never takes one, whoever starts it and whatever its address is.
+- A suite without environments keeps the earlier rule, since nobody said what its target is.
+- The type is the stored environment's and is fixed when it is created. No request states it, and the offer does not
+  carry it: the backend decides before an agent gets the run, so agents and engines are unchanged.
+- One rule in `@beetle/contracts/recordings` serves creation, retry, preview and the page. A queued run from an earlier
+  version is asked again when it is claimed.
+- A snapshot is also refused from a host that a `prod` environment names, whatever the scheme or port. The addresses are
+  those of the prod-address rule: the organization's, this workspace's and this suite's. On the agent's own machine only
+  the address itself counts, since many services share it.
+
+Accepted risk: a production service that no `prod` environment names in the organization, this workspace or this suite
+gives a snapshot when it is registered as `stage`. Register production first, best at the organization. Addresses are
+read when the run is created, not again while it waits.
+
+Not chosen: leaving out every protected environment, which would exclude a stage only because it asks for confirmation.

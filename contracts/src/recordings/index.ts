@@ -2,7 +2,7 @@
  * Profiles a run records from the service under test (decision 084). The suite names the paths, the
  * run chooses which to make, and each is stored as one run file with its own size limit.
  */
-export { IP_ADDRESS, isOwnMachine, mappedAddress, targetHost } from './own-machine.js';
+export { IP_ADDRESS, isOwnMachine, mappedAddress, snapshotRefusal, targetHost } from './own-machine.js';
 
 /** The recordings made during the load; they cost the service something and Lab summarizes them. */
 export const PROFILE_NAMES = ['cpuProfile', 'memoryProfile'] as const;

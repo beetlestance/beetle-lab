@@ -6,16 +6,17 @@ metrics are unsealed. Numeric semantics and API shapes live in `contracts/`.
 
 ## Sealed artefact set
 
-| Kind                                | File                                           | Ceiling                             | Present when                          |
-| ----------------------------------- | ---------------------------------------------- | ----------------------------------- | ------------------------------------- |
-| summary                             | `beetle-evidence.json`                         | 1 MiB                               | native summary was produced           |
-| `numeric-final`                     | `numeric-final.json`                           | 1 MiB less warnings and diagnostics | always on a sealed performance result |
-| `metric-windows` + `metric-index`   | `metric-windows.ndjson`, `metric-index.ndjson` | combined ≤ the history share below  | history retained                      |
-| `k6-warnings`                       | `k6-warnings.json`                             | 4096 B                              | native stderr was observed            |
-| `k6-diagnostics`                    | `k6-diagnostics.json`                          | 32 KiB                              | native diagnostics were observed      |
-| `k6-native-log`                     | `k6-native-log.txt`                            | 64 KiB, marker included             | native stderr was observed            |
-| `performance-report`, `metrics-csv` | `performance-report.txt`, `metrics.csv`        | 256 KiB each, 512 KiB together      | collect succeeded                     |
-| `target-runtime`                    | `target-runtime.json`                          | 1 MiB, 256 samples                  | `targetSampling` is configured        |
+| Kind                                | File                                           | Ceiling                                    | Present when                          |
+| ----------------------------------- | ---------------------------------------------- | ------------------------------------------ | ------------------------------------- |
+| summary                             | `beetle-evidence.json`                         | 1 MiB                                      | native summary was produced           |
+| `numeric-final`                     | `numeric-final.json`                           | 1 MiB less warnings and diagnostics        | always on a sealed performance result |
+| `metric-windows` + `metric-index`   | `metric-windows.ndjson`, `metric-index.ndjson` | combined ≤ the history share below         | history retained                      |
+| `endpoint-chart`                    | `endpoint-chart.json.gz`                       | what the small files leave of their shares | the history was cut                   |
+| `k6-warnings`                       | `k6-warnings.json`                             | 4096 B                                     | native stderr was observed            |
+| `k6-diagnostics`                    | `k6-diagnostics.json`                          | 32 KiB                                     | native diagnostics were observed      |
+| `k6-native-log`                     | `k6-native-log.txt`                            | 64 KiB, marker included                    | native stderr was observed            |
+| `performance-report`, `metrics-csv` | `performance-report.txt`, `metrics.csv`        | 256 KiB each, 512 KiB together             | collect succeeded                     |
+| `target-runtime`                    | `target-runtime.json`                          | 1 MiB, 256 samples                         | `targetSampling` is configured        |
 
 A sampled target is read every `targetSampling.intervalMs`, widened to whole seconds when the plan's longest duration
 and cooldown would otherwise pass 256 samples (`contracts/src/run-plan/sampling.ts`), so the samples cover the whole run.
@@ -32,7 +33,8 @@ follows the run's own time limit and these shares, not figures of its own in the
 silently disabled or thinned. The first second that does not fit the archive ends the history there and the run goes on
 ([decision 092](../../decisions.md#092-a-full-chart-history-ends-and-the-run-goes-on)): the archive seals the whole seconds before it, `numeric-final` adds `history.keptMs`, no p95 preview is
 written, and every read reports `coverage.complete: false` with `coverage.historyKeptMs`. Totals, thresholds and
-pass/fail cover the whole run; charts, comparisons and latency-rise readings treat the history as partial. A reader that
+pass/fail cover the whole run; the endpoint chart does too where its copy was kept
+([decision 097](../../decisions.md#097-the-endpoint-chart-of-a-cut-history-is-kept-with-the-result)); other charts, comparisons and latency-rise readings treat the history as partial. A reader that
 does not know the field refuses the document. Any other full output still stops the run. Bytes are charged in their
 producing phase.
 

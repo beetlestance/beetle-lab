@@ -30,8 +30,10 @@ measurements live in evidence.
 - Profiles of the service ([decision 084](../decisions.md#084-a-run-records-profiles-through-routes-on-the-service)):
   a run may record CPU and held memory from a Node.js or Go service that offers start and stop routes, chosen per run
   and off by default. The result shows the top functions by own and total value, a flame graph and the files; the API
-  and MCP give the summaries, and a comparison warns when runs recorded different ones. From a Node.js service on the
-  agent's own machine a run may also take a heap snapshot, which is a download only.
+  and MCP give the summaries, and a comparison warns when runs recorded different ones. From a Node.js
+  service a run in a local or stage environment may also take a heap snapshot, which is a download only; a prod one
+  never does, and a suite without environments only on the agent's own machine
+  ([decision 098](../decisions.md#098-heap-snapshots-by-environment-type)).
 - A scoped result-metric overview supplies pooled latency, checks and bounded endpoint totals; the result UI renders these tiles.
 - The live page and the result show one line per endpoint over time with a sortable table of every endpoint
   ([results contract](contracts/results.md)).

@@ -3,10 +3,11 @@ import { captureK6Warnings } from '@beetle/contracts/k6-warnings';
 import { K6_NATIVE_LOG_BYTES, K6_NATIVE_LOG_FILE, K6_NATIVE_LOG_KIND } from '@beetle/contracts/k6-native-log';
 import { captureTargetRuntimeReport } from '@beetle/contracts/target-runtime';
 import { recordingFile, RECORDINGS, RECORDINGS_REPORT } from '@beetle/contracts/recordings';
+import { ENDPOINT_COPY } from '@beetle/contracts/k6-live';
 import type { RecordingName, RecordingsReport } from '@beetle/contracts/recordings';
 import { constants } from 'node:fs';
 import type { BigIntStats } from 'node:fs';
-import { lstat, open, realpath } from 'node:fs/promises';
+import { lstat, open, realpath, rm } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -246,6 +247,23 @@ export class Artifacts {
     if (content.length < 1 || content.length > maximumBytes) throw new AttemptError('output_limit');
     const bytes = Buffer.from(content);
     return this.custody(file, bytes.length, hash(bytes), bytes, kind);
+  }
+  /**
+   * The gzipped endpoint chart kept beside a cut history (decision 097). If it cannot be written, its part is removed
+   * and the result goes on without it. A stopped run, a file that would not close or a part that stays still fail.
+   */
+  async endpointChart(content: Uint8Array, allowance: number): Promise<Artifact | undefined> {
+    this.options.fence.check();
+    if (content.length < 1 || content.length > allowance) throw new AttemptError('output_limit');
+    const bytes = Buffer.from(content);
+    try {
+      return await this.custody(ENDPOINT_COPY.file, bytes.length, hash(bytes), bytes, ENDPOINT_COPY.kind);
+    } catch (error) {
+      this.options.fence.check();
+      if (this.failed) throw error;
+      await rm(join(this.options.directory, ENDPOINT_COPY.file), { force: true });
+      return undefined;
+    }
   }
   async recordings(report: RecordingsReport): Promise<Artifact> {
     const { file, kind, maximumBytes } = RECORDINGS_REPORT;
